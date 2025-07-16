@@ -1,0 +1,10 @@
+.git
+.idea
+*.md
+.gradle
+build/
+target/
+node_modules/
+.env
+docker-compose.yml
+Dockerfile
