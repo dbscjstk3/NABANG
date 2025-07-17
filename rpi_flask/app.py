@@ -7,96 +7,91 @@ from RPLCD.i2c import CharLCD
 import threading
 
 I2C_ADDR = 0x27
-lcd = CharLCD('PCF8574', I2C_ADDR, port = 1)
+lcd = CharLCD('PCF8574', I2C_ADDR, port=1)
 
 app = Flask(__name__)
 
-# API Key와 고정 파라미터
-SERVICE_KEY = 'gYjEoz4VSvkJcBh/N/h9S5bfJiEpr9RW+vHbJrvTBq8IqZXAWd+A4FmcQ66j0nfTpO97RmdKFLQHuRm1GpAroA=='
-BASE_URL = 'http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtFcst'
+# 공공 데이터 API 설정
+API_KEY = 'gYjEoz4VSvkJcBh/N/h9S5bfJiEpr9RW+vHbJrvTBq8IqZXAWd+A4FmcQ66j0nfTpO97RmdKFLQHuRm1GpAroA=='
+API_URL = 'http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtFcst'
 
-def get_current_date_string():
+def today_string():
     return datetime.now().strftime("%Y%m%d")
 
-def get_current_hour_string():
+def forecast_base_time():
     now = datetime.now()
-    if now.minute < 45:
-        hour = now.hour - 1 if now.hour > 0 else 23
-    else:
-        hour = now.hour
-    return f"{hour:02}30"
+    base_hour = now.hour if now.minute >= 45 else (now.hour - 1) % 24
+    return f"{base_hour:02}30"
 
-def forecast():
+def fetch_weather():
     params = {
-        'serviceKey': SERVICE_KEY,
+        'serviceKey': API_KEY,
         'pageNo': '1',
         'numOfRows': '1000',
         'dataType': 'XML',
-        'base_date': get_current_date_string(),
-        'base_time': get_current_hour_string(),
+        'base_date': today_string(),
+        'base_time': forecast_base_time(),
         'nx': '55',
         'ny': '127'
     }
 
-    res = requests.get(BASE_URL, params=params)
-    dict_data = xmltodict.parse(res.text)
+    response = requests.get(API_URL, params=params)
+    data_dict = xmltodict.parse(response.text)
 
-    weather_data = {}
-    for item in dict_data['response']['body']['items']['item']:
-        cat = item['category']
-        val = item['fcstValue']
-        if cat == 'T1H':
-            weather_data['tmp'] = val
-        elif cat == 'REH':
-            weather_data['hum'] = val
-        elif cat == 'SKY':
-            weather_data['sky'] = val
-        elif cat == 'PTY':
-            weather_data['sky2'] = val
+    weather_info = {}
+    for item in data_dict['response']['body']['items']['item']:
+        category = item['category']
+        value = item['fcstValue']
+        if category == 'T1H':
+            weather_info['temp'] = value
+        elif category == 'REH':
+            weather_info['humidity'] = value
+        elif category == 'SKY':
+            weather_info['sky'] = value
+        elif category == 'PTY':
+            weather_info['precip'] = value
 
-    return weather_data
+    return weather_info
 
-def format_weather(data):
-    result = "서울 날씨 : "
-    sky = data.get('sky')
-    sky2 = data.get('sky2')
+def interpret_weather(info):
+    text = "현재 서울의 날씨: "
+    sky = info.get('sky')
+    pty = info.get('precip')
 
-    if sky2 == '0':
-        result += { '1': '맑음', '3': '구름많음', '4': '흐림' }.get(sky, '알 수 없음')
+    if pty == '0':
+        text += {'1': '맑음', '3': '구름많음', '4': '흐림'}.get(sky, '알 수 없음')
     else:
-        result += {
+        text += {
             '1': '비', '2': '비/눈', '3': '눈', '5': '빗방울',
             '6': '빗방울과 눈', '7': '눈날림'
-        }.get(sky2, '알 수 없음')
-    
-    result += f"\n온도: {data.get('tmp', '?')}ºC\n습도: {data.get('hum', '?')}%"
-    return result
+        }.get(pty, '알 수 없음')
+
+    text += f"\n온도: {info.get('temp', '?')}ºC\n습도: {info.get('humidity', '?')}%"
+    return text
 
 @app.route('/')
 def index():
     return render_template("index.html", weather=None)
 
 @app.route('/weather', methods=['POST'])
-def weather():
+def get_weather():
     try:
-        weather_data = forecast()
-        result = format_weather(weather_data)
+        info = fetch_weather()
+        output = interpret_weather(info)
     except Exception as e:
-        result = f"에러 발생: {e}"
-    return render_template("index.html", weather=result)
+        output = f"오류가 발생했습니다: {e}"
+    return render_template("index.html", weather=output)
 
 @app.route('/lcd', methods=['POST'])
-def light_lcd():
-    lcd.write_string('Raspberry Pi')
-    
-    #스레드로 분리해서 3초 후에 lcd 소등
-    def delayed_clear():
-        time.sleep(3)
+def control_lcd():
+    lcd.write_string("aIoT Weather LCD")
+
+    def auto_clear():
+        time.sleep(5)
         lcd.clear()
 
-    threading.Thread(target=delayed_clear).start()
-
-    return render_template("index.html", weather="lcd 작동!")
+    threading.Thread(target=auto_clear).start()
+    return render_template("index.html", weather="LCD에 출력 완료!")
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=1234, debug=True)
