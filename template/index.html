@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raspberry Pi 날씨 & LCD</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f0f2f5;
+      color: #333;
+    }
+    .container {
+      background: white;
+      padding: 2rem 3rem;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+    h1 {
+      color: #1a73e8;
+      margin-bottom: 1.5rem;
+    }
+    .button-group {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    button {
+      padding: 0.8rem 1.5rem;
+      font-size: 1rem;
+      font-weight: bold;
+      color: white;
+      background-color: #1a73e8;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s, transform 0.2s;
+    }
+    button:hover {
+      background-color: #1558b8;
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    hr {
+      width: 100%;
+      border: 0;
+      height: 1px;
+      background: #e0e0e0;
+      margin-bottom: 1.5rem;
+    }
+    pre {
+      background: #f8f9fa;
+      padding: 1rem;
+      border-radius: 5px;
+      border: 1px solid #dee2e6;
+      text-align: left;
+      white-space: pre-wrap; /* 줄바꿈을 위해 추가 */
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Raspberry Pi 제어</h1>
+    
+    <div class="button-group">
+      <form method="post" action="/weather">
+        <button type="submit">웹에서 날씨 보기</button>
+      </form>
+    
+      <form method="post" action="/lcd">
+        <button type="submit">LCD에 날씨 표시</button>
+      </form>
+    </div>
+  
+    {% if weather_result %}
+      <hr>
+      <pre>{{ weather_result }}</pre>
+    {% endif %}
+  </div>
+</body>
+</html>
