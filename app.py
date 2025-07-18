@@ -3,23 +3,107 @@ import requests
 from datetime import datetime
 import xmltodict
 import time
-from RPLCD.i2c import CharLCD
 import threading
+from RPLCD.i2c import CharLCD
 
-I2C_ADDR = 0x27
-lcd = CharLCD('PCF8574', I2C_ADDR, port=1)
 app = Flask(__name__)
 
+# LCD 설정
+I2C_ADDR = 0x27
+lcd = CharLCD('PCF8574', I2C_ADDR, port=1)
+
+# 공공데이터 서비스 키
 SERVICE_KEY = 'AMm%2FxXmDZB4pt2LVuBL54N8VXjDrP0za8yiM2z8Vu7yQVH03SPtufb1zPNSgL6%2FSQNdVyIC2GR%2FvbuLVRx%2ByxQ%3D%3D'
 
-def lcd_temp_display(text1, text2):
+# LCD 자동 초기화 출력 함수
+def lcd_temp_display(line1, line2):
     lcd.clear()
-    lcd.write_string(text1)
+    lcd.write_string(line1[:16])
     lcd.crlf()
-    lcd.write_string(text2)
+    lcd.write_string(line2[:16])
     threading.Thread(target=lambda: (time.sleep(3), lcd.clear())).start()
 
-# 1. 대기오염
+# 메인 페이지
+@app.route('/')
+def index():
+    return render_template("index.html", weather=None)
+
+# 날씨 API
+def get_current_date_string():
+    return datetime.now().strftime("%Y%m%d")
+
+def get_current_hour_string():
+    now = datetime.now()
+    if now.minute < 45:
+        hour = now.hour - 1 if now.hour > 0 else 23
+    else:
+        hour = now.hour
+    return f"{hour:02}30"
+
+def forecast():
+    BASE_URL = 'http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtFcst'
+    params = {
+        'serviceKey': SERVICE_KEY,
+        'pageNo': '1',
+        'numOfRows': '1000',
+        'dataType': 'XML',
+        'base_date': get_current_date_string(),
+        'base_time': get_current_hour_string(),
+        'nx': '55',
+        'ny': '127'
+    }
+
+    res = requests.get(BASE_URL, params=params)
+    dict_data = xmltodict.parse(res.text)
+
+    weather_data = {}
+    for item in dict_data['response']['body']['items']['item']:
+        cat = item['category']
+        val = item['fcstValue']
+        if cat == 'T1H':
+            weather_data['tmp'] = val
+        elif cat == 'REH':
+            weather_data['hum'] = val
+        elif cat == 'SKY':
+            weather_data['sky'] = val
+        elif cat == 'PTY':
+            weather_data['sky2'] = val
+
+    return weather_data
+
+def format_weather(data):
+    result = "서울 날씨 : "
+    sky = data.get('sky')
+    sky2 = data.get('sky2')
+
+    if sky2 == '0':
+        result += { '1': '맑음', '3': '구름많음', '4': '흐림' }.get(sky, '알 수 없음')
+    else:
+        result += {
+            '1': '비', '2': '비/눈', '3': '눈', '5': '빗방울',
+            '6': '빗방울과 눈', '7': '눈날림'
+        }.get(sky2, '알 수 없음')
+
+    result += f"\n온도: {data.get('tmp', '?')}ºC\n습도: {data.get('hum', '?')}%"
+    return result
+
+@app.route('/weather', methods=['POST'])
+def weather():
+    try:
+        weather_data = forecast()
+        result = format_weather(weather_data)
+        lcd_temp_display("날씨", f"{weather_data['tmp']}도 {weather_data['hum']}%")
+    except Exception as e:
+        result = f"에러 발생: {e}"
+    return render_template("index.html", weather=result)
+
+@app.route('/lcd', methods=['POST'])
+def light_lcd():
+    lcd.write_string('Raspberry Pi')
+    threading.Thread(target=lambda: (time.sleep(3), lcd.clear())).start()
+    return render_template("index.html", weather="lcd 작동!")
+
+# 대기오염
 @app.route('/air', methods=['POST'])
 def air():
     try:
@@ -60,10 +144,8 @@ def traffic():
         result = f"에러: {e}"
     return render_template("index.html", weather=result)
 
-# 3. 날씨 (기존 유지)
-# ...
 
-# 4. 코로나19
+# 코로나
 @app.route('/covid', methods=['POST'])
 def covid():
     try:
@@ -75,48 +157,35 @@ def covid():
             'startCreateDt': datetime.now().strftime("%Y%m%d"),
             'endCreateDt': datetime.now().strftime("%Y%m%d")
         }
-        xml = requests.get(url, params=params).text
-        item = xmltodict.parse(xml)['response']['body']['items']['item']
+        res = requests.get(url, params=params).text
+        item = xmltodict.parse(res)['response']['body']['items']['item']
         confirmed = item['decideCnt']
-        result = f"확진자수: {confirmed}명"
-        lcd_temp_display("COVID19", f"확진자:{confirmed}")
+        result = f"코로나 확진자: {confirmed}명"
+        lcd_temp_display("코로나 확진자", f"{confirmed}명")
     except Exception as e:
         result = f"에러: {e}"
     return render_template("index.html", weather=result)
 
-# 5. 환율
+# USD 환율만 출력
 @app.route('/exchange', methods=['POST'])
 def exchange():
     try:
-        # 실제 환율 API URL로 교체할 것
-        url = "https://oapi.koreaexim.go.kr/site/program/financial/exchangeJSON?authkey=UpoQ3Ikqc3Cl7Crj7GnJINVRPRL8p2OU&searchdate=20250717&data=AP01"  # ← 예시 URL
+        # 실제 API URL로 교체 필요
+        url = "https://oapi.koreaexim.go.kr/site/program/financial/exchangeJSON?authkey=UpoQ3Ikqc3Cl7Crj7GnJINVRPRL8p2OU&searchdate=20250717&data=AP01"  # 여기에 실제 API 입력
         res = requests.get(url)
         data = res.json()
 
-        # USD 환율만 추출
         usd = next((item for item in data if item['cur_unit'] == 'USD'), None)
 
         if not usd:
-            raise ValueError("USD 환율 정보가 없습니다")
+            raise ValueError("USD 환율 정보 없음")
 
-        # 쉼표 제거하고 실수형으로 변환
         usd_rate = float(usd['deal_bas_r'].replace(",", ""))
-        result = f"💵 USD → KRW 환율\n기준환율: {usd_rate:.2f}₩"
-
-        # LCD 출력
+        result = f"💱 USD → KRW 환율\n기준환율: {usd_rate:.2f}₩"
         lcd_temp_display("USD/KRW", f"{usd_rate:.2f}₩")
-
     except Exception as e:
         result = f"에러: {e}"
-
     return render_template("index.html", weather=result)
-
-
-# 기본 페이지
-@app.route('/')
-def index():
-    return render_template("index.html", weather=None)
-
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=1234, debug=True)
