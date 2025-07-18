@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>실시간 대기질 모니터링</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="container">
+    <h1>실시간 대기질 모니터링 시스템</h1>
+
+    <div class="search-box">
+        <form action="/search" method="get">
+            <input type="text" name="stationName" placeholder="측정소명을 입력하세요"
+                   th:value="${searchStation}" required>
+            <button type="submit">검색</button>
+        </form>
+    </div>
+
+    <div class="air-quality-grid">
+        <div th:each="data : ${airQualityData}" class="air-quality-card">
+            <h3 th:text="${data.stationName}">측정소명</h3>
+            <p class="time" th:text="${data.dataTime}">측정시간</p>
+
+            <div class="quality-info">
+                <div class="main-index" th:classappend="${'grade-' + data.khaiGrade}">
+                    <span class="label">통합대기환경지수</span>
+                    <span class="value" th:text="${data.khaiValue}">수치</span>
+                    <span class="grade" th:text="${data.khaiGrade == '1' ? '좋음' :
+                                                      data.khaiGrade == '2' ? '보통' :
+                                                      data.khaiGrade == '3' ? '나쁨' : '매우나쁨'}">등급</span>
+                </div>
+
+                <div class="pollutant-grid">
+                    <div class="pollutant" th:classappend="${'grade-' + data.pm10Grade}">
+                        <span class="label">미세먼지(PM10)</span>
+                        <span class="value" th:text="${data.pm10Value} + 'μg/m³'">수치</span>
+                    </div>
+
+                    <div class="pollutant" th:classappend="${'grade-' + data.pm25Grade}">
+                        <span class="label">초미세먼지(PM2.5)</span>
+                        <span class="value" th:text="${data.pm25Value} + 'μg/m³'">수치</span>
+                    </div>
+
+                    <div class="pollutant" th:classappend="${'grade-' + data.o3Grade}">
+                        <span class="label">오존(O3)</span>
+                        <span class="value" th:text="${data.o3Value} + 'ppm'">수치</span>
+                    </div>
+
+                    <div class="pollutant" th:classappend="${'grade-' + data.no2Grade}">
+                        <span class="label">이산화질소(NO2)</span>
+                        <span class="value" th:text="${data.no2Value} + 'ppm'">수치</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
