@@ -1,4 +1,4 @@
-package com.subject1.airquality.controller;
+package src.main.java.com.subject1.airquality.controller;
 
 
 import com.subject1.airquality.model.AirQualityData;

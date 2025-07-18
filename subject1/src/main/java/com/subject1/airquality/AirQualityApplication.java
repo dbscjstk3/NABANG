@@ -1,4 +1,4 @@
-package com.subject1.airquality;
+package src.main.java.com.subject1.airquality;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

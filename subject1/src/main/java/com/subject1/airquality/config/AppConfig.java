@@ -1,5 +1,5 @@
 // src/main/java/com/subject1/airquality/config/AppConfig.java
-package com.subject1.airquality.config;
+package src.main.java.com.subject1.airquality.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.web.client.RestTemplateBuilder;

@@ -1,4 +1,4 @@
-package com.subject1.airquality.model;
+package src.main.java.com.subject1.airquality.model;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

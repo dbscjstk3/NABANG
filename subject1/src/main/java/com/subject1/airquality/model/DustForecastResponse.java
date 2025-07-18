@@ -1,5 +1,5 @@
 // src/main/java/com/subject1/airquality/model/DustForecastResponse.java
-package com.subject1.airquality.model;
+package src.main.java.com.subject1.airquality.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
