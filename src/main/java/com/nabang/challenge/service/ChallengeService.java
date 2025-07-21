@@ -11,4 +11,7 @@ public interface ChallengeService {
 
     // 현재 진행중인 챌린지 모두 조회
     List<ChallengeResponseDto> getAliveAllChallenges();
+
+    // 현재 만료된 챌린지 모두 조회
+    List<ChallengeResponseDto> getExpiredAllChallenges();
 }

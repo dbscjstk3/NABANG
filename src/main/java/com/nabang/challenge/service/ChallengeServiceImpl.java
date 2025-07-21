@@ -35,4 +35,12 @@ public class ChallengeServiceImpl implements ChallengeService {
                 .map(ChallengeResponseDto::new)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public List<ChallengeResponseDto> getExpiredAllChallenges() {
+        List<Challenge> challenges = challengeRepository.findByFinishedAtAfter(LocalDateTime.now());
+        return challenges.stream()
+                .map(ChallengeResponseDto::new)
+                .collect(Collectors.toList());
+    }
 }

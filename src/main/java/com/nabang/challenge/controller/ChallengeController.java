@@ -31,4 +31,10 @@ public class ChallengeController {
         return ResponseEntity.ok(challengeResponseDtoList);
     }
 
+    @GetMapping("/expired")
+    public ResponseEntity<List<ChallengeResponseDto>> getExpiredChallenges() {
+        List<ChallengeResponseDto> challengeResponseDtoList = challengeService.getExpiredAllChallenges();
+        return ResponseEntity.ok(challengeResponseDtoList);
+    }
+
 }
