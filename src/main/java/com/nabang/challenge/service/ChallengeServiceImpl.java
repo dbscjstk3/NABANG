@@ -30,7 +30,7 @@ public class ChallengeServiceImpl implements ChallengeService {
 
     @Override
     public List<ChallengeResponseDto> getAliveAllChallenges() {
-        List<Challenge> challenges = challengeRepository.findByFinishedAtBefore(LocalDateTime.now());
+        List<Challenge> challenges = challengeRepository.findByFinishedAtAfter(LocalDateTime.now());
         return challenges.stream()
                 .map(ChallengeResponseDto::new)
                 .collect(Collectors.toList());
@@ -38,7 +38,7 @@ public class ChallengeServiceImpl implements ChallengeService {
 
     @Override
     public List<ChallengeResponseDto> getExpiredAllChallenges() {
-        List<Challenge> challenges = challengeRepository.findByFinishedAtAfter(LocalDateTime.now());
+        List<Challenge> challenges = challengeRepository.findByFinishedAtBefore(LocalDateTime.now());
         return challenges.stream()
                 .map(ChallengeResponseDto::new)
                 .collect(Collectors.toList());
