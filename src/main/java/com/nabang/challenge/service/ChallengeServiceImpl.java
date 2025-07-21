@@ -9,6 +9,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -22,5 +26,13 @@ public class ChallengeServiceImpl implements ChallengeService {
         Challenge challenge = challengeRequestDto.toEntity(challengeRequestDto);
         challengeRepository.save(challenge);
         return new ChallengeResponseDto(challenge);
+    }
+
+    @Override
+    public List<ChallengeResponseDto> getAliveAllChallenges() {
+        List<Challenge> challenges = challengeRepository.findByFinishedAtBefore(LocalDateTime.now());
+        return challenges.stream()
+                .map(ChallengeResponseDto::new)
+                .collect(Collectors.toList());
     }
 }
