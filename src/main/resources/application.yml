@@ -38,3 +38,7 @@ spring:
 # prod 프로파일이 활성화되면, AWS RDS/DocumentDB/ElastiCache 엔드포인트로 자동 바인딩
 
 debug: true
+
+server:
+  servlet:
+    context-path: /api
