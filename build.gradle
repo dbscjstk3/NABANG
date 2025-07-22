@@ -47,6 +47,8 @@ dependencies {
 	implementation 'io.jsonwebtoken:jjwt-jackson:0.12.6'
 	testImplementation 'com.h2database:h2'
 	testImplementation 'it.ozimov:embedded-redis:0.7.3'
+	implementation 'org.springframework.integration:spring-integration-mqtt:6.5.0'
+	implementation 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5'
 }
 
 tasks.named('test') {
