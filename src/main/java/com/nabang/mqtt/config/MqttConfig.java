@@ -43,8 +43,16 @@ public class MqttConfig {
     @Bean
     public IMqttClient mqttClient() throws MqttException {
         IMqttClient mqttClient = new MqttClient("tcp://" + hostname + ":" + port, clientId);
-        mqttClient.connect(mqttConnectOptions());
-        return mqttClient;
+
+        try {
+            mqttClient.connect(mqttConnectOptions());
+            log.info("MQTT client connected: {}", mqttClient.getServerURI());
+            return mqttClient;
+        } catch (MqttException e) {
+            log.error("MQTT client connect error: {}", e.getMessage());
+            throw e;
+        }
+
     }
 
     @Bean
