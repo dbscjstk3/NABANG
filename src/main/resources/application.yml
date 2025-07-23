@@ -39,6 +39,18 @@ spring:
 
 debug: true
 
+mqtt:
+  hostname: localhost
+  port: 1883
+  clientId: mqtt-clientId
+
+logging:
+  level:
+    com.nabang.mqtt: DEBUG
+    org.springframework.integration: INFO
+    org.eclipse.paho: WARN
+
 server:
   servlet:
     context-path: /api
+
