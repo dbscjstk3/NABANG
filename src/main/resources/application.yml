@@ -38,3 +38,14 @@ spring:
 # prod 프로파일이 활성화되면, AWS RDS/DocumentDB/ElastiCache 엔드포인트로 자동 바인딩
 
 debug: true
+
+mqtt:
+  hostname: localhost
+  port: 1883
+  clientId: mqtt-clientId
+
+logging:
+  level:
+    com.nabang.mqtt: DEBUG
+    org.springframework.integration: INFO
+    org.eclipse.paho: WARN
