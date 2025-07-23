@@ -38,6 +38,24 @@ services:
     volumes:
       - mongo_data:/data/db
 
+  # MQTT 브로커 추가!
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mqtt-broker
+    ports:
+      - "1883:1883"    # MQTT 포트
+      - "9001:9001"    # WebSocket 포트 (선택사항)
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -t test -m test"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   app:
     build: .
     depends_on:
