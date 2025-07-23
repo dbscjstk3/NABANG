@@ -11,7 +11,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/studyroom")
+@RequestMapping("/studyroom")
 public class StudyRoomController {
 
     private final StudyServiceImpl studyServiceImpl;
