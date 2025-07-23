@@ -39,7 +39,8 @@ public class MqttConfig {
         options.setMaxReconnectDelay(10000);
         return options;
     }
-
+    
+    // 재시도 로직 염두하기
     @Bean
     public IMqttClient mqttClient() throws MqttException {
         IMqttClient mqttClient = new MqttClient("tcp://" + hostname + ":" + port, clientId);
