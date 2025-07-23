@@ -27,7 +27,7 @@ public class MqttConfig {
     @Value("${mqtt.port:1883}")
     private int port;
 
-    @Value("${mqtt.topics:sensor/+/data,device/+/status")
+    @Value("${mqtt.topics:sensor/+/data,device/+/status}")
     private String[] topics;
 
     @Bean
