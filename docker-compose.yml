@@ -65,6 +65,8 @@ services:
         condition: service_started
       mongo:
         condition: service_started
+      mosquitto:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
@@ -73,6 +75,9 @@ services:
       SPRING_REDIS_PORT: 6379
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_DATA_MONGODB_URI: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:27017/${MONGO_DATABASE}?authSource=admin
+      MQTT_HOSTNAME: mosquitto
+      MQTT_PORT: 1883
+      MQTT_CLIENT_ID: nabang-iot-client
     ports:
       - "8080:8080"
 
