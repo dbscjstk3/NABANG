@@ -59,7 +59,7 @@ public class IoTMessageProcessor {
                 return;
             }
             if(topic.contains("alter")) {
-                hadleAlertData(topic, rootNode);
+                handleAlertData(topic, rootNode);
                 return;
             }
             handleGenericData(topic, rootNode);
@@ -98,7 +98,7 @@ public class IoTMessageProcessor {
         }
     }
 
-    private void hadleAlertData(String topic, JsonNode data) {
+    private void handleAlertData(String topic, JsonNode data) {
         String alertType = data.path("type").asText("general");
         String message = data.path("message").asText("");
         String severity = data.path("severity").asText("info");
