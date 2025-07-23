@@ -20,7 +20,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @Slf4j
 @EnableAsync
 @Configuration
-public class MqttInboundConfig {
+public class MqttConfig {
 
     private final String subTopic = "test";
 
