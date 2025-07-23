@@ -34,7 +34,6 @@ public class MqttConfig {
     public MqttConnectOptions mqttConnectOptions() {
         MqttConnectOptions options =  new MqttConnectOptions();
         options.setCleanSession(false);
-        options.setCleanSession(true); // 자동 재연결
         options.setKeepAliveInterval(60);
         options.setConnectionTimeout(30);
         options.setMaxReconnectDelay(10000);
