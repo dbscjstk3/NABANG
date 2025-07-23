@@ -37,6 +37,7 @@ public class MqttConfig {
         options.setKeepAliveInterval(60);
         options.setConnectionTimeout(30);
         options.setMaxReconnectDelay(10000);
+        options.setAutomaticReconnect(true);
         return options;
     }
     
