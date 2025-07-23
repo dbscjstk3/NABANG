@@ -9,7 +9,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto:  update
+      ddl-auto: update
     show-sql:  true
     properties:
       hibernate:
@@ -49,3 +49,8 @@ logging:
     com.nabang.mqtt: DEBUG
     org.springframework.integration: INFO
     org.eclipse.paho: WARN
+
+server:
+  servlet:
+    context-path: /api
+
