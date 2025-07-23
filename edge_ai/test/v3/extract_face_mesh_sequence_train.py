@@ -5,10 +5,11 @@ import os
 import pandas as pd
 from tqdm import tqdm
 
+# Face Mesh로 랜드마크를 시퀀스로 추출
 # 🔧 설정
-VIDEO_DIR = '../assets/DaiSEE/DataSet/Train'               # 또는 'DaiSEE/Train'
-LABEL_CSV = '../assets/DaiSEE/Labels/AllLabels.csv'    # CSV 파일 경로
-OUTPUT_DIR = 'processed_train'           # 저장할 디렉토리
+VIDEO_DIR = '../assets/DaiSEE/DataSet/Train'
+LABEL_CSV = '../assets/DaiSEE/Labels/AllLabels.csv'
+OUTPUT_DIR = 'processed_train'
 EXPECTED_LENGTH = 150                   # 고정 시퀀스 길이 (프레임 수)
 
 # MediaPipe Face Mesh 초기화
@@ -88,6 +89,11 @@ for subject_folder in tqdm(os.listdir(VIDEO_DIR), desc="Subjects"):
             full_path = os.path.join(video_path, file)
             base_name = file
 
+            # ✅ 이미 처리된 경우 skip
+            if os.path.exists(f"{OUTPUT_DIR}/{base_name}.npy") and os.path.exists(f"{OUTPUT_DIR}/{base_name}_label.npy"):
+                print(f"[✔] 이미 처리됨: {base_name} → 건너뜀")
+                continue
+            
             if base_name not in label_dict:
                 print(f"[!] 라벨 없음: {base_name} → 스킵")
                 continue
