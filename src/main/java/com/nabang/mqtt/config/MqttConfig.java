@@ -42,7 +42,6 @@ public class MqttConfig {
         options.setMaxReconnectDelay(10000);
         options.setAutomaticReconnect(true);
 
-        options.setServerURIs(new String[]{"tcp://" + hostname + ":" + port});
         return options;
     }
 
@@ -80,8 +79,9 @@ public class MqttConfig {
 
     @Bean
     public MessageProducer inbound() {
+        String serverUri = "tcp://" + hostname + ":" + port;
         MqttPahoMessageDrivenChannelAdapter adapter =
-                new MqttPahoMessageDrivenChannelAdapter(clientId, mqttClientFactory(), topics);
+                new MqttPahoMessageDrivenChannelAdapter(serverUri, clientId, topics);
 
         adapter.setCompletionTimeout(5000);
         adapter.setConverter(new DefaultPahoMessageConverter());
