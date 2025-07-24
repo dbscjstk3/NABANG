@@ -29,7 +29,7 @@ public class MqttConfig {
     private int port;
 
     @Value("${mqtt.topics:sensor/+/tmp,sensor/+/humidity,device/+/status}")
-    private String[] topics;
+    private String[] inboundTopics;
 
     @Bean
     public MqttConnectOptions mqttConnectOptions() {
@@ -57,7 +57,7 @@ public class MqttConfig {
     public MessageProducer inbound() {
         String serverUri = "tcp://" + hostname + ":" + port;
         MqttPahoMessageDrivenChannelAdapter adapter =
-                new MqttPahoMessageDrivenChannelAdapter(serverUri, clientId, topics);
+                new MqttPahoMessageDrivenChannelAdapter(serverUri, clientId, inboundTopics);
 
         adapter.setCompletionTimeout(5000);
         adapter.setConverter(new DefaultPahoMessageConverter());
@@ -65,6 +65,7 @@ public class MqttConfig {
         adapter.setOutputChannel(mqttInputChannel());
         adapter.setErrorChannelName("mqttErrorChannel");
 
+        log.info("MQTT Inbound Channel Created - Topic: {}", (Object) inboundTopics);
         return adapter;
     }
 
