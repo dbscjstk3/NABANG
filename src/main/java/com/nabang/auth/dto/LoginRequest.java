@@ -6,8 +6,6 @@ import lombok.*;
 @NoArgsConstructor
 @Getter @Setter
 @Builder
-public class LoginRequest {
-
-    private String email;
+public class LoginRequest extends BaseEmailRequest{
     private String password;
 }

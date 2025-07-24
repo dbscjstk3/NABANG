@@ -1,5 +1,6 @@
 package com.nabang.auth.jwt;
 
+import com.nabang.user.entity.Role;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -7,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -28,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (token != null && jwtProvider.validateToken(token)) {
             String email = jwtProvider.validateAndGetEmail(token);
-            Authentication authentication = createAuthentication(email);
+            Authentication authentication = createAuthentication(email, request);
             // Set the authentication in the security context
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
@@ -44,11 +46,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return null;
     }
 
-    private Authentication createAuthentication(String email) {
+    private Authentication createAuthentication(String email, HttpServletRequest request) {
+        String token = extractToken(request);
+        Role role = jwtProvider.extractRole(token);
+
         UserDetails userDetails = User.builder()
                 .username(email)
                 .password("")
-                .authorities(Collections.emptyList())
+                .authorities(Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role)))
                 .build();
         return new UsernamePasswordAuthenticationToken(userDetails, "", userDetails.getAuthorities());
     }
