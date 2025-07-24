@@ -86,7 +86,7 @@ public class MqttConfig {
     // outbound 설정
 
     @Bean
-    public MessageChannel mqttOutputChannel() {
+    public MessageChannel mqttOutboundChannel() {
         return new DirectChannel();
     }
 
