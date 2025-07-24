@@ -10,8 +10,10 @@ import org.springframework.integration.channel.DirectChannel;
 import org.springframework.integration.config.EnableIntegration;
 import org.springframework.integration.core.MessageProducer;
 import org.springframework.integration.mqtt.inbound.MqttPahoMessageDrivenChannelAdapter;
+import org.springframework.integration.mqtt.outbound.MqttPahoMessageHandler;
 import org.springframework.integration.mqtt.support.DefaultPahoMessageConverter;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.MessageHandler;
 import org.springframework.messaging.support.ErrorMessage;
 
 @Slf4j
@@ -57,7 +59,7 @@ public class MqttConfig {
     public MessageProducer inbound() {
         String serverUri = "tcp://" + hostname + ":" + port;
         MqttPahoMessageDrivenChannelAdapter adapter =
-                new MqttPahoMessageDrivenChannelAdapter(serverUri, clientId, inboundTopics);
+                new MqttPahoMessageDrivenChannelAdapter(serverUri, clientId + "-inbound", inboundTopics);
 
         adapter.setCompletionTimeout(5000);
         adapter.setConverter(new DefaultPahoMessageConverter());
@@ -81,4 +83,24 @@ public class MqttConfig {
         }
     }
 
+    // outbound 설정
+
+    @Bean
+    public MessageChannel mqttOutputChannel() {
+        return new DirectChannel();
+    }
+
+    @Bean
+    @ServiceActivator(inputChannel = "mqttOutboundChannel")
+    public MessageHandler mqttOutbound() {
+        String serverUri = "tcp://" + hostname + ":" + port;
+        MqttPahoMessageHandler messageHandler = new MqttPahoMessageHandler(
+                serverUri, clientId + "-outbound");
+
+        messageHandler.setAsync(true);
+        messageHandler.setDefaultQos(1);
+        messageHandler.setDefaultRetained(false);
+
+        return messageHandler;
+    }
 }
