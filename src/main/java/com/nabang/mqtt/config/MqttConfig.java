@@ -67,7 +67,6 @@ public class MqttConfig {
         adapter.setOutputChannel(mqttInputChannel());
         adapter.setErrorChannelName("mqttErrorChannel");
 
-        log.info("MQTT Inbound Channel Created - Topic: {}", (Object) inboundTopics);
         return adapter;
     }
 
