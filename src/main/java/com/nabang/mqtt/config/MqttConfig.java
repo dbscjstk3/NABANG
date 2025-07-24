@@ -72,6 +72,13 @@ public class MqttConfig {
     @ServiceActivator(inputChannel = "mqttErrorChannel")
     public void handleMqttError(ErrorMessage errorMessage) {
         log.error("MQTT client error: {}", errorMessage.getPayload().getMessage());
+
+        Throwable error = errorMessage.getPayload();
+        if (error instanceof MqttException) {
+            log.error("[ERROR] MQTT 연결 문제 - 브로커 상태 확인 필요");
+        } else if (error.getCause() instanceof java.net.SocketTimeoutException) {
+            log.error("[ERROR] 네트워크 타임아웃 - 네트워크 상태 확인 필요");
+        }
     }
 
 }
