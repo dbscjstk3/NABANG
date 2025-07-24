@@ -18,12 +18,6 @@ public class IoTMessageProcessor {
 
     private final ObjectMapper objectMapper;
 
-    public IoTMessageProcessor() {
-        this.objectMapper = new ObjectMapper();
-        this.objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        this.objectMapper.configure(JsonParser.Feature.ALLOW_COMMENTS, true);
-    }
-
     @ServiceActivator(inputChannel = "mqttInputChannel")
     public void processMessage(Message<String> message) {
         try {
@@ -60,7 +54,7 @@ public class IoTMessageProcessor {
                 handleDeviceData(topic, rootNode);
                 return;
             }
-            if(topic.contains("alter")) {
+            if(topic.contains("alert")) {
                 handleAlertData(topic, rootNode);
                 return;
             }
