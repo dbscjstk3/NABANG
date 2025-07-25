@@ -30,7 +30,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto:  create
+      ddl-auto: update
     show-sql:  true
     properties:
       hibernate:
@@ -60,16 +60,18 @@ spring:
 
 debug: true
 
-# 로깅 설정 추가
+mqtt:
+  broker: ${MQTT_BROKER}
+  client: ${MQTT_CLIENT}
+  topics:
+    - sensor/+/data
+
 logging:
   level:
-    com.nabang: INFO
-    org.springframework.security: DEBUG
-    org.springframework.web: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
-  file:
-    name: logs/nabang.log
+    com.nabang.mqtt: DEBUG
+    org.springframework.integration: INFO
+    org.eclipse.paho: WARN
+
+server:
+  servlet:
+    context-path: /api
