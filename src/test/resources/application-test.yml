@@ -43,3 +43,9 @@ logging:
     com.nabang: DEBUG
     org.springframework: INFO
     org.hibernate: WARN
+
+mqtt:
+  enabled: false
+
+mongo:
+  enabled: false

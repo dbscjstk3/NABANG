@@ -21,16 +21,14 @@ import org.springframework.messaging.support.ErrorMessage;
 @EnableIntegration
 public class MqttConfig {
 
-    @Value("${mqtt.hostname:localhost}")
-    private String hostname;
+    @Value("${mqtt.broker}")
+    private String broker;
 
-    @Value("${mqtt.clientId:spring-mqtt-client}")
+    @Value("${mqtt.client}")
     private String clientId;
 
-    @Value("${mqtt.port:1883}")
-    private int port;
 
-    @Value("${mqtt.topics:sensor/+/tmp,sensor/+/humidity,device/+/status}")
+    @Value("${mqtt.topics}")
     private String[] inboundTopics;
 
     @Bean
@@ -57,7 +55,7 @@ public class MqttConfig {
 
     @Bean
     public MessageProducer inbound() {
-        String serverUri = "tcp://" + hostname + ":" + port;
+        String serverUri = broker;
         MqttPahoMessageDrivenChannelAdapter adapter =
                 new MqttPahoMessageDrivenChannelAdapter(serverUri, clientId + "-inbound", inboundTopics);
 
@@ -67,7 +65,6 @@ public class MqttConfig {
         adapter.setOutputChannel(mqttInputChannel());
         adapter.setErrorChannelName("mqttErrorChannel");
 
-        log.info("MQTT Inbound Channel Created - Topic: {}", (Object) inboundTopics);
         return adapter;
     }
 
@@ -93,7 +90,7 @@ public class MqttConfig {
     @Bean
     @ServiceActivator(inputChannel = "mqttOutboundChannel")
     public MessageHandler mqttOutbound() {
-        String serverUri = "tcp://" + hostname + ":" + port;
+        String serverUri = broker;
         MqttPahoMessageHandler messageHandler = new MqttPahoMessageHandler(
                 serverUri, clientId + "-outbound");
 

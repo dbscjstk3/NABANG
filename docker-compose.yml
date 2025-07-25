@@ -91,9 +91,9 @@ services:
       SPRING_REDIS_PORT: 6379
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_DATA_MONGODB_URI: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:27017/${MONGO_DATABASE}?authSource=admin
-      MQTT_HOSTNAME: mosquitto
-      MQTT_PORT: 1883
-      MQTT_CLIENT_ID: nabang-iot-client
+      MQTT_BROKER: ${MQTT_BROKER}
+      MQTT_CLIENT: ${MQTT_CLIENT}
+      MQTT_TOPICS: sensor/+/data
     ports:
       - "8080:8080"
 

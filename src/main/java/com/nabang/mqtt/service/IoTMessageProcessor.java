@@ -1,8 +1,6 @@
 package com.nabang.mqtt.service;
 
-import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -17,22 +15,23 @@ import org.springframework.stereotype.Service;
 public class IoTMessageProcessor {
 
     private final ObjectMapper objectMapper;
+    private final SensorMongoService mongoService;
+    private final SensorRedisService redisService;
 
     @ServiceActivator(inputChannel = "mqttInputChannel")
     public void processMessage(Message<String> message) {
         try {
             String topic = (String) message.getHeaders().get("mqtt_receivedTopic");
             String payload = message.getPayload();
-            Integer qos = (Integer) message.getHeaders().get("mqtt_receivedQos");
 
-            log.info("MQTT 메시지 수신 - Topic: {}, QoS: {}", topic, qos);
-            log.debug("Payload: {}", payload);
+            log.info("MQTT 메시지 수신 - Topic: {}, payload: {}", topic, payload);
 
             if(isJsonMessage(payload)) {
                 processJsonMessage(topic, payload);
-                return;
+            } else {
+                processPlainMessage(topic, payload);
             }
-            processPlainMessage(topic, payload);
+
         } catch (Exception e) {
             log.error("메시지 처리 실패: {}", e.getMessage(), e);
         }
@@ -46,7 +45,7 @@ public class IoTMessageProcessor {
         try {
             JsonNode rootNode = objectMapper.readTree(payload);
 
-            if(topic.contains("sensor")) {
+            if(topic.contains("sensor") && topic.contains("data")) {
                 handleSensorData(topic, rootNode);
                 return;
             }
@@ -67,19 +66,34 @@ public class IoTMessageProcessor {
     }
 
     private void handleSensorData(String topic, JsonNode data) {
-        String sensorId = data.get("sensorId").asText("unknown");
-        String sensorType = extractSensorType(topic);
+        long deviceId = data.path("device_id").asLong(-1);
+        double concentration = data.path("concentration").asDouble(0.0);
+        long timestamp = data.path("timestamp").asLong(System.currentTimeMillis());
 
-        if("tmp".equals(sensorType)) {
-            double temperature = data.path("value").asDouble();
-            long timestamp = data.path("timestamp").asLong(System.currentTimeMillis());
+        JsonNode sensorNode = data.path("sensor");
+        double temperature = sensorNode.path("tmp").asDouble(0.0);
+        double humidity = sensorNode.path("humidity").asDouble(0.0);
+        double illuminance = sensorNode.path("illuminance").asDouble(0.0);
 
-            log.info("tmp data - ID: {}, temperature: {}, timestamp: {}",sensorId, temperature, timestamp);
+        log.info("센서 데이터 처리 - deviceId: {}, temp: {}°C, humidity: {}%, illuminance: {}, concentration: {}",
+                deviceId, temperature, humidity, illuminance, concentration);
 
-            // 임계값
-            if(temperature > 30 || temperature < -30) {
-                log.warn("temperature alerted - sensor: {}, tmp: {}", sensorId, temperature);
-            }
+        if(temperature > 30 || temperature < -10) {
+            log.warn("온도 임계값 초과 - device: {}, temperature: {}°C", deviceId, temperature);
+        }
+
+        if(concentration > 1.0) {
+            log.warn("농도 임계값 초과 - device: {}, concentration: {}", deviceId, concentration);
+        }
+
+        // Redis와 MongoDB에 저장
+        try {
+            String deviceIdStr = String.valueOf(deviceId);
+            redisService.saveSensorReadingToRedis(deviceIdStr, data);
+            mongoService.saveSensorReadingToMongo(data);
+            log.info("센서 데이터 저장 완료 - deviceId: {}", deviceId);
+        } catch (Exception e) {
+            log.error("센서 데이터 저장 실패 - deviceId: {}, error: {}", deviceId, e.getMessage());
         }
     }
 
@@ -90,7 +104,7 @@ public class IoTMessageProcessor {
         log.info("deviceId: {}, status: {}", deviceId, status);
 
         if ("offline".equals(status)) {
-            log.warn("device is off - {}", deviceId);
+            log.warn("디바이스 오프라인 - {}", deviceId);
         }
     }
 
@@ -99,19 +113,19 @@ public class IoTMessageProcessor {
         String message = data.path("message").asText("");
         String severity = data.path("severity").asText("info");
 
-        log.warn("alert received - alertType: {}, message: {}, severity: {}", alertType, message, severity);
+        log.warn("알림 수신 - type: {}, message: {}, severity: {}", alertType, message, severity);
 
         if ("critical".equals(severity)) {
-            log.error("emergency: {}", message);
+            log.error("긴급 알림: {}", message);
         }
     }
 
     private void handleGenericData(String topic, JsonNode data) {
-        log.info("Generic message - topic: {}, data: {}", topic, data.toString());
+        log.info("일반 메시지 - topic: {}, data: {}", topic, data.toString());
     }
 
     private void processPlainMessage(String topic, String payload) {
-        log.info("Plain message - topic: {}, payload: {}", topic, payload);
+        log.info("텍스트 메시지 - topic: {}, payload: {}", topic, payload);
     }
 
     private String extractSensorType(String topic) {
