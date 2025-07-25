@@ -40,14 +40,10 @@ spring:
 debug: true
 
 mqtt:
-  hostname: localhost
-  port: 1883
-  clientId: mqtt-clientId
+  broker: ${MQTT_BROKER}
+  client: ${MQTT_CLIENT}
   topics:
     - sensor/+/data
-    - sensor/+/tmp
-    - sensor/+/humidity
-    - device/+/status
 
 logging:
   level:
