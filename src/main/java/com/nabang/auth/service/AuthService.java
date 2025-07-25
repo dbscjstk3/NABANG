@@ -4,7 +4,7 @@ import com.nabang.auth.dto.LoginRequest;
 import com.nabang.auth.dto.SignupRequest;
 import com.nabang.auth.dto.TokenDto;
 import com.nabang.auth.entity.RefreshToken;
-import com.nabang.auth.exception.InvalidTokenException;
+import com.nabang.auth.exception.*;
 import com.nabang.auth.jwt.JwtProvider;
 import com.nabang.auth.repository.RefreshTokenRepository;
 import com.nabang.user.entity.Role;
@@ -12,6 +12,7 @@ import com.nabang.user.entity.User;
 import com.nabang.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -33,15 +35,10 @@ public class AuthService {
      * 회원가입 1단계: 정보 제출 및 인증코드 발송
      */
     public void initiateSignup(SignupRequest signupRequest) {
-        if (userRepository.findByEmail(signupRequest.getEmail()).isPresent()) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
-        }
+        validateEmailNotExists(signupRequest.getEmail());
+        validateNicknameNotExists(signupRequest.getNickname());
 
-        if (userRepository.findByNickname(signupRequest.getNickname()).isPresent()) {
-            throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
-        }
-
-        // Redis에 임시 저장 및 인증 코드 발송
+        log.info("회원가입 초기화 요청: {}", signupRequest.getEmail());
         verificationService.processSignupRequest(signupRequest);
     }
     
@@ -50,82 +47,132 @@ public class AuthService {
      */
     @Transactional
     public void completeSignup(String email, String code) {
-        // 인증 코드 검증 및 회원가입 정보 조회
+        log.info("회원가입 완료 요청: {}", email);
+
         SignupRequest signupRequest = verificationService.verifyCodeAndGetSignupData(email, code);
-        
         if (signupRequest == null) {
-            throw new IllegalArgumentException("유효하지 않은 인증 코드이거나 인증 시간이 만료되었습니다.");
-        }
-        
-        // 마지막 확인 (동시에 다른 사람이 같은 이메일/닉네임으로 가입했을 경우 대비)
-        if (userRepository.findByEmail(signupRequest.getEmail()).isPresent()) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            throw new VerificationFailedException("유효하지 않은 인증 코드이거나 인증 시간이 만료되었습니다.");
         }
 
-        if (userRepository.findByNickname(signupRequest.getNickname()).isPresent()) {
-            throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
-        }
-        
-        // 인증 완료된 사용자 생성 (이메일 인증 완료 상태로 저장)
-        User user = User.builder()
-                .email(signupRequest.getEmail())
-                .password(passwordEncoder.encode(signupRequest.getPassword()))
-                .nickname(signupRequest.getNickname())
-                .role(Role.USER)
-                .regDate(LocalDateTime.now())// 이미 인증 완료됨
-                .build();
+        // 최종 중복 검사 (동시성 문제 방지)
+        validateEmailNotExists(signupRequest.getEmail());
+        validateNicknameNotExists(signupRequest.getNickname());
 
+        User user = createUser(signupRequest);
         userRepository.save(user);
+
+        log.info("회원가입 완료: {}", email);
     }
     
     /**
      * 인증 코드 재발송
      */
     public void resendVerificationCode(String email) {
+        log.info("인증 코드 재발송 요청: {}", email);
         verificationService.resendVerificationCode(email);
     }
 
-    //로그인
+    /**
+     * 로그인
+     */
     @Transactional
     public TokenDto login(LoginRequest loginRequest) {
-        User user = userRepository.findByEmail(loginRequest.getEmail())
+        String email = loginRequest.getEmail();
+        log.info("로그인 시도: {}", email);
+
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
         if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
+            log.warn("로그인 실패 - 비밀번호 불일치: {}", email);
             throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
         }
-        
-        // 이메일 인증 체크 제거 (이미 인증된 사용자만 DB에 존재)
 
-        TokenDto tokenDto = jwtProvider.generateTokens(loginRequest.getEmail(), user.getRole());
+        TokenDto tokenDto = jwtProvider.generateTokens(email, user.getRole());
+        saveOrUpdateRefreshToken(user.getUserId(), tokenDto.getRefreshToken());
 
-        RefreshToken refreshToken = refreshTokenRepository.findByUser(user)
-                .map(entity -> {
-                    entity.updateToken(tokenDto.getRefreshToken());
-                    return entity;
-                })
-                .orElse(RefreshToken.builder()
-                        .user(user)
-                        .token(tokenDto.getRefreshToken())
-                        .build());
-
-        refreshTokenRepository.save(refreshToken);
-
+        log.info("로그인 성공: {}", email);
         return tokenDto;
     }
 
+    /**
+     * 로그아웃
+     */
+    @Transactional
+    public void logout(String accessToken) {
+        String email = jwtProvider.validateAndGetEmail(accessToken);
+        log.info("로그아웃 요청: {}", email);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
+
+        refreshTokenRepository.findByUserId(user.getUserId())
+                .ifPresent(refreshTokenRepository::delete);
+
+        log.info("로그아웃 완료: {}", email);
+    }
+
+    /**
+     * 토큰 재발급
+     */
     @Transactional
     public TokenDto reissue(String refreshToken) {
+        log.info("토큰 재발급 요청");
+
+        if (!jwtProvider.validateToken(refreshToken)) {
+            throw new InvalidTokenException("유효하지 않은 리프레시 토큰입니다.");
+        }
+
         RefreshToken savedRefreshToken = refreshTokenRepository.findByToken(refreshToken)
                 .orElseThrow(() -> new InvalidTokenException("유효하지 않은 리프레시 토큰입니다."));
 
-        String email = savedRefreshToken.getUser().getEmail();
-        User user = savedRefreshToken.getUser();
-        TokenDto tokenDto = jwtProvider.generateTokens(email, user.getRole());
+        User user = userRepository.findById(savedRefreshToken.getUserId())
+                .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
+
+        TokenDto tokenDto = jwtProvider.generateTokens(user.getEmail(), user.getRole());
 
         savedRefreshToken.updateToken(tokenDto.getRefreshToken());
         refreshTokenRepository.save(savedRefreshToken);
 
+        log.info("토큰 재발급 완료: {}", user.getEmail());
         return tokenDto;
+    }
+
+    // === Private Helper Methods ===
+
+    private void validateEmailNotExists(String email) {
+        if (userRepository.findByEmail(email).isPresent()) {
+            throw new DuplicateEmailException("이미 사용 중인 이메일입니다.");
+        }
+    }
+
+    private void validateNicknameNotExists(String nickname) {
+        if (userRepository.findByNickname(nickname).isPresent()) {
+            throw new DuplicateNicknameException("이미 사용 중인 닉네임입니다.");
+        }
+    }
+
+    private User createUser(SignupRequest signupRequest) {
+        return User.builder()
+                .email(signupRequest.getEmail())
+                .password(passwordEncoder.encode(signupRequest.getPassword()))
+                .nickname(signupRequest.getNickname())
+                .role(Role.USER)
+                .regDate(LocalDateTime.now())
+                .build();
+    }
+
+    private void saveOrUpdateRefreshToken(Long userId, String refreshToken) {
+        RefreshToken token = refreshTokenRepository.findByUserId(userId)
+                .map(entity -> {
+                    entity.updateToken(refreshToken);
+                    return entity;
+                })
+                .orElse(RefreshToken.builder()
+                        .userId(userId)
+                        .token(refreshToken)
+                        .build());
+
+        refreshTokenRepository.save(token);
     }
 }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nabang.auth.dto.SignupRequest;
 import jakarta.mail.MessagingException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.RedisConnectionFailureException;
@@ -25,7 +26,9 @@ public class VerificationService {
     // 인증 코드 유효 시간 (분)
     private static final int CODE_EXPIRY_MINUTES = 20;
     // Redis 키 접두사 (회원가입 정보)
-    private static final String VERIFICATION_PREFIX = "email:signup:";
+    private static final String VERIFICATION_PREFIX = "email:code:";
+
+    private static final String SIGNUP_PREFIX = "email:signup:";
     // 인증 코드 길이
     private static final int CODE_LENGTH = 8;
     
@@ -43,7 +46,7 @@ public class VerificationService {
                 redisTemplate.opsForValue().set(verificationKey, verificationCode, CODE_EXPIRY_MINUTES, TimeUnit.MINUTES);
                 
                 // Redis에 회원가입 정보 임시 저장
-                String signupKey = VERIFICATION_PREFIX + signupRequest.getEmail();
+                String signupKey = SIGNUP_PREFIX + signupRequest.getEmail();
                 redisTemplate.opsForValue().set(signupKey, convertToJson(signupRequest), CODE_EXPIRY_MINUTES, TimeUnit.MINUTES);
                 
             } catch (RedisConnectionFailureException e) {
@@ -64,10 +67,11 @@ public class VerificationService {
     }
     
 
+    @Transactional
     public SignupRequest verifyCodeAndGetSignupData(String email, String code) {
         try {
             String verificationKey = VERIFICATION_PREFIX + email;
-            String signupKey = VERIFICATION_PREFIX + email;
+            String signupKey = SIGNUP_PREFIX + email;
 
             // 인증 코드 검증
             String savedCode = redisTemplate.opsForValue().get(verificationKey);
@@ -101,6 +105,7 @@ public class VerificationService {
     /**
      * 인증 코드 재발송
      */
+    @Transactional
     public void resendVerificationCode(String email) {
         try {
             // 회원가입 정보 존재 여부 확인
