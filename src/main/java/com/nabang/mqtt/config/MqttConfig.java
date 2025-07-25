@@ -21,16 +21,16 @@ import org.springframework.messaging.support.ErrorMessage;
 @EnableIntegration
 public class MqttConfig {
 
-    @Value("${mqtt.hostname:localhost}")
+    @Value("${mqtt.hostname}")
     private String hostname;
 
-    @Value("${mqtt.clientId:spring-mqtt-client}")
+    @Value("${mqtt.clientId}")
     private String clientId;
 
-    @Value("${mqtt.port:1883}")
+    @Value("${mqtt.port}")
     private int port;
 
-    @Value("${mqtt.topics:sensor/+/tmp,sensor/+/humidity,device/+/status}")
+    @Value("${mqtt.topics}")
     private String[] inboundTopics;
 
     @Bean

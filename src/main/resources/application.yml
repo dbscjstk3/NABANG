@@ -43,6 +43,11 @@ mqtt:
   hostname: localhost
   port: 1883
   clientId: mqtt-clientId
+  topics:
+    - sensor/+/data
+    - sensor/+/tmp
+    - sensor/+/humidity
+    - device/+/status
 
 logging:
   level:
