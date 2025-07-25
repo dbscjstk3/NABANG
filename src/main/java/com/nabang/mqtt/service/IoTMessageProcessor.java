@@ -15,22 +15,28 @@ import org.springframework.stereotype.Service;
 public class IoTMessageProcessor {
 
     private final ObjectMapper objectMapper;
+    private final SensorMongoService mongoService;
+    private final SensorRedisService redisService;
 
     @ServiceActivator(inputChannel = "mqttInputChannel")
     public void processMessage(Message<String> message) {
         try {
             String topic = (String) message.getHeaders().get("mqtt_receivedTopic");
             String payload = message.getPayload();
-            Integer qos = (Integer) message.getHeaders().get("mqtt_receivedQos");
 
-            log.info("MQTT 메시지 수신 - Topic: {}, QoS: {}", topic, qos);
-            log.debug("Payload: {}", payload);
+            log.info("MQTT 메시지 수신 - Topic: {}, payload: {}", topic, payload);
 
             if(isJsonMessage(payload)) {
                 processJsonMessage(topic, payload);
                 return;
             }
-            processPlainMessage(topic, payload);
+
+            JsonNode root = objectMapper.readTree(payload);
+            String deviceId = String.valueOf(root.path("device_id").asInt());
+
+            redisService.saveSensorReadingToRedis(deviceId, root);
+            mongoService.saveSensorReadingToMongo(root);
+
         } catch (Exception e) {
             log.error("메시지 처리 실패: {}", e.getMessage(), e);
         }
