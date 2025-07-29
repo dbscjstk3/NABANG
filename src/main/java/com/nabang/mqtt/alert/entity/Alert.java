@@ -1,4 +1,4 @@
-package com.nabang.mqtt.entity;
+package com.nabang.mqtt.alert.entity;
 
 import jakarta.persistence.Id;
 import lombok.Builder;

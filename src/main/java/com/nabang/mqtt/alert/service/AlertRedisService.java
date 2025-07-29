@@ -1,6 +1,6 @@
-package com.nabang.mqtt.service;
+package com.nabang.mqtt.alert.service;
 
-import com.nabang.mqtt.entity.Alert;
+import com.nabang.mqtt.alert.entity.Alert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
