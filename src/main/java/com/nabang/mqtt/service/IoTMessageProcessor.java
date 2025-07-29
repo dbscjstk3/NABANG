@@ -19,6 +19,8 @@ public class IoTMessageProcessor {
     private final ObjectMapper objectMapper;
     private final SensorMongoService mongoService;
     private final SensorRedisService redisService;
+    private final RedisStreamService redisStreamService;
+    private final SensorRedisService sensorRedisService;
 
     @ServiceActivator(inputChannel = "mqttInputChannel")
     public void processMessage(Message<String> message) {
@@ -88,18 +90,23 @@ public class IoTMessageProcessor {
         // 유효값 검증
         validateSensorThresholds(deviceId, temperature, concentration);
 
-        // 병렬 처리: Redis Stream 발행으로 실시간 처리
+        // 병렬 처리: Redis Stream + Redis Cache
+        CompletableFuture.allOf(
+                // Redis Stream 발행으로 실시간 처리
+                CompletableFuture.runAsync(() -> redisStreamService.publishSensorData(data)),
 
+                // Redis Cache 저장(5분)
+                CompletableFuture.runAsync(() -> {
+                    String deviceIdStr = String.valueOf(deviceId);
+                    sensorRedisService.saveSensorReadingToRedis(deviceIdStr, data);
+                    redisStreamService.cacheSensorData(data);
+                })
+        ).exceptionally(throwable -> {
+            log.error("[Sensor Data 오류] deviceId: {}, error: {}", deviceId, throwable.getMessage());
+            return null;
+        });
 
-        // Redis와 MongoDB에 저장
-        try {
-            String deviceIdStr = String.valueOf(deviceId);
-            redisService.saveSensorReadingToRedis(deviceIdStr, data);
-            mongoService.saveSensorReadingToMongo(data);
-            log.info("센서 데이터 저장 완료 - deviceId: {}", deviceId);
-        } catch (Exception e) {
-            log.error("센서 데이터 저장 실패 - deviceId: {}, error: {}", deviceId, e.getMessage());
-        }
+        log.info("[Sensor Data 처리 완료] deviceId: {}", deviceId);
     }
 
     private void handleDeviceData(String topic, JsonNode data) {
