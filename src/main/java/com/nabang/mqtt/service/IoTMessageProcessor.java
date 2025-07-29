@@ -9,6 +9,8 @@ import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.CompletableFuture;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -49,12 +51,12 @@ public class IoTMessageProcessor {
                 handleSensorData(topic, rootNode);
                 return;
             }
-            if(topic.contains("device")) {
-                handleDeviceData(topic, rootNode);
-                return;
-            }
             if(topic.contains("alert")) {
                 handleAlertData(topic, rootNode);
+                return;
+            }
+            if(topic.contains("device")) {
+                handleDeviceData(topic, rootNode);
                 return;
             }
             handleGenericData(topic, rootNode);
@@ -65,6 +67,11 @@ public class IoTMessageProcessor {
         }
     }
 
+    /**
+     * 센서 데이터 처리
+     * @param topic
+     * @param data
+     */
     private void handleSensorData(String topic, JsonNode data) {
         long deviceId = data.path("device_id").asLong(-1);
         double concentration = data.path("concentration").asDouble(0.0);
@@ -78,13 +85,11 @@ public class IoTMessageProcessor {
         log.info("센서 데이터 처리 - deviceId: {}, temp: {}°C, humidity: {}%, illuminance: {}, concentration: {}",
                 deviceId, temperature, humidity, illuminance, concentration);
 
-        if(temperature > 30 || temperature < -10) {
-            log.warn("온도 임계값 초과 - device: {}, temperature: {}°C", deviceId, temperature);
-        }
+        // 유효값 검증
+        validateSensorThresholds(deviceId, temperature, concentration);
 
-        if(concentration > 1.0) {
-            log.warn("농도 임계값 초과 - device: {}, concentration: {}", deviceId, concentration);
-        }
+        // 병렬 처리: Redis Stream 발행으로 실시간 처리
+
 
         // Redis와 MongoDB에 저장
         try {
@@ -131,5 +136,43 @@ public class IoTMessageProcessor {
     private String extractSensorType(String topic) {
         String[] parts = topic.split("/");
         return parts.length > 2 ? parts[2] : "unknown"; // "sensor/temp001/tmp" -> tmp
+    }
+
+    /**
+     * 임계값 초과 시 Alert 생성
+     * @param deviceId
+     * @param temperature
+     * @param concentration
+     */
+    private void validateSensorThresholds(long deviceId, double temperature, double concentration) {
+        if(temperature > 30 || temperature < -10) {
+            log.warn("온도 임계값 초과 - device: {}, temperature: {}°C", deviceId, temperature);
+
+            JsonNode tempAlert = createTemperatureAlert(deviceId, temperature);
+            handleAlertData("alert/sensor/tmp", tempAlert);
+        }
+
+        if(concentration > 1.0) {
+            log.warn("집중 임계값 초과 - device: {}, concentration: {}", deviceId, concentration);
+
+            JsonNode concentrationAlert = createConcentrationAlert(deviceId, concentration);
+            handleAlertData("alert/sensor/concentration", concentrationAlert);
+        }
+    }
+
+    private JsonNode createTemperatureAlert(long deviceId, double temperature) {
+        return objectMapper.createObjectNode()
+                .put("deviceId", deviceId)
+                .put("alertType", "TEMPERATURE_THRESHOLD")
+                .put("message", String.format("온도 임계값 초과: %.1f°C", temperature))
+                .put("timestamp", System.currentTimeMillis());
+    }
+
+    private JsonNode createConcentrationAlert(long deviceId, double concentration) {
+        return objectMapper.createObjectNode()
+                .put("deviceId", deviceId)
+                .put("alertType", "CONCENTRATION_THRESHOLD")
+                .put("messaage", String.format("집중도 임계값 초과: %.2f", concentration))
+                .put("timestamp", System.currentTimeMillis());
     }
 }
