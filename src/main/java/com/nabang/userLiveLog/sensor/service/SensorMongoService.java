@@ -1,8 +1,8 @@
-package com.nabang.mqtt.sensor.service;
+package com.nabang.userLiveLog.sensor.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.nabang.mqtt.sensor.entity.SensorReading;
-import com.nabang.mqtt.sensor.repository.SensorReadingRepository;
+import com.nabang.userLiveLog.sensor.entity.SensorReading;
+import com.nabang.userLiveLog.sensor.repository.SensorReadingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

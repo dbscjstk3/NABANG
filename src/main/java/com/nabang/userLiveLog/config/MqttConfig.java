@@ -1,4 +1,4 @@
-package com.nabang.mqtt.config;
+package com.nabang.userLiveLog.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.*;

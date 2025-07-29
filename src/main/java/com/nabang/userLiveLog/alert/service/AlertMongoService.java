@@ -1,8 +1,8 @@
-package com.nabang.mqtt.alert.service;
+package com.nabang.userLiveLog.alert.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.nabang.mqtt.alert.entity.Alert;
-import com.nabang.mqtt.alert.repository.AlertRepository;
+import com.nabang.userLiveLog.alert.entity.Alert;
+import com.nabang.userLiveLog.alert.repository.AlertRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;

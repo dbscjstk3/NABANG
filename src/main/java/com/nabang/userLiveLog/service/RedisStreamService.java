@@ -1,4 +1,4 @@
-package com.nabang.mqtt.service;
+package com.nabang.userLiveLog.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;

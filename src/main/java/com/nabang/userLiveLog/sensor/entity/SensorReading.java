@@ -1,4 +1,4 @@
-package com.nabang.mqtt.sensor.entity;
+package com.nabang.userLiveLog.sensor.entity;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;

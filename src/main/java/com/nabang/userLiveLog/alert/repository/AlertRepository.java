@@ -1,6 +1,6 @@
-package com.nabang.mqtt.alert.repository;
+package com.nabang.userLiveLog.alert.repository;
 
-import com.nabang.mqtt.alert.entity.Alert;
+import com.nabang.userLiveLog.alert.entity.Alert;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
