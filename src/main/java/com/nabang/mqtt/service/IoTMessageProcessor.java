@@ -70,14 +70,13 @@ public class IoTMessageProcessor {
     }
 
     /**
-     * 센서 데이터 처리
+     * 센서 데이터 처리: 병렬 처리 사용
      * @param topic
      * @param data
      */
     private void handleSensorData(String topic, JsonNode data) {
         long deviceId = data.path("device_id").asLong(-1);
         double concentration = data.path("concentration").asDouble(0.0);
-        long timestamp = data.path("timestamp").asLong(System.currentTimeMillis());
 
         JsonNode sensorNode = data.path("sensor");
         double temperature = sensorNode.path("tmp").asDouble(0.0);
@@ -109,17 +108,11 @@ public class IoTMessageProcessor {
         log.info("[Sensor Data 처리 완료] deviceId: {}", deviceId);
     }
 
-    private void handleDeviceData(String topic, JsonNode data) {
-        String deviceId = data.get("deviceId").asText("unknown");
-        String status = data.get("status").asText("unknown");
-
-        log.info("deviceId: {}, status: {}", deviceId, status);
-
-        if ("offline".equals(status)) {
-            log.warn("디바이스 오프라인 - {}", deviceId);
-        }
-    }
-
+    /**
+     * Alert 데이터 처리
+     * @param topic
+     * @param data
+     */
     private void handleAlertData(String topic, JsonNode data) {
         String alertType = data.path("type").asText("general");
         String message = data.path("message").asText("");
@@ -129,6 +122,17 @@ public class IoTMessageProcessor {
 
         if ("critical".equals(severity)) {
             log.error("긴급 알림: {}", message);
+        }
+    }
+
+    private void handleDeviceData(String topic, JsonNode data) {
+        String deviceId = data.get("deviceId").asText("unknown");
+        String status = data.get("status").asText("unknown");
+
+        log.info("deviceId: {}, status: {}", deviceId, status);
+
+        if ("offline".equals(status)) {
+            log.warn("디바이스 오프라인 - {}", deviceId);
         }
     }
 
