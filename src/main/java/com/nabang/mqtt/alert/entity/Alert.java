@@ -20,4 +20,5 @@ public class Alert {
     private String message;
     private double concentration;
     private Instant timestamp;
+    private double studyDuration;
 }

@@ -25,11 +25,11 @@ import java.util.concurrent.CompletableFuture;
 public class IoTMessageProcessor {
 
     private final ObjectMapper objectMapper;
-    private final SensorMongoService sensorMongoService;
     private final SensorRedisService sensorRedisService;
 
     private final AlertMongoService alertMongoService;
     private final AlertRedisService alertRedisService;
+
 
     private final RedisStreamService redisStreamService;
     private final Optional<SimpMessagingTemplate> messagingTemplate;
