@@ -48,7 +48,7 @@ public class RedisStreamService {
 
         String redisKey = String.format("sensor:%d:%d", deviceId, timestamp);
 
-        redisTemplate.opsForValue().set(redisKey, data.toString(), Duration.ofMinutes(5));
+        redisTemplate.opsForValue().set(redisKey, data.toString(), Duration.ofMinutes(7));
 
         log.info("[Redis Cache 저장] Key: {}", redisKey);
     }

@@ -107,7 +107,7 @@ public class IoTMessageProcessor {
                 // Redis Stream 발행으로 실시간 처리
                 CompletableFuture.runAsync(() -> redisStreamService.publishSensorData(data)),
 
-                // Redis Cache 저장(5분)
+                // Redis Cache 저장(7분)
                 CompletableFuture.runAsync(() -> {
                     String deviceIdStr = String.valueOf(deviceId);
                     sensorRedisService.saveSensorReadingToRedis(deviceIdStr, data);
@@ -184,11 +184,6 @@ public class IoTMessageProcessor {
 
     private void processPlainMessage(String topic, String payload) {
         log.info("텍스트 메시지 - topic: {}, payload: {}", topic, payload);
-    }
-
-    private String extractSensorType(String topic) {
-        String[] parts = topic.split("/");
-        return parts.length > 2 ? parts[2] : "unknown"; // "sensor/temp001/tmp" -> tmp
     }
 
     /**
