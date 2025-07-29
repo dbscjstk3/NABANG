@@ -15,6 +15,7 @@ public class Alert {
     @Id
     private String id;
     private int deviceId;
+    private String userId;
     private String alertType;
     private String message;
     private double concentration;

@@ -3,12 +3,16 @@ package com.nabang.mqtt.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nabang.mqtt.entity.Alert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.integration.annotation.ServiceActivator;
+
 import org.springframework.messaging.Message;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 @Slf4j
@@ -17,10 +21,15 @@ import java.util.concurrent.CompletableFuture;
 public class IoTMessageProcessor {
 
     private final ObjectMapper objectMapper;
-    private final SensorMongoService mongoService;
-    private final SensorRedisService redisService;
-    private final RedisStreamService redisStreamService;
+    private final SensorMongoService sensorMongoService;
     private final SensorRedisService sensorRedisService;
+
+    private final AlertMongoService alertMongoService;
+    private final AlertRedisService alertRedisService;
+
+    private final RedisStreamService redisStreamService;
+    private final Optional<SimpMessagingTemplate> messagingTemplate;
+
 
     @ServiceActivator(inputChannel = "mqttInputChannel")
     public void processMessage(Message<String> message) {
@@ -116,13 +125,42 @@ public class IoTMessageProcessor {
     private void handleAlertData(String topic, JsonNode data) {
         String alertType = data.path("type").asText("general");
         String message = data.path("message").asText("");
-        String severity = data.path("severity").asText("info");
+        int deviceId = data.path("device_id").asInt(-1);
 
-        log.warn("알림 수신 - type: {}, message: {}, severity: {}", alertType, message, severity);
+        log.warn("[Alert 수신] deviceId:{} , type: {}, message: {}", deviceId, alertType, message);
 
-        if ("critical".equals(severity)) {
-            log.error("긴급 알림: {}", message);
-        }
+        // WebSocket 실시간 전송
+        messagingTemplate.ifPresent(template -> {
+            template.convertAndSend("/topic/alerts/" , data.toString());
+            template.convertAndSend("/topic/alerts/broadcast", data.toString());
+            log.info("[실시간 알림 전송] deviceId: {}", deviceId);
+        });
+
+        // 병렬 처리
+        CompletableFuture.allOf(
+                CompletableFuture.supplyAsync(() ->
+                        alertMongoService.saveAlertToMongo(data))
+                        .thenAccept(savedAlert -> processAlterPostSave(savedAlert))
+
+        );
+    }
+
+    private void processAlterPostSave(Alert savedAlert) {
+        CompletableFuture.allOf(
+                // Redis Cache 저장
+                CompletableFuture.runAsync(() -> {
+                    alertRedisService.cacheLatestAlert((savedAlert));
+                    if (savedAlert.getUserId() != null && !savedAlert.getUserId().isEmpty()) {
+                        alertRedisService.cacheUserAlerts(savedAlert.getUserId(), savedAlert);
+                    }
+                })
+
+                // 통계 및 랭킹 업데이트
+
+        ).exceptionally(throwable -> {
+            log.error("[Alert 후속 처리 오류]", throwable.getMessage());
+            return null;
+        });
     }
 
     private void handleDeviceData(String topic, JsonNode data) {
