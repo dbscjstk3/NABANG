@@ -158,7 +158,7 @@ public class IoTMessageProcessor {
                 // 통계 및 랭킹 업데이트
 
         ).exceptionally(throwable -> {
-            log.error("[Alert 후속 처리 오류]", throwable.getMessage());
+            log.error("[Alert 후속 처리 오류] {}", throwable.getMessage());
             return null;
         });
     }
