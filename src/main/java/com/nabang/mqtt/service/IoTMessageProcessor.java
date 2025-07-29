@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nabang.mqtt.alert.entity.Alert;
 import com.nabang.mqtt.alert.service.AlertMongoService;
 import com.nabang.mqtt.alert.service.AlertRedisService;
+import com.nabang.mqtt.alert.service.AlertStatsService;
 import com.nabang.mqtt.sensor.service.SensorMongoService;
 import com.nabang.mqtt.sensor.service.SensorRedisService;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class IoTMessageProcessor {
 
     private final RedisStreamService redisStreamService;
     private final Optional<SimpMessagingTemplate> messagingTemplate;
+    private final AlertStatsService alertStatsService;
 
 
     @ServiceActivator(inputChannel = "mqttInputChannel")
@@ -149,6 +151,10 @@ public class IoTMessageProcessor {
         );
     }
 
+    /**
+     * MongoDB 저장 후 후속 처리
+     * @param savedAlert
+     */
     private void processAlterPostSave(Alert savedAlert) {
         CompletableFuture.allOf(
                 // Redis Cache 저장
@@ -157,9 +163,13 @@ public class IoTMessageProcessor {
                     if (savedAlert.getUserId() != null && !savedAlert.getUserId().isEmpty()) {
                         alertRedisService.cacheUserAlerts(savedAlert.getUserId(), savedAlert);
                     }
-                })
+                }),
 
                 // 통계 및 랭킹 업데이트
+                CompletableFuture.runAsync(() -> {
+                    alertStatsService.updateRealTimeStats(savedAlert);
+                    alertStatsService.updateRankingData(savedAlert);
+                })
 
         ).exceptionally(throwable -> {
             log.error("[Alert 후속 처리 오류] {}", throwable.getMessage());
@@ -167,6 +177,11 @@ public class IoTMessageProcessor {
         });
     }
 
+    /**
+     * Device 상태 처리
+     * @param topic
+     * @param data
+     */
     private void handleDeviceData(String topic, JsonNode data) {
         String deviceId = data.get("deviceId").asText("unknown");
         String status = data.get("status").asText("unknown");
@@ -193,7 +208,7 @@ public class IoTMessageProcessor {
      * @param concentration
      */
     private void validateSensorThresholds(long deviceId, double temperature, double concentration) {
-        if(temperature > 30 || temperature < -10) {
+        if(temperature > 40 || temperature < -20) {
             log.warn("온도 임계값 초과 - device: {}, temperature: {}°C", deviceId, temperature);
 
             JsonNode tempAlert = createTemperatureAlert(deviceId, temperature);
