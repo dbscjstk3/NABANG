@@ -1,4 +1,4 @@
-package userDailyLog.dto;
+package com.nabang.userDailyLog.dto;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -10,6 +10,6 @@ import java.time.LocalDate;
 public class AggregatedDailyLog {
     private Long userId;
     private double avgConcentration;
-    private int totalStudyTime;
+    private int pureStudyTime;
     private LocalDate logDate;
 }

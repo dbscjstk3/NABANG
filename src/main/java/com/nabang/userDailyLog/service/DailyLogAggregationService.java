@@ -1,4 +1,4 @@
-package userDailyLog.service;
+package com.nabang.userDailyLog.service;
 
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -7,7 +7,7 @@ import org.springframework.data.mongodb.core.aggregation.MatchOperation;
 import org.springframework.data.mongodb.core.aggregation.ProjectionOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Service;
-import userDailyLog.dto.AggregatedDailyLog;
+import com.nabang.userDailyLog.dto.AggregatedDailyLog;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,12 +34,12 @@ public class DailyLogAggregationService {
         // grouping
         GroupOperation groupByUser = Aggregation.group("userId")
                 .avg("concentration").as("avgConcentration")
-                .sum("studyTime").as("totalStudyTime");
+                .sum("studyTime").as("pureStudyTime");
         // 날짜(1일전) 추가
         ProjectionOperation project = Aggregation.project()
                 .and("_id").as("userId")
                 .and("avgConcentration").as("avgConcentration")
-                .and("totalStudyTime").as("totalStudyTime")
+                .and("pureStudyTime").as("pureStudyTime")
                 .andExpression("'" + yesterday.toString() + "'").as("logDate");
 
         Aggregation aggregation = Aggregation.newAggregation(matchDate, groupByUser, project);

@@ -1,4 +1,4 @@
-package userDailyLog.entity;
+package com.nabang.userDailyLog.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -33,6 +33,9 @@ public class UserDailyLog {
 
     @Column(name="avg_concentration")
     private Double avgConcentration;
+
+    @Column(name="pure_study_time")
+    private int pureStudyTime;
 
     @Column(name="createdAt", nullable = false, updatable = false)
     private LocalDateTime createdAt;
