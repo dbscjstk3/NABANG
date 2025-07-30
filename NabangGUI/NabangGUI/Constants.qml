@@ -19,7 +19,8 @@ QtObject {
                                               })
 
     readonly property color backgroundColor: "#EAEAEA"
-
+    property color themeColor: "#FE7709"
+    property color textColor: "#FDFDFD"
 
     property StudioApplication application: StudioApplication {
         fontPath: Qt.resolvedUrl("../NabangGUIContent/" + relativeFontDirectory)

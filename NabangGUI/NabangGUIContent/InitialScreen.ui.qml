@@ -7,8 +7,8 @@ import QtQuick.Studio.Components
 
 Rectangle {
     id: rectangle
-    width: Constants.width
-    height: Constants.height
+    width: 1024
+    height: 600
     color: "#ffffff"
 
     Image {
