@@ -91,3 +91,7 @@ temp/
 Thumbs.db
 ehthumbs.db
 Desktop.ini 
+
+# BE 파일
+.gradle
+build

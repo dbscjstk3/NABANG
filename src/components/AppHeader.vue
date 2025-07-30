@@ -37,19 +37,23 @@
             </button>
           </nav>
         </div>
-        <div v-if="isLoggedIn" class="flex items-center space-x-3">
-          <span class="text-gray-700">{{ user.nickname }}님</span>
-          <button @click="$emit('logout')" class="text-orange-600 hover:text-orange-700 transition-colors">
-            로그아웃
+        
+        <!-- 고정 너비 우측 영역 -->
+        <div class="w-48 flex justify-end">
+          <div v-if="isLoggedIn" class="flex items-center space-x-3">
+            <span class="text-gray-700">{{ user.nickname }}님</span>
+            <button @click="$emit('logout')" class="text-orange-600 hover:text-orange-700 transition-colors">
+              로그아웃
+            </button>
+          </div>
+          <button 
+            v-else
+            @click="$emit('navigate', 'login')" 
+            class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-full font-medium transition-colors"
+          >
+            로그인
           </button>
         </div>
-        <button 
-          v-else
-          @click="$emit('navigate', 'login')" 
-          class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-full font-medium transition-colors"
-        >
-          로그인
-        </button>
       </div>
     </div>
   </header>
