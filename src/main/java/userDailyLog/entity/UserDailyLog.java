@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
                     @Index(name = "idx_log_date", columnList = "log_date"),
                     @Index(name = "idx_user_id", columnList = "user_id")
                 })
-public class userDailyLog {
+public class UserDailyLog {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
