@@ -14,20 +14,34 @@
             </button>
           </div>
           <nav class="hidden md:flex space-x-6">
-            <button @click="$emit('navigate', 'study-room')" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">
+            <button 
+              @click="$emit('navigate', 'study-room')" 
+              class="text-gray-700 hover:text-orange-600 font-medium transition-colors"
+              :class="{ 'opacity-50': !isLoggedIn }"
+            >
               내 공부방
             </button>
-            <button @click="$emit('navigate', 'study')" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">
+            <button 
+              @click="$emit('navigate', 'study')" 
+              class="text-gray-700 hover:text-orange-600 font-medium transition-colors"
+              :class="{ 'opacity-50': !isLoggedIn }"
+            >
               스터디
             </button>
-            <button @click="$emit('navigate', 'ranking')" class="text-gray-700 hover:text-orange-600 font-medium transition-colors">
+            <button 
+              @click="$emit('navigate', 'ranking')" 
+              class="text-gray-700 hover:text-orange-600 font-medium transition-colors"
+              :class="{ 'opacity-50': !isLoggedIn }"
+            >
               랭킹
             </button>
           </nav>
         </div>
         <div v-if="isLoggedIn" class="flex items-center space-x-3">
           <span class="text-gray-700">{{ user.nickname }}님</span>
-          <button @click="$emit('logout')" class="text-orange-600 hover:text-orange-700">로그아웃</button>
+          <button @click="$emit('logout')" class="text-orange-600 hover:text-orange-700 transition-colors">
+            로그아웃
+          </button>
         </div>
         <button 
           v-else

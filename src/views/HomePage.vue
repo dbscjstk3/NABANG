@@ -18,10 +18,26 @@
         IoT 기기 '욕망의 고치'를 통해 온도, 습도, 조도, CO2, 집중도를 측정하여 
         순수 공부시간을 정확히 측정하고 학습 패턴을 분석해드립니다.
       </p>
+      
+      <!-- CTA Buttons -->
+      <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+        <button 
+          @click="$emit('navigate', 'login')"
+          class="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg"
+        >
+          🚀 지금 시작하기
+        </button>
+        <button 
+          @click="scrollToFeatures"
+          class="bg-white hover:bg-gray-50 text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg border-2 border-orange-200 hover:border-orange-300 transition-all"
+        >
+          📖 더 알아보기
+        </button>
+      </div>
     </div>
 
     <!-- Device Introduction -->
-    <div class="bg-white rounded-3xl shadow-xl p-8 mb-16">
+    <div class="bg-white rounded-3xl shadow-xl p-8 mb-16" ref="featuresSection">
       <div class="grid lg:grid-cols-2 gap-12 items-center">
         <div>
           <h2 class="text-3xl font-bold text-gray-800 mb-6">🏺 욕망의 고치</h2>
@@ -116,6 +132,28 @@
       </div>
     </div>
 
+    <!-- Call to Action -->
+    <div class="bg-gradient-to-r from-orange-500 to-purple-600 rounded-3xl p-8 text-center text-white mb-16">
+      <h2 class="text-3xl font-bold mb-4">지금 바로 시작해보세요!</h2>
+      <p class="text-xl mb-6 opacity-90">
+        나방과 함께 효율적인 학습 습관을 만들어보세요
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <button 
+          @click="$emit('navigate', 'signup')"
+          class="bg-white text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-colors"
+        >
+          무료 회원가입
+        </button>
+        <button 
+          @click="$emit('navigate', 'login')"
+          class="bg-transparent border-2 border-white text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-colors"
+        >
+          로그인
+        </button>
+      </div>
+    </div>
+
     <!-- Privacy Notice -->
     <div class="bg-purple-50 border border-purple-200 rounded-xl p-6 text-center">
       <h3 class="text-lg font-bold text-purple-800 mb-2">🔒 개인정보 보호</h3>
@@ -127,10 +165,17 @@
 </template>
 
 <script setup>
-defineEmits(['navigate'])
+import { ref } from 'vue'
+
+const emit = defineEmits(['navigate'])
+const featuresSection = ref(null)
 
 const handlePurchase = () => {
   // 구매 버튼 클릭 시 아무 동작 안함 (요청사항)
   console.log('구매 버튼 클릭됨')
+}
+
+const scrollToFeatures = () => {
+  featuresSection.value?.scrollIntoView({ behavior: 'smooth' })
 }
 </script>

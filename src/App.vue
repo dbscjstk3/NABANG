@@ -32,7 +32,7 @@ import StudyVideoPage from './views/StudyVideoPage.vue'
 import RankingPage from './views/RankingPage.vue'
 
 const currentPage = ref('home')
-const isLoggedIn = ref(true) // 로그인 상태 유지
+const isLoggedIn = ref(false) // 기본값을 false로 변경
 const currentStudy = ref(null)
 
 const user = reactive({
@@ -44,15 +44,28 @@ const user = reactive({
 })
 
 const handleNavigation = (page) => {
+  // 로그인이 필요한 페이지들 체크
+  const protectedPages = ['study-room', 'study', 'ranking']
+  
+  if (protectedPages.includes(page) && !isLoggedIn.value) {
+    // 로그인이 필요한 페이지에 접근하려 할 때 로그인 페이지로 리다이렉트
+    currentPage.value = 'login'
+    return
+  }
+  
   currentPage.value = page
 }
 
 const handleLogin = (loginData) => {
+  // 실제 로그인 로직은 나중에 백엔드와 연결
+  console.log('로그인 시도:', loginData)
   isLoggedIn.value = true
   currentPage.value = 'study-room'
 }
 
 const handleSignup = (signupData) => {
+  // 실제 회원가입 로직은 나중에 백엔드와 연결
+  console.log('회원가입 시도:', signupData)
   user.nickname = signupData.nickname
   isLoggedIn.value = true
   currentPage.value = 'study-room'
@@ -61,6 +74,7 @@ const handleSignup = (signupData) => {
 const handleLogout = () => {
   isLoggedIn.value = false
   currentPage.value = 'home'
+  console.log('로그아웃 완료')
 }
 
 const joinStudy = (study) => {
