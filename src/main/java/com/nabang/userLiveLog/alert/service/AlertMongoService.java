@@ -22,12 +22,14 @@ public class AlertMongoService {
 
     public Alert saveAlertToMongo(JsonNode alertData) {
         Alert alert = Alert.builder()
-                .deviceId(alertData.path("deviceId").asInt())
+                .deviceId(alertData.path("deviceId").asLong())
                 .alertType(alertData.path("alertType").asText())
                 .message(alertData.path("message").asText())
                 .concentration(alertData.path("concentration").asDouble())
                 .timestamp(Instant.now())
                 .build();
+
+        // 유저 아이디 등록 필요
 
         Alert savedAlert = alertRepository.save(alert);
         log.info("[Alert MongoDB 저장] deviceId: {}, type: {}", savedAlert.getDeviceId(), savedAlert.getAlertType());
