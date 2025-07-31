@@ -5,17 +5,15 @@
         <file>NabangGUI/Constants.qml</file>
         <file>NabangGUI/EventListModel.qml</file>
         <file>NabangGUI/EventListSimulator.qml</file>
+        <file>NabangGUI/NabangButton.qml</file>
         <file>NabangGUI/qmldir</file>
-        <file>NabangGUIContent/AnimatedDigit.qml</file>
+        <file>NabangGUI/Settings.qml</file>
+        <file>NabangGUI/TopBar.qml</file>
         <file>NabangGUIContent/App.qml</file>
-        <file>NabangGUIContent/BackgroundImage.qml</file>
+        <file>NabangGUIContent/AppMainScreen.ui.qml</file>
         <file>NabangGUIContent/BottomBar.qml</file>
         <file>NabangGUIContent/BottomBarButton.ui.qml</file>
-        <file>NabangGUIContent/Card.ui.qml</file>
-        <file>NabangGUIContent/CardRow.ui.qml</file>
-        <file>NabangGUIContent/ColorStyle.qml</file>
-        <file>NabangGUIContent/Configuration.qml</file>
-        <file>NabangGUIContent/FanControlButton.qml</file>
+        <file>NabangGUIContent/BouncyBubbleBackground.qml</file>
         <file>NabangGUIContent/images/auto-card.png</file>
         <file>NabangGUIContent/images/auto-on.png</file>
         <file>NabangGUIContent/images/back.png</file>
@@ -99,33 +97,13 @@
         <file>NabangGUIContent/images/weather/w_06.png</file>
         <file>NabangGUIContent/images/weather/w_07.png</file>
         <file>NabangGUIContent/images/배경.png</file>
-        <file>NabangGUIContent/InitialScreen.ui.qml</file>
-        <file>NabangGUIContent/LanguageButton.qml</file>
-        <file>NabangGUIContent/LanguageDialog.qml</file>
-        <file>NabangGUIContent/Loader_LoginRegisterMenu.qml</file>
-        <file>NabangGUIContent/LoginRegisterMenu.ui.qml</file>
-        <file>NabangGUIContent/LoginScreen.ui.qml</file>
-        <file>NabangGUIContent/MainScreen.ui.qml</file>
-        <file>NabangGUIContent/PlacesDotIndicator.qml</file>
-        <file>NabangGUIContent/PlacesView.qml</file>
-        <file>NabangGUIContent/PowerSwitch.qml</file>
-        <file>NabangGUIContent/QrCode_PWFind.ui.qml</file>
-        <file>NabangGUIContent/QrCode_Register.ui.qml</file>
+        <file>NabangGUIContent/InitialScreen.qml</file>
+        <file>NabangGUIContent/LoginRegisterMenu.qml</file>
+        <file>NabangGUIContent/LoginScreen.qml</file>
+        <file>NabangGUIContent/QrCode_PWFind.qml</file>
+        <file>NabangGUIContent/QrCode_Register.qml</file>
         <file>NabangGUIContent/qtquickcontrols2.conf</file>
-        <file>NabangGUIContent/Room.qml</file>
-        <file>NabangGUIContent/RoomControlButton.qml</file>
-        <file>NabangGUIContent/Rooms.qml</file>
-        <file>NabangGUIContent/RoomSchedule.qml</file>
-        <file>NabangGUIContent/RoomView.qml</file>
-        <file>NabangGUIContent/ScheduleView.ui.qml</file>
-        <file>NabangGUIContent/StatsContents.ui.qml</file>
-        <file>NabangGUIContent/StatsView.ui.qml</file>
-        <file>NabangGUIContent/Theme.qml</file>
-        <file>NabangGUIContent/ThermoView.qml</file>
-        <file>NabangGUIContent/TimeIntervalSlider.qml</file>
-        <file>NabangGUIContent/TimeIntervalSliderHandle.ui.qml</file>
-        <file>NabangGUIContent/TopBar.qml</file>
-        <file>NabangGUIContent/UserProfile.qml</file>
+        <file>NabangGUIContent/SettingScreen.ui.qml</file>
         <file>qtquickcontrols2.conf</file>
     </qresource>
 </RCC>

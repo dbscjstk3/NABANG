@@ -2,7 +2,7 @@ import QmlProject
 
 Project {
     mainFile: "NabangGUIContent/App.qml"
-    mainUiFile: "NabangGUIContent/Loader_LoginRegisterMenu.ui.qml"
+    mainUiFile: "NabangGUIContent/InitialScreen.qml"
 
     /* Include .qml, .js, and image files from current directory and subdirectories */
     QmlFiles {

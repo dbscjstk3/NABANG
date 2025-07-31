@@ -1,54 +1,23 @@
 import QtQuick
 import QtQuick.Controls
+import NabangGUI
 
 Item {
     id: root
-    width: 1024
-    height: 600
+    width: Constants.width
+    height: Constants.height
 
-    Item {
-        id: root1
-        width: 1024
-        height: 600
-        Image {
-            id: image
-            x: 0
-            y: 0
-            width: parent.width
-            height: parent.height
-            source: "images/배경.png"
-            fillMode: Image.PreserveAspectFit
-
-            Text {
-                id: text1
-                x: 153
-                y: 32
-                color: "#ffffff"
-                text: qsTr("사이트에서 비밀번호를 찾으세요.")
-                font.pixelSize: 48
-                horizontalAlignment: Text.AlignHCenter
-                font.bold: true
-            }
-
-            Text {
-                id: text2
-                x: 228
-                y: 102
-                color: "#ffffff"
-                text: qsTr("https://nabang.vercel.app/")
-                font.pixelSize: 48
-                horizontalAlignment: Text.AlignHCenter
-                font.bold: false
-            }
-
-            Rectangle {
-                id: rectangle
-                x: 284
-                y: 495
-                width: 456
-                height: 72
-                color: "#ffffff"
-                radius: 90
+    Image {
+        id: background
+        anchors.fill: parent
+        source: "images/배경.png"
+        fillMode: Image.PreserveAspectFit
+        z: 0
+        onStatusChanged: {
+            if (status === Image.Error) {
+                console.log("Error loading background image:", source)
+            } else if (status === Image.Ready) {
+                console.log("Loaded background image:", source)
             }
         }
     }
@@ -84,16 +53,6 @@ Item {
         color: "#3fffe495"
         radius: 180
         z: 1
-    }
-
-    Image {
-        id: qrCode
-        x: 372
-        y: 185
-        width: 280
-        height: 280
-        source: "images/qr-code.png"
-        fillMode: Image.PreserveAspectFit
     }
 
     ParallelAnimation {
@@ -159,14 +118,5 @@ Item {
                 easing.type: Easing.OutQuad
             }
         }
-    }
-
-    Text {
-        id: text3
-        x: 365
-        y: 504
-        color: "#fe7709"
-        text: qsTr("로그인하러 가기")
-        font.pixelSize: 40
     }
 }

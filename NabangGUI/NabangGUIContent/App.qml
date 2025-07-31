@@ -1,48 +1,74 @@
-import QtQuick
+import QtQuick 2.15
 import QtQuick.Controls
 import NabangGUI
-import QtQuick.Timeline 1.0
-import QtQuick.Studio.DesignEffects
 
 Rectangle {
-    id: rectangle
+    id: app
     width: Constants.width
     height: Constants.height
     color: "#ffffff"
 
-    // Loader for screen switching
+    BouncyBubbleBackground {
+        id: bouncyBubbleBackground
+        visible: true
+        z: 0
+    }
+
     Loader {
         id: screenLoader
         anchors.fill: parent
-        source: "InitialScreen.ui.qml"
+        source: "InitialScreen.qml"
+        z: 1
         onLoaded: {
-            if(item){
-                item.switchToLoginRegisterMenu.connect(function(){
-                    screenLoader.source = "LoginRegisterMenu.ui.qml"
-                })
+            if (item) {
+                if (item.loginButtonClicked) {
+                    item.loginButtonClicked.connect(function() {
+                        screenLoader.source = "LoginScreen.qml"
+                    })
+                }
+                if (item.registerButtonClicked) {
+                    item.registerButtonClicked.connect(function() {
+                        screenLoader.source = "QrCode_Register.qml"
+                    })
+                }
+                if (item.guestButtonClicked) {
+                    item.guestButtonClicked.connect(function() {
+                        screenLoader.source = "AppMainScreen.qml"
+                    })
+                }
             }
         }
     }
 
-    // MouseArea for touch/click detection
-    MouseArea {
-        id: touchArea
-        anchors.fill: parent
-        enabled: false
-        onClicked: {
-            screenLoader.source = "LoginRegisterMenu.ui.qml"
-        }
-    }
-
-    // Timer to enable touch after 2500 ms
     Timer {
         id: touchEnableTimer
         interval: 2500
         running: true
         repeat: false
         onTriggered: {
-            touchArea.enabled = true
-            console.log("Touch area enabled after 2500 ms")
+            console.log("Timer triggered, item:", screenLoader.item, "source:", screenLoader.source)
+            if (screenLoader.item && (screenLoader.source === "InitialScreen.qml" || screenLoader.source === "LoginRegisterMenu.qml")) {
+                screenLoader.item.clicksEnabled = true
+                console.log(screenLoader.source === "InitialScreen.qml" ? "InitialScreen clicks enabled after 2500 ms" : "LoginRegisterMenu clicks enabled after 2500 ms")
+            }
+        }
+        Component.onCompleted: {
+            console.log("Starting touchEnableTimer")
+            start()
+        }
+    }
+
+    Connections {
+        target: screenLoader.item && screenLoader.item.bottomBar ? screenLoader.item.bottomBar : null
+        function onViewSwitched(index) {
+            console.log("BottomBar viewSwitched:", index)
+            if (index === 0) {
+                screenLoader.source = "AppMainScreen.qml"
+            } else if (index === 1) {
+                screenLoader.source = "Screen02.qml"
+            } else if (index === 2) {
+                screenLoader.source = "SettingsScreen.qml"
+            }
         }
     }
 }
