@@ -22,7 +22,7 @@
               내 공부방
             </button>
             <button 
-              @click="$emit('navigate', 'study')" 
+              @click="handleNavigation('study')" 
               class="text-gray-700 hover:text-orange-600 font-medium transition-colors"
               :class="{ 'opacity-50': !isLoggedIn }"
             >
@@ -48,7 +48,7 @@
           </div>
           <button 
             v-else
-            @click="$emit('navigate', 'login')" 
+            @click="handleLogin" 
             class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-full font-medium transition-colors"
           >
             로그인
@@ -60,11 +60,21 @@
 </template>
 
 <script setup>
+import { defineProps, defineEmits } from 'vue'
+
 defineProps({
   currentPage: String,
   isLoggedIn: Boolean,
   user: Object
 })
 
-defineEmits(['navigate', 'logout'])
+const emit = defineEmits(['navigate', 'logout'])
+
+const handleNavigation = (page) => {
+  emit('navigate', page)
+}
+
+const handleLogin = () => {
+  emit('navigate', 'login')
+}
 </script>
