@@ -25,7 +25,7 @@ import AppHeader from './components/AppHeader.vue'
 import { authService } from './services/authService.js'
 
 const router = useRouter()
-const isLoggedIn = ref(false)
+const isLoggedIn = ref(true) // 임시로 로그인 상태로 설정
 
 const user = reactive({
   nickname: '나방이',
@@ -35,8 +35,11 @@ const user = reactive({
   expPercent: 75
 })
 
-// 로그인 상태를 localStorage에서 불러오기
+// 로그인 상태를 localStorage에서 불러오기 (임시로 비활성화)
 onMounted(() => {
+  // 임시로 인증 가드 비활성화 (개발 편의를 위해)
+  // TODO: 실제 서비스 배포 시에는 아래 주석을 해제하고 활성화
+  /*
   const savedLoginState = localStorage.getItem('isLoggedIn')
   if (savedLoginState === 'true') {
     isLoggedIn.value = true
@@ -47,6 +50,10 @@ onMounted(() => {
       Object.assign(user, JSON.parse(savedUser))
     }
   }
+  */
+  
+  // 임시: 기본 사용자 정보 설정
+  console.log('🔧 개발 모드: 로그인 없이 모든 페이지 접근 가능')
 })
 
 // 로그인 상태 변경 시 localStorage에 저장
