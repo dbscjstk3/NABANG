@@ -1,4 +1,4 @@
-package com.nabang.mqtt.config;
+package com.nabang.userLiveLog.config;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;

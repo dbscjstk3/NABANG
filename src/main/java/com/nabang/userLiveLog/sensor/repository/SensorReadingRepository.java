@@ -1,6 +1,6 @@
-package com.nabang.mqtt.repository;
+package com.nabang.userLiveLog.sensor.repository;
 
-import com.nabang.mqtt.entity.SensorReading;
+import com.nabang.userLiveLog.sensor.entity.SensorReading;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface SensorReadingRepository extends MongoRepository<SensorReading, String> {

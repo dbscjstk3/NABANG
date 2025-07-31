@@ -60,3 +60,6 @@ ehthumbs.db
 # ======================
 # 환경 변수 파일 (필요 시)
 .env
+.gitlab
+node_modules
+mosquitto/data/mosquitto.db
