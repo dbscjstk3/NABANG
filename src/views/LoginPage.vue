@@ -11,6 +11,12 @@
         </div>
         <h2 class="text-2xl font-bold text-gray-800">로그인</h2>
       </div>
+      
+      <!-- 에러 메시지 표시 -->
+      <div v-if="errorMessage" class="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+        {{ errorMessage }}
+      </div>
+      
       <form @submit.prevent="handleLogin">
         <div class="space-y-4">
           <div>
@@ -20,23 +26,41 @@
               type="email" 
               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
               placeholder="이메일을 입력하세요"
+              required
             >
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">비밀번호</label>
-            <input 
-              v-model="loginForm.password"
-              type="password" 
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              placeholder="비밀번호를 입력하세요"
-            >
+            <div class="relative">
+              <input 
+                v-model="loginForm.password"
+                :type="showPassword ? 'text' : 'password'"
+                class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                placeholder="비밀번호를 입력하세요"
+                required
+              >
+              <button 
+                type="button"
+                @click="togglePassword"
+                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+              >
+                <svg v-if="showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path>
+                </svg>
+                <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
         <button 
           type="submit"
-          class="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-medium mt-6 transition-colors"
+          :disabled="isLoading"
+          class="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white py-3 rounded-lg font-medium mt-6 transition-colors"
         >
-          로그인
+          {{ isLoading ? '로그인 중...' : '로그인' }}
         </button>
       </form>
       <div class="text-center mt-6">
@@ -52,8 +76,11 @@
 </template>
 
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { authService } from '../services/authService.js'
 
+const router = useRouter()
 const emit = defineEmits(['login'])
 
 const loginForm = reactive({
@@ -61,11 +88,48 @@ const loginForm = reactive({
   password: ''
 })
 
-const handleLogin = () => {
-  if (loginForm.email && loginForm.password) {
-    emit('login', loginForm)
-    loginForm.email = ''
-    loginForm.password = ''
+const isLoading = ref(false)
+const errorMessage = ref('')
+const showPassword = ref(false)
+
+const togglePassword = () => {
+  showPassword.value = !showPassword.value
+}
+
+const handleLogin = async () => {
+  if (!loginForm.email || !loginForm.password) {
+    errorMessage.value = '이메일과 비밀번호를 모두 입력해주세요.'
+    return
+  }
+
+  isLoading.value = true
+  errorMessage.value = ''
+
+  try {
+    const response = await authService.login(loginForm)
+    console.log('로그인 성공:', response)
+    
+    // 부모 컴포넌트에 로그인 이벤트 전달
+    emit('login', {
+      email: loginForm.email,
+      nickname: response.data?.nickname || '사용자'
+    })
+    
+    // 스터디룸으로 이동
+    router.push('/study-room')
+    
+  } catch (error) {
+    console.error('로그인 실패:', error)
+    
+    if (error.response?.data?.message) {
+      errorMessage.value = error.response.data.message
+    } else if (error.response?.status === 401) {
+      errorMessage.value = '이메일 또는 비밀번호가 올바르지 않습니다.'
+    } else {
+      errorMessage.value = '로그인 중 오류가 발생했습니다. 다시 시도해주세요.'
+    }
+  } finally {
+    isLoading.value = false
   }
 }
 </script>
