@@ -1,39 +1,30 @@
 <template>
   <div class="min-h-screen bg-gradient-to-br from-orange-50 to-purple-50">
     <AppHeader 
-      :current-page="currentPage" 
+      :current-page="$route.name"
       :is-logged-in="isLoggedIn"
       :user="user"
-      @navigate="handleNavigation"
       @logout="handleLogout"
     />
     
     <main class="flex-1">
-      <HomePage v-if="currentPage === 'home'" @navigate="handleNavigation" />
-      <LoginPage v-if="currentPage === 'login'" @login="handleLogin" @navigate="handleNavigation" />
-      <SignupPage v-if="currentPage === 'signup'" @signup="handleSignup" @navigate="handleNavigation" />
-      <StudyRoomPage v-if="currentPage === 'study-room'" :user="user" />
-      <StudyPage v-if="currentPage === 'study'" :user="user" @navigate="handleNavigation" @join-study="joinStudy" />
-      <StudyVideoPage v-if="currentPage === 'study-video'" :study-info="currentStudy" @navigate="handleNavigation" />
-      <RankingPage v-if="currentPage === 'ranking'" />
+      <router-view 
+        :user="user"
+        @login="handleLogin"
+        @signup="handleSignup"
+        @join-study="joinStudy"
+      />
     </main>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
-import HomePage from './views/HomePage.vue'
-import LoginPage from './views/LoginPage.vue'
-import SignupPage from './views/SignupPage.vue'
-import StudyRoomPage from './views/MyStudyPage.vue'
-import StudyPage from './views/StudyPage.vue'
-import StudyVideoPage from './views/StudyVideoPage.vue'
-import RankingPage from './views/RankingPage.vue'
 
-const currentPage = ref('home')
-const isLoggedIn = ref(false) // 기본값을 false로 변경
-const currentStudy = ref(null)
+const router = useRouter()
+const isLoggedIn = ref(false)
 
 const user = reactive({
   nickname: '나방이',
@@ -43,47 +34,62 @@ const user = reactive({
   expPercent: 75
 })
 
-const handleNavigation = (page) => {
-  // 로그인이 필요한 페이지들 체크
-  const protectedPages = ['study-room', 'study', 'ranking']
-  
-  if (protectedPages.includes(page) && !isLoggedIn.value) {
-    // 로그인이 필요한 페이지에 접근하려 할 때 로그인 페이지로 리다이렉트
-    currentPage.value = 'login'
-    return
+// 로그인 상태를 localStorage에서 불러오기
+onMounted(() => {
+  const savedLoginState = localStorage.getItem('isLoggedIn')
+  if (savedLoginState === 'true') {
+    isLoggedIn.value = true
+    
+    // 저장된 사용자 정보 불러오기
+    const savedUser = localStorage.getItem('user')
+    if (savedUser) {
+      Object.assign(user, JSON.parse(savedUser))
+    }
   }
-  
-  currentPage.value = page
-}
+})
+
+// 로그인 상태 변경 시 localStorage에 저장
+watch(isLoggedIn, (newValue) => {
+  localStorage.setItem('isLoggedIn', newValue.toString())
+  if (newValue) {
+    localStorage.setItem('user', JSON.stringify(user))
+  } else {
+    localStorage.removeItem('user')
+  }
+})
 
 const handleLogin = (loginData) => {
-  // 실제 로그인 로직은 나중에 백엔드와 연결
   console.log('로그인 시도:', loginData)
   isLoggedIn.value = true
-  currentPage.value = 'study-room'
+  router.push('/study-room')
 }
 
 const handleSignup = (signupData) => {
-  // 실제 회원가입 로직은 나중에 백엔드와 연결
   console.log('회원가입 시도:', signupData)
   user.nickname = signupData.nickname
   isLoggedIn.value = true
-  currentPage.value = 'study-room'
+  router.push('/study-room')
 }
 
 const handleLogout = () => {
   isLoggedIn.value = false
-  currentPage.value = 'home'
+  localStorage.removeItem('isLoggedIn')
+  localStorage.removeItem('user')
+  router.push('/')
   console.log('로그아웃 완료')
 }
 
 const joinStudy = (study) => {
-  currentStudy.value = study
-  currentPage.value = 'study-video'
+  router.push(`/study/${study.id}`)
 }
 </script>
 
 <style scoped>
+/* 스크롤바 항상 표시로 레이아웃 시프트 방지 */
+:global(html) {
+  overflow-y: scroll;
+}
+
 /* Custom scrollbar for better UX */
 ::-webkit-scrollbar {
   width: 6px;

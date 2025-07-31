@@ -21,12 +21,12 @@
       
       <!-- CTA Buttons -->
       <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-        <button 
-          @click="$emit('navigate', 'login')"
+        <router-link 
+          to="/login"
           class="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg"
         >
           🚀 지금 시작하기
-        </button>
+        </router-link>
         <button 
           @click="scrollToFeatures"
           class="bg-white hover:bg-gray-50 text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg border-2 border-orange-200 hover:border-orange-300 transition-all"
@@ -139,18 +139,18 @@
         나방과 함께 효율적인 학습 습관을 만들어보세요
       </p>
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <button 
-          @click="$emit('navigate', 'signup')"
+        <router-link 
+          to="/signup"
           class="bg-white text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-colors"
         >
           무료 회원가입
-        </button>
-        <button 
-          @click="$emit('navigate', 'login')"
+        </router-link>
+        <router-link 
+          to="/login"
           class="bg-transparent border-2 border-white text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-colors"
         >
           로그인
-        </button>
+        </router-link>
       </div>
     </div>
 
@@ -167,7 +167,6 @@
 <script setup>
 import { ref } from 'vue'
 
-const emit = defineEmits(['navigate'])
 const featuresSection = ref(null)
 
 const handlePurchase = () => {

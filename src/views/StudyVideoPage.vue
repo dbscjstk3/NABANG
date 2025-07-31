@@ -2,16 +2,22 @@
   <div class="h-screen bg-gray-900 flex flex-col">
     <!-- Header -->
     <div class="bg-white shadow-md p-4 flex justify-between items-center">
+      <button 
+        @click="$router.go(-1)"
+        class="text-gray-600 hover:text-gray-800 transition-colors"
+      >
+        ← 뒤로가기
+      </button>
       <div class="text-center flex-1">
         <h1 class="text-xl font-bold text-gray-800">{{ studyInfo?.title || '스터디룸' }}</h1>
         <p class="text-sm text-gray-600">호스트: {{ studyInfo?.hostNickname || '호스트' }} | 참여인원: {{ studyInfo?.currentParticipants || 1 }}/{{ studyInfo?.maxParticipants || 4 }}</p>
       </div>
-      <button 
-        @click="$emit('navigate', 'study')"
+      <router-link 
+        to="/study"
         class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors"
       >
         나가기
-      </button>
+      </router-link>
     </div>
 
     <div class="flex-1 flex">
@@ -132,13 +138,22 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
+import { useRoute } from 'vue-router'
 
-const props = defineProps({
-  studyInfo: Object
+const route = useRoute()
+
+// 라우트 파라미터에서 스터디 정보 가져오기
+const studyInfo = computed(() => {
+  // 실제로는 API에서 스터디 ID로 정보를 가져와야 함
+  return {
+    id: route.params.id,
+    title: `스터디룸 #${route.params.id}`,
+    hostNickname: '공부왕',
+    currentParticipants: 3,
+    maxParticipants: 6
+  }
 })
-
-const emit = defineEmits(['navigate'])
 
 // 비디오 관련 상태
 const isVideoOff = ref(false)
@@ -170,7 +185,7 @@ const participants = ref([
 const connectWebSocket = () => {
   try {
     // WebSocket 서버 URL (실제 서버 주소로 변경 필요)
-    const wsUrl = `ws://localhost:8080/chat/${props.studyInfo?.id || 1}`
+    const wsUrl = `ws://localhost:8080/chat/${studyInfo.value.id}`
     ws.value = new WebSocket(wsUrl)
     
     ws.value.onopen = () => {
@@ -215,7 +230,7 @@ const connectWebSocket = () => {
 const loadChatHistory = async () => {
   try {
     // Redis에서 채팅 히스토리 가져오기
-    const response = await fetch(`/api/chat/redis/history/${props.studyInfo?.id || 1}`)
+    const response = await fetch(`/api/chat/redis/history/${studyInfo.value.id}`)
     if (response.ok) {
       const history = await response.json()
       chatMessages.value = history.map(msg => ({
@@ -250,7 +265,7 @@ const sendMessage = async () => {
   
   // 백엔드 DTO에 맞는 형태로 메시지 생성
   const chatMessageDto = {
-    roomId: props.studyInfo?.id || 1, // Long 타입
+    roomId: studyInfo.value.id, // Long 타입
     senderID: currentUser.id, // Long 타입
     message: newMessage.value.trim()
     // timestamp는 백엔드에서 자동 생성
@@ -261,15 +276,6 @@ const sendMessage = async () => {
     if (ws.value && ws.value.readyState === WebSocket.OPEN) {
       ws.value.send(JSON.stringify(chatMessageDto))
     }
-    
-    // 또는 HTTP API로 Redis에 저장 (선택사항)
-    // await fetch('/api/chat/redis/send', {
-    //   method: 'POST',
-    //   headers: {
-    //     'Content-Type': 'application/json'
-    //   },
-    //   body: JSON.stringify(chatMessageDto)
-    // })
     
     newMessage.value = ''
     
