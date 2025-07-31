@@ -22,6 +22,7 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
+import { authService } from './services/authService.js'
 
 const router = useRouter()
 const isLoggedIn = ref(false)
@@ -71,12 +72,20 @@ const handleSignup = (signupData) => {
   router.push('/study-room')
 }
 
-const handleLogout = () => {
-  isLoggedIn.value = false
-  localStorage.removeItem('isLoggedIn')
-  localStorage.removeItem('user')
-  router.push('/')
-  console.log('로그아웃 완료')
+const handleLogout = async () => {
+  try {
+    // 백엔드에 로그아웃 요청
+    await authService.logout()
+    console.log('로그아웃 완료')
+  } catch (error) {
+    console.error('로그아웃 에러:', error)
+  } finally {
+    // 로컬 상태 정리
+    isLoggedIn.value = false
+    localStorage.removeItem('isLoggedIn')
+    localStorage.removeItem('user')
+    router.push('/')
+  }
 }
 
 const joinStudy = (study) => {

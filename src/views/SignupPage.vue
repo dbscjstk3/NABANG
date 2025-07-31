@@ -11,6 +11,17 @@
         </div>
         <h2 class="text-2xl font-bold text-gray-800">회원가입</h2>
       </div>
+      
+      <!-- 에러 메시지 표시 -->
+      <div v-if="errorMessage" class="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+        {{ errorMessage }}
+      </div>
+      
+      <!-- 성공 메시지 표시 -->
+      <div v-if="successMessage" class="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+        {{ successMessage }}
+      </div>
+      
       <form @submit.prevent="handleSignup">
         <div class="space-y-4">
           <div>
@@ -21,11 +32,12 @@
                 type="email" 
                 class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                 placeholder="이메일을 입력하세요"
+                required
               >
               <button 
                 type="button"
                 @click="sendVerificationEmail"
-                :disabled="!signupForm.email || isEmailSending"
+                :disabled="!signupForm.email || !signupForm.password || !signupForm.confirmPassword || !signupForm.nickname || isEmailSending"
                 class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {{ isEmailSending ? '전송 중...' : '인증' }}
@@ -44,14 +56,15 @@
                 v-model="signupForm.verificationCode"
                 type="text" 
                 maxlength="9"
-                class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                placeholder="9자리 인증번호를 입력하세요"
+                class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent font-mono"
+                placeholder="XXXX-XXXX"
                 @input="formatVerificationCode"
+                @keypress="allowOnlyAlphanumeric"
               >
               <button 
                 type="button"
                 @click="verifyCode"
-                :disabled="!signupForm.verificationCode || signupForm.verificationCode.length !== 9 || isVerifying"
+                :disabled="!signupForm.verificationCode || signupForm.verificationCode.length < 8 || isVerifying"
                 class="bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {{ isVerifying ? '확인 중...' : '확인' }}
@@ -78,21 +91,66 @@
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">비밀번호</label>
-            <input 
-              v-model="signupForm.password"
-              type="password" 
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              placeholder="비밀번호를 입력하세요"
-            >
+            <div class="relative">
+              <input 
+                v-model="signupForm.password"
+                :type="showPassword ? 'text' : 'password'"
+                class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                placeholder="비밀번호를 입력하세요 (8~15자, 영문+숫자+특수문자)"
+                required
+              >
+              <button 
+                type="button"
+                @click="togglePassword"
+                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+              >
+                <svg v-if="showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path>
+                </svg>
+                <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              비밀번호는 8~15자리이며 영문, 숫자, 특수문자를 포함해야 합니다
+            </div>
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">비밀번호 확인</label>
-            <input 
-              v-model="signupForm.confirmPassword"
-              type="password" 
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              placeholder="비밀번호를 다시 입력하세요"
-            >
+            <div class="relative">
+              <input 
+                v-model="signupForm.confirmPassword"
+                :type="showConfirmPassword ? 'text' : 'password'"
+                class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                :class="{
+                  'border-red-300 focus:ring-red-500': signupForm.confirmPassword && !passwordsMatch,
+                  'border-green-300 focus:ring-green-500': signupForm.confirmPassword && passwordsMatch
+                }"
+                placeholder="비밀번호를 다시 입력하세요"
+                required
+              >
+              <button 
+                type="button"
+                @click="toggleConfirmPassword"
+                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+              >
+                <svg v-if="showConfirmPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"></path>
+                </svg>
+                <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+              </button>
+            </div>
+            <div v-if="signupForm.confirmPassword && !passwordsMatch" class="text-xs text-red-500 mt-1">
+              ❌ 비밀번호가 일치하지 않습니다.
+            </div>
+            <div v-else-if="signupForm.confirmPassword && passwordsMatch" class="text-xs text-green-500 mt-1">
+              ✅ 비밀번호가 일치합니다.
+            </div>
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-2">닉네임</label>
@@ -101,17 +159,18 @@
               type="text" 
               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
               placeholder="닉네임을 입력하세요"
+              required
             >
           </div>
         </div>
         <button 
           type="submit"
-          :disabled="emailSent && verificationStatus !== 'success'"
-          class="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-medium mt-6 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          :disabled="isLoading || verificationStatus !== 'success'"
+          class="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white py-3 rounded-lg font-medium mt-6 transition-colors"
         >
-          회원가입
+          {{ isLoading ? '회원가입 중...' : '회원가입 완료' }}
         </button>
-        <div v-if="emailSent && verificationStatus !== 'success'" class="text-center mt-2 text-sm text-gray-500">
+        <div v-if="verificationStatus !== 'success'" class="text-center mt-2 text-sm text-gray-500">
           이메일 인증을 완료해주세요
         </div>
       </form>
@@ -129,7 +188,11 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { authService } from '../services/authService.js'
 
+const router = useRouter()
 const emit = defineEmits(['signup'])
 
 const signupForm = reactive({
@@ -143,56 +206,122 @@ const signupForm = reactive({
 const isEmailSending = ref(false)
 const emailSent = ref(false)
 const isVerifying = ref(false)
+const isLoading = ref(false)
 const verificationStatus = ref('') // 'success', 'error', ''
+const errorMessage = ref('')
+const successMessage = ref('')
+
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
+
+const passwordsMatch = computed(() => {
+  return signupForm.password === signupForm.confirmPassword && signupForm.password !== ''
+})
+
+const togglePassword = () => {
+  showPassword.value = !showPassword.value
+}
+
+const toggleConfirmPassword = () => {
+  showConfirmPassword.value = !showConfirmPassword.value
+}
 
 const sendVerificationEmail = async () => {
-  if (!signupForm.email) return
+  if (!signupForm.email || !signupForm.password || !signupForm.confirmPassword || !signupForm.nickname) {
+    errorMessage.value = '모든 필드를 입력해주세요.'
+    return
+  }
+  
+  if (!passwordsMatch.value) {
+    errorMessage.value = '비밀번호가 일치하지 않습니다.'
+    return
+  }
+  
+  // 비밀번호 정규식 검증
+  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,15}$/
+  if (!passwordRegex.test(signupForm.password)) {
+    errorMessage.value = '비밀번호는 8~15자리이며 영문, 숫자, 특수문자를 포함해야 합니다.'
+    return
+  }
   
   isEmailSending.value = true
-  verificationStatus.value = '' // 상태 초기화
+  verificationStatus.value = ''
+  errorMessage.value = ''
   
   try {
-    await new Promise(resolve => setTimeout(resolve, 2000)) // 시뮬레이션
+    // 실제 회원가입 정보로 인증코드 발송
+    await authService.signup(signupForm)
+    
     emailSent.value = true
-    console.log('이메일 인증 요청:', signupForm.email)
+    successMessage.value = '인증 이메일이 전송되었습니다. 이메일을 확인해주세요.'
+    console.log('이메일 인증 요청 성공:', signupForm.email)
+    
   } catch (error) {
     console.error('이메일 전송 실패:', error)
+    if (error.response?.data?.message) {
+      errorMessage.value = error.response.data.message
+    } else {
+      errorMessage.value = '인증 이메일 전송에 실패했습니다. 다시 시도해주세요.'
+    }
   } finally {
     isEmailSending.value = false
   }
 }
 
 const verifyCode = async () => {
-  if (!signupForm.verificationCode || signupForm.verificationCode.length !== 9) return
+  if (!signupForm.verificationCode || signupForm.verificationCode.length < 8) return
   
   isVerifying.value = true
+  errorMessage.value = ''
   
   try {
-    await new Promise(resolve => setTimeout(resolve, 1500)) // 시뮬레이션
+    // 하이픈을 제거하지 않고 원본 그대로 사용
+    let cleanCode = signupForm.verificationCode.trim()
     
-    // 시뮬레이션: 70% 확률로 성공
-    const isSuccess = Math.random() > 0.3
+  
     
-    if (isSuccess) {
-      verificationStatus.value = 'success'
-      console.log('인증 성공:', signupForm.verificationCode)
-    } else {
-      verificationStatus.value = 'error'
-      console.log('인증 실패:', signupForm.verificationCode)
-    }
+    // 인증 코드 확인
+    await authService.verifySignup(signupForm.email, cleanCode)
+    
+    verificationStatus.value = 'success'
+    successMessage.value = '이메일 인증이 완료되었습니다! 이제 회원가입을 완료해주세요.'
+    console.log('인증 성공:', cleanCode)
     
   } catch (error) {
     console.error('인증번호 확인 실패:', error)
+    console.error('에러 응답:', error.response?.data)
     verificationStatus.value = 'error'
+    
+    if (error.response?.data?.message) {
+      errorMessage.value = error.response.data.message
+    } else {
+      errorMessage.value = '인증번호가 올바르지 않습니다. 다시 확인해주세요.'
+    }
   } finally {
     isVerifying.value = false
   }
 }
 
 const formatVerificationCode = (event) => {
-  // 숫자만 입력 허용
-  const value = event.target.value.replace(/[^0-9]/g, '')
+  // 영문 대소문자와 숫자만 입력 허용 (하이픈 제외)
+  let value = event.target.value.replace(/[^A-Za-z0-9]/g, '')
+  
+  // 4자리 입력 후 하이픈 자동 추가
+  if (value.length >= 4) {
+    value = value.slice(0, 4) + '-' + value.slice(4)
+  }
+  
+  // 최대 8자리 (하이픈 제외)로 제한
+  if (value.length > 9) {
+    value = value.slice(0, 9)
+  }
+  
   signupForm.verificationCode = value
+  
+  // 디버깅을 위한 로그 추가
+  console.log('원본 입력값:', event.target.value)
+  console.log('정리된 값:', value)
+  console.log('현재 verificationCode:', signupForm.verificationCode)
   
   // 인증 상태 초기화 (새로 입력할 때)
   if (verificationStatus.value) {
@@ -200,24 +329,27 @@ const formatVerificationCode = (event) => {
   }
 }
 
-const handleSignup = () => {
-  if (signupForm.email && signupForm.password && signupForm.confirmPassword && signupForm.nickname) {
-    if (signupForm.password === signupForm.confirmPassword) {
-      // 이메일 인증이 필요한 경우 체크
-      if (emailSent.value && verificationStatus.value !== 'success') {
-        alert('이메일 인증을 완료해주세요.')
-        return
-      }
-      
-      emit('signup', signupForm)
-      Object.keys(signupForm).forEach(key => signupForm[key] = '')
-      
-      // 상태 초기화
-      emailSent.value = false
-      verificationStatus.value = ''
-    } else {
-      alert('비밀번호가 일치하지 않습니다.')
-    }
+const allowOnlyAlphanumeric = (event) => {
+  // 키보드 입력만 허용
+  if (event.key.length === 1 && !/^[A-Za-z0-9]$/.test(event.key)) {
+    event.preventDefault()
+  }
+}
+
+const handleSignup = async () => {
+  // 이미 인증이 완료된 상태이므로 회원가입은 이미 완료됨
+  if (verificationStatus.value === 'success') {
+    successMessage.value = '회원가입이 완료되었습니다! 로그인 페이지로 이동하시겠습니까?'
+    
+    // 부모 컴포넌트에 회원가입 이벤트 전달
+    emit('signup', signupForm)
+    
+    // 자동 리다이렉트 제거 - 사용자가 직접 선택하도록 함
+    // setTimeout(() => {
+    //   router.push('/login')
+    // }, 2000)
+  } else {
+    errorMessage.value = '이메일 인증을 완료해주세요.'
   }
 }
 </script>
