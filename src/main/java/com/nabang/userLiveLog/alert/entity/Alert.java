@@ -13,7 +13,7 @@ import java.time.Instant;
 public class Alert {
 
     @Id
-    private String id;
+    private Long id;
     private Long deviceId;
     private Long userId;
     private String alertType;
