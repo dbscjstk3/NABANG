@@ -129,6 +129,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 
+// props 제거 - 더 이상 필요 없음
+// defineProps({ user: Object })
+
 const weeklyChallenge = ref([
   {
     id: 1,

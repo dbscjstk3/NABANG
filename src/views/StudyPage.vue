@@ -174,12 +174,15 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 defineProps({
   user: Object
 })
 
-const emit = defineEmits(['navigate', 'join-study'])
+const emit = defineEmits(['join-study'])
 
 // 상태 관리
 const isLoading = ref(false)
@@ -377,7 +380,7 @@ const createStudy = async () => {
 
 // 스터디 참여
 const joinStudy = (study) => {
-  emit('join-study', study)
+  router.push(`/study/${study.id}`)
 }
 
 // 날짜 포맷팅

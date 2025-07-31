@@ -14,12 +14,12 @@
       <form @submit.prevent="handleLogin">
         <div class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">아이디</label>
+            <label class="block text-sm font-medium text-gray-700 mb-2">이메일</label>
             <input 
-              v-model="loginForm.username"
-              type="text" 
+              v-model="loginForm.email"
+              type="email" 
               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              placeholder="아이디를 입력하세요"
+              placeholder="이메일을 입력하세요"
             >
           </div>
           <div>
@@ -40,12 +40,12 @@
         </button>
       </form>
       <div class="text-center mt-6">
-        <button 
-          @click="$emit('navigate', 'signup')"
+        <router-link 
+          to="/signup"
           class="text-orange-600 hover:text-orange-700 font-medium"
         >
           회원가입
-        </button>
+        </router-link>
       </div>
     </div>
   </div>
@@ -54,17 +54,17 @@
 <script setup>
 import { reactive } from 'vue'
 
-const emit = defineEmits(['login', 'navigate'])
+const emit = defineEmits(['login'])
 
 const loginForm = reactive({
-  username: '',
+  email: '',
   password: ''
 })
 
 const handleLogin = () => {
-  if (loginForm.username && loginForm.password) {
+  if (loginForm.email && loginForm.password) {
     emit('login', loginForm)
-    loginForm.username = ''
+    loginForm.email = ''
     loginForm.password = ''
   }
 }
