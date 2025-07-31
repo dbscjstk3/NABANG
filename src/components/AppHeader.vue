@@ -62,11 +62,6 @@
 <script setup>
 import { defineProps, defineEmits } from 'vue'
 
-defineProps({
-  currentPage: String,
-  isLoggedIn: Boolean,
-  user: Object
-})
 
 const emit = defineEmits(['logout'])
 </script>
