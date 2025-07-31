@@ -45,36 +45,79 @@
           </button>
         </div>
 
-        <!-- AI Learning Coach -->
-        <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-3xl shadow-lg p-6 border border-emerald-200">
+                 <!-- AI Learning Coach -->
+         <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-3xl shadow-lg p-6 border border-emerald-200 mb-6">
+           <div class="mb-6">
+             <h3 class="text-xl font-bold text-gray-800">AI 학습 코치</h3>
+           </div>
+           
+           <div class="text-center mb-6">
+             <div class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+               <span class="text-white text-2xl font-bold">AI</span>
+             </div>
+             <p class="text-gray-700 text-sm leading-relaxed">
+               학습 패턴을 분석하여 맞춤형 조언을 제공합니다
+             </p>
+           </div>
+
+           <button 
+             @click="getAIAdvice"
+             :disabled="isLoadingAI"
+             class="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white py-4 rounded-2xl font-semibold transition-all transform hover:scale-105 disabled:opacity-50 disabled:transform-none mb-4 shadow-md hover:shadow-lg"
+           >
+             {{ isLoadingAI ? '분석 중...' : '조언 받기' }}
+           </button>
+
+           <div v-if="aiAdvice" class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+             <div class="flex items-start space-x-3">
+               <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                 <span class="text-emerald-600 text-sm font-bold">AI</span>
+               </div>
+               <p class="text-gray-700 text-sm leading-relaxed">{{ aiAdvice }}</p>
+             </div>
+           </div>
+         </div>
+
+         <!-- 집중도 그래프 -->
+         <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-3xl shadow-lg p-6 border border-blue-200">
           <div class="mb-6">
-            <h3 class="text-xl font-bold text-gray-800">AI 학습 코치</h3>
+            <h3 class="text-xl font-bold text-gray-800">📊 집중도 그래프</h3>
           </div>
           
           <div class="text-center mb-6">
-            <div class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <span class="text-white text-2xl font-bold">AI</span>
+            <div class="w-20 h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <span class="text-white text-2xl font-bold">📈</span>
             </div>
             <p class="text-gray-700 text-sm leading-relaxed">
-              학습 패턴을 분석하여 맞춤형 조언을 제공합니다
+              오늘의 집중도 변화를 확인해보세요
             </p>
           </div>
 
-          <button 
-            @click="getAIAdvice"
-            :disabled="isLoadingAI"
-            class="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white py-4 rounded-2xl font-semibold transition-all transform hover:scale-105 disabled:opacity-50 disabled:transform-none mb-4 shadow-md hover:shadow-lg"
-          >
-            {{ isLoadingAI ? '분석 중...' : '조언 받기' }}
-          </button>
-
-          <div v-if="aiAdvice" class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
-            <div class="flex items-start space-x-3">
-              <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                <span class="text-emerald-600 text-sm font-bold">AI</span>
-              </div>
-              <p class="text-gray-700 text-sm leading-relaxed">{{ aiAdvice }}</p>
+          <!-- 집중도 미니 그래프 -->
+          <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-medium text-gray-700">오늘의 집중도</span>
+              <span class="text-sm text-blue-600 font-bold">{{ averageFocus }}%</span>
             </div>
+            <svg viewBox="0 0 120 32" class="w-full h-8">
+              <polyline
+                :points="miniFocusPoints"
+                fill="none"
+                stroke="#3b82f6"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <circle
+                v-for="(y, i) in miniFocusY"
+                :key="i"
+                :cx="i * 13 + 5"
+                :cy="y"
+                r="2"
+                fill="#3b82f6"
+                opacity="0.7"
+              />
+            </svg>
           </div>
         </div>
       </div>
@@ -203,31 +246,55 @@
           </div>
         </div>
 
-        <!-- Detailed Analytics with Focus Chart -->
+        <!-- IoT Environment Sensors -->
         <div class="bg-white rounded-3xl shadow-lg p-8 border border-gray-100 hover:shadow-xl transition-shadow">
-          <h3 class="text-xl font-bold text-gray-800 mb-6">상세 분석</h3>
+          <h3 class="text-xl font-bold text-gray-800 mb-6">🌡️ 환경 센서 데이터</h3>
           
-          <!-- Stats Grid -->
-          <div class="grid md:grid-cols-3 gap-6 mb-8">
-            <div class="text-center p-6 bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl border border-orange-100 hover:shadow-md transition-shadow">
-              <div class="text-3xl font-bold text-orange-600 mb-2">85%</div>
-              <div class="text-gray-700 font-medium">평균 집중도</div>
+          <!-- Sensor Grid -->
+          <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Temperature -->
+            <div class="text-center p-6 bg-gradient-to-br from-red-50 to-red-100 rounded-2xl border border-red-100 hover:shadow-md transition-shadow">
+              <div class="text-4xl mb-3">🌡️</div>
+              <div class="text-3xl font-bold text-red-600 mb-2">{{ sensorData.temperature }}°C</div>
+              <div class="text-gray-700 font-medium">실내 온도</div>
+              <div class="text-xs text-gray-500 mt-1">적정: 20-25°C</div>
             </div>
+            
+            <!-- Humidity -->
             <div class="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl border border-blue-100 hover:shadow-md transition-shadow">
-              <div class="text-3xl font-bold text-blue-600 mb-2">7일</div>
-              <div class="text-gray-700 font-medium">연속 학습일</div>
+              <div class="text-4xl mb-3">💧</div>
+              <div class="text-3xl font-bold text-blue-600 mb-2">{{ sensorData.humidity }}%</div>
+              <div class="text-gray-700 font-medium">습도</div>
+              <div class="text-xs text-gray-500 mt-1">적정: 40-60%</div>
             </div>
-            <div class="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-2xl border border-green-100 hover:shadow-md transition-shadow">
-              <div class="text-3xl font-bold text-green-600 mb-2">12회</div>
-              <div class="text-gray-700 font-medium">목표 달성</div>
+            
+            <!-- Illuminance -->
+            <div class="text-center p-6 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl border border-yellow-100 hover:shadow-md transition-shadow">
+              <div class="text-4xl mb-3">💡</div>
+              <div class="text-3xl font-bold text-yellow-600 mb-2">{{ sensorData.illuminance }}lx</div>
+              <div class="text-gray-700 font-medium">조도</div>
+              <div class="text-xs text-gray-500 mt-1">적정: 300-500lx</div>
+            </div>
+            
+            <!-- Noise Level -->
+            <div class="text-center p-6 bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl border border-purple-100 hover:shadow-md transition-shadow">
+              <div class="text-4xl mb-3">🔊</div>
+              <div class="text-3xl font-bold text-purple-600 mb-2">{{ sensorData.noiseLevel }}dB</div>
+              <div class="text-gray-700 font-medium">소음 수준</div>
+              <div class="text-xs text-gray-500 mt-1">적정: 30-50dB</div>
             </div>
           </div>
-
-          <!-- Focus Chart Placeholder -->
-          <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100 hover:shadow-md transition-shadow">
-            <h4 class="text-lg font-bold text-gray-800 mb-4">집중도 그래프</h4>
-            <div class="h-48 bg-white rounded-xl border border-gray-200 flex items-center justify-center shadow-sm">
-              <span class="text-gray-500 font-medium">집중도 차트가 여기에 표시됩니다</span>
+          
+          <!-- Sensor Status -->
+          <div class="mt-6 p-4 bg-gray-50 rounded-2xl border border-gray-100">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                <span class="text-sm font-medium text-gray-700">센서 상태: 정상</span>
+              </div>
+              <div class="text-xs text-gray-500">
+                마지막 업데이트: {{ getLastUpdateTime() }}
+              </div>
             </div>
           </div>
         </div>
@@ -462,4 +529,35 @@ const getTierEmoji = (tier) => {
   }
   return tierEmojis[tier] || '🥚'
 }
+
+// IoT 센서 데이터 (추후 백엔드에서 가져올 예정)
+const sensorData = reactive({
+  temperature: 23.5,
+  humidity: 45,
+  illuminance: 420,
+  noiseLevel: 38
+})
+
+// 마지막 업데이트 시간 포맷팅
+const getLastUpdateTime = () => {
+  const now = new Date()
+  const hours = now.getHours().toString().padStart(2, '0')
+  const minutes = now.getMinutes().toString().padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
+// 집중도 그래프 데이터
+const miniFocusPoints = ref('')
+const miniFocusY = ref([])
+const averageFocus = ref(0)
+
+const updateMiniFocusGraph = () => {
+  const dates = calendarDates.value.slice(-7) // 최근 7일 데이터만 사용
+  miniFocusY.value = dates.map(date => date.focus)
+  miniFocusPoints.value = dates.map((_, i) => `${i * 13 + 5},${miniFocusY.value[i]}`).join(' ')
+  averageFocus.value = Math.round(miniFocusY.value.reduce((sum, val) => sum + val, 0) / miniFocusY.value.length)
+}
+
+// 컴포넌트 마운트 시 집중도 그래프 업데이트
+updateMiniFocusGraph()
 </script>
