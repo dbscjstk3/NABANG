@@ -63,3 +63,4 @@ ehthumbs.db
 .gitlab
 node_modules
 mosquitto/data/mosquitto.db
+.vite
