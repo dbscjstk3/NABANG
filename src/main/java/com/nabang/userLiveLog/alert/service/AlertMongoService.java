@@ -18,9 +18,7 @@ import java.util.Optional;
 @Service
 public class AlertMongoService {
 
-    private AlertRepository alertRepository;
-    private final RedisTemplate<String, Object> redisTemplate;
-    private final Optional<SimpMessagingTemplate> messagingTemplate; //WebSocket 설정 필요
+    private final AlertRepository alertRepository;
 
     public Alert saveAlertToMongo(JsonNode alertData) {
         Alert alert = Alert.builder()
