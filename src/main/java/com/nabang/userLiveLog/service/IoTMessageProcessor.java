@@ -159,8 +159,8 @@ public class IoTMessageProcessor {
                 // Redis Cache 저장
                 CompletableFuture.runAsync(() -> {
                     alertRedisService.cacheLatestAlert((savedAlert));
-                    if (savedAlert.getUserId() != null && !savedAlert.getUserId().isEmpty()) {
-                        alertRedisService.cacheUserAlerts(savedAlert.getUserId(), savedAlert);
+                    if (savedAlert.getUserId() != null) {
+                        alertRedisService.cacheUserAlerts(savedAlert.getUserId().toString(), savedAlert);
                     }
                 }),
 
