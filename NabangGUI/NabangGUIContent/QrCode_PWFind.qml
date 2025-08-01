@@ -7,6 +7,8 @@ Item {
     width: Constants.width
     height: Constants.height
 
+    signal loginButtonClicked
+
     Text {
         id: text1
         anchors.horizontalCenter: parent.horizontalCenter
@@ -39,22 +41,14 @@ Item {
         fillMode: Image.PreserveAspectFit
     }
 
-    Rectangle {
-        id: rect_login
+    NabangButton {
+        id: button_login
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 495
-        width: 456
+        y: 203
+        width: 492
         height: 72
-        color: "#ffffff"
-        radius: 90
-    }
-
-    Text {
-        id: text_login
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 504
-        color: "#fe7709"
         text: qsTr("로그인하러 가기")
-        font.pixelSize: 40
+        enabled: true
+        onClicked: loginButtonClicked()
     }
 }

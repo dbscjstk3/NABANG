@@ -10,9 +10,9 @@
         <file>NabangGUI/Settings.qml</file>
         <file>NabangGUI/TopBar.qml</file>
         <file>NabangGUIContent/App.qml</file>
-        <file>NabangGUIContent/AppMainScreen.ui.qml</file>
+        <file>NabangGUIContent/AppMainScreen.qml</file>
         <file>NabangGUIContent/BottomBar.qml</file>
-        <file>NabangGUIContent/BottomBarButton.ui.qml</file>
+        <file>NabangGUIContent/BottomBarButton.qml</file>
         <file>NabangGUIContent/BouncyBubbleBackground.qml</file>
         <file>NabangGUIContent/images/auto-card.png</file>
         <file>NabangGUIContent/images/auto-on.png</file>
@@ -103,7 +103,7 @@
         <file>NabangGUIContent/QrCode_PWFind.qml</file>
         <file>NabangGUIContent/QrCode_Register.qml</file>
         <file>NabangGUIContent/qtquickcontrols2.conf</file>
-        <file>NabangGUIContent/SettingScreen.ui.qml</file>
+        <file>NabangGUIContent/SettingScreen.qml</file>
         <file>qtquickcontrols2.conf</file>
     </qresource>
 </RCC>

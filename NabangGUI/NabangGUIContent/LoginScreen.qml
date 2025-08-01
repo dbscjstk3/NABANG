@@ -7,12 +7,16 @@ Item {
     width: Constants.width
     height: Constants.height
 
+    signal loginRegisterButtonClicked
+    signal loginTrialButtonClicked
+    signal qrCodePWButtonClicked
+
     Rectangle {
         id: rectangle
-        x: 44
-        y: 403
-        width: 115
-        height: 115
+        x: 57
+        y: 428
+        width: 89
+        height: 89
         color: "#ffffff"
         radius: 180
     }
@@ -35,16 +39,6 @@ Item {
     }
 
     Rectangle {
-        id: rectangle5
-        x: 58
-        y: 429
-        width: 89
-        height: 89
-        color: "#ffffff"
-        radius: 180
-    }
-
-    Rectangle {
         id: rectangle6
         anchors.horizontalCenter: parent.horizontalCenter
         y: 24
@@ -57,6 +51,7 @@ Item {
             y: 89
             text: qsTr("이메일")
             font.pixelSize: 32
+            font.bold: true
         }
 
         TextField {
@@ -75,6 +70,7 @@ Item {
             y: 255
             text: qsTr("비밀번호")
             font.pixelSize: 32
+            font.bold: true
         }
 
         TextField {
@@ -98,36 +94,39 @@ Item {
         radius: 180
     }
 
-    Rectangle {
-        id: rectangle7
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 458
-        width: 519
-        height: 68
-        color: "#bd7132"
-        radius: 10
-        border.color: "#000000"
-        border.width: 0
-    }
-
-    Text {
-        id: text4
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 465
-        color: "#ffffff"
-        text: qsTr("로그인")
-        font.pixelSize: 40
-        horizontalAlignment: Text.AlignHCenter
-    }
-
     Image {
         id: back
         x: 75
-        y: 434
+        y: 446
         width: 53
         height: 53
         source: "images/back.png"
         fillMode: Image.PreserveAspectFit
+    }
+
+
+
+    Text {
+        id: text5
+        x: 55
+        y: 523
+        color: "#ffffff"
+        text: qsTr("뒤로가기")
+        font.pixelSize: 24
+        horizontalAlignment: Text.AlignHCenter
+        font.bold: true
+    }
+
+    NabangButton {
+        id: button_qrcodepw
+        x: 884
+        y: 51
+        width: 89
+        height: 89
+        color: "#ffffff"
+        radius: 180
+        enabled: true
+        onClicked: qrCodePWButtonClicked()
     }
 
     Image {
@@ -141,24 +140,37 @@ Item {
     }
 
     Text {
-        id: text5
-        x: 55
-        y: 523
-        color: "#ffffff"
-        text: qsTr("뒤로가기")
-        font.pixelSize: 24
-        horizontalAlignment: Text.AlignHCenter
-        font.bold: false
-    }
-
-    Text {
         id: text6
         x: 853
-        y: 149
+        y: 146
         color: "#ffffff"
         text: qsTr("비밀번호 찾기")
         font.pixelSize: 24
         horizontalAlignment: Text.AlignHCenter
-        font.bold: false
+        font.bold: true
+    }
+
+    NabangButton {
+        id: button_login
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 458
+        width: 519
+        height: 72
+        color: "#bd7132"
+        text: qsTr("로그인")
+        enabled: true
+        onClicked: loginTrialButtonClicked()
+    }
+
+    NabangRoundButton {
+        id: round_button_login
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 458
+        width: 519
+        height: 72
+        color: "#bd7132"
+        text: qsTr("로그인")
+        enabled: true
+        onClicked: loginTrialButtonClicked()
     }
 }

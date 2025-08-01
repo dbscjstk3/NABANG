@@ -7,12 +7,14 @@ Item {
     width: Constants.width
     height: Constants.height
 
+    signal loginButtonClicked
+
     Text {
         id: text1
         anchors.horizontalCenter: parent.horizontalCenter
         y: 32
         color: "#ffffff"
-        text: qsTr("사이트에서 회원가입을 해주세요.")
+        text: qsTr("사이트에서 회원가입을 진행하세요.")
         font.pixelSize: 48
         horizontalAlignment: Text.AlignHCenter
         font.bold: true
@@ -39,22 +41,15 @@ Item {
         fillMode: Image.PreserveAspectFit
     }
 
-    Rectangle {
-        id: rect_login
+    NabangButton {
+        id: button_login
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 495
+        y: 492
         width: 456
         height: 72
-        color: "#ffffff"
-        radius: 90
-    }
-
-    Text {
-        id: text_login
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 504
-        color: "#fe7709"
         text: qsTr("로그인하러 가기")
-        font.pixelSize: 40
+        anchors.horizontalCenterOffset: 6
+        enabled: true
+        onClicked: loginButtonClicked()
     }
 }

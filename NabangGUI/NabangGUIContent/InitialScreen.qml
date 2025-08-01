@@ -55,20 +55,11 @@ Item {
         z: 3
     }
 
-    MouseArea {
-        id: clickArea
-        anchors.fill: parent
-        enabled: true
-        propagateComposedEvents: true
-        onClicked: {
-            screenLoader.source = "LoginRegisterMenu.qml"
-        }
-    }
 
     Timeline {
         id: initial_screen
         startFrame: 0
-        endFrame: 4500
+        endFrame: 2500
         enabled: true
 
         animations: [
@@ -79,14 +70,6 @@ Item {
                 duration: 2500
                 from: 0
                 to: 2500
-            },
-            TimelineAnimation {
-                id: timelineAnimation
-                running: false
-                loops: 1
-                duration: 4500
-                from: 0
-                to: 4500
             }
         ]
 
@@ -139,6 +122,15 @@ Item {
             Keyframe { frame: 0; value: 446 }
             Keyframe { frame: 1500; value: 446 }
             Keyframe { frame: 2000; value: 478 }
+        }
+    }
+
+    MouseArea {
+        id: clickArea
+        anchors.fill: parent
+        enabled: root.clicksEnabled
+        onClicked: {
+            screenLoader.source = "LoginRegisterMenu.qml"
         }
     }
 }

@@ -19,12 +19,13 @@ qt6_add_qml_module(NabangGUI
     VERSION 1.0
     RESOURCE_PREFIX "/qt/qml"
     QML_FILES
-        "Settings.qml"
-        "EventListSimulator.qml"
-        "NabangButton.qml"
         "TopBar.qml"
-        "EventListModel.qml"
         "Constants.qml"
+        "NabangButton.qml"
+        "NabangRoundButton.qml"
+        "EventListSimulator.qml"
+        "Settings.qml"
+        "EventListModel.qml"
 )
 
 

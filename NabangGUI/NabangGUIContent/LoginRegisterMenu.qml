@@ -10,7 +10,6 @@ Item {
     signal loginButtonClicked
     signal registerButtonClicked
     signal guestButtonClicked
-    property bool clicksEnabled: false
 
     Text {
         id: header_text1
@@ -41,7 +40,7 @@ Item {
         width: 456
         height: 72
         text: qsTr("로그인")
-        enabled: root.clicksEnabled
+        enabled: true
         onClicked: loginButtonClicked()
     }
 
@@ -52,7 +51,7 @@ Item {
         width: 456
         height: 72
         text: qsTr("회원가입")
-        enabled: root.clicksEnabled
+        enabled: true
         onClicked: registerButtonClicked()
     }
 
@@ -64,7 +63,7 @@ Item {
         height: 72
         text: qsTr("게스트 모드 접속")
         backgroundColor: "#f8f098"
-        enabled: root.clicksEnabled
+        enabled: true
         onClicked: guestButtonClicked()
     }
 }
