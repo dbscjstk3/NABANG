@@ -1,0 +1,59 @@
+spring:
+
+  jwt:
+    secret: ${SECRET_KEY}
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username : ${SPRING_MAIL_USERNAME}
+    password : ${SPRING_MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+
+  # ──────────────────────────────────────────────────────────────────────────────
+  # 1) MySQL 설정 (JPA)
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql:  true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # ──────────────────────────────────────────────────────────────────────────────
+  # 2) Redis 설정
+    redis:
+      host: ${SPRING_REDIS_HOST}
+      port: ${SPRING_REDIS_PORT}
+      password: ${SPRING_REDIS_PASSWORD}    # 필요 시 비밀번호
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 4) 프로파일별 분리 (옵션)
+---w
+spring:
+  config:
+    activate:
+      on-profile: prod
+# prod 프로파일이 활성화되면, AWS RDS/DocumentDB/ElastiCache 엔드포인트로 자동 바인딩
+
+debug: true
+
+server:
+  servlet:
+    context-path: /api/spring
