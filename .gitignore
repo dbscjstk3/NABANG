@@ -56,10 +56,57 @@ Thumbs.db
 ehthumbs.db
 
 # ======================
+# Python files (FastAPI 서버 관련)
+# ======================
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.mypy_cache
+.pytest_cache
+.hypothesis
+
+# 루트의 파이썬 유틸리티 파일
+# fastapi_jwt_utils.py - Git에 포함시키기 위해 주석 처리
+
+# ======================
+# Environment variables
+# ======================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ======================
+# Database and other services
+# ======================
+mosquitto/data/mosquitto.db
+mosquitto/log/*.log
+
+# ======================
+# Docker
+# ======================
+.dockerignore
+
+# ======================
 # Others
 # ======================
-# 환경 변수 파일 (필요 시)
-.env
 .gitlab
-node_modules
-mosquitto/data/mosquitto.db
+node_modules/
+*.swp
+*.swo
+*~

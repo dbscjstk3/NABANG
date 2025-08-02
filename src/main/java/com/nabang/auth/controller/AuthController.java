@@ -1,6 +1,7 @@
 package com.nabang.auth.controller;
 
 import com.nabang.auth.dto.*;
+import com.nabang.auth.jwt.JwtSharingUtils;
 import com.nabang.auth.service.AuthService;
 import com.nabang.auth.exception.InvalidAuthorizationHeaderException;
 import com.nabang.common.dto.ApiResponse;
@@ -12,11 +13,12 @@ import org.springframework.web.bind.annotation.*;
 
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/spring/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtSharingUtils jwtSharingUtils;
 
     /**
      * 회원가입 1단계: 정보 제출 및 인증코드 발송
@@ -89,5 +91,23 @@ public class AuthController {
             throw new InvalidAuthorizationHeaderException("유효하지 않은 Authorization 헤더입니다.");
         }
         return authorizationHeader.substring(7); // "Bearer " 제거
+    }
+
+    /**
+     * 외부 서버(FastAPI 등)에서 JWT 설정 정보를 가져오기 위한 엔드포인트
+     * 주의: 프로덕션 환경에서는 보안을 강화해야 함
+     */
+    @GetMapping("/jwt-config")
+    public ResponseEntity<String> getJwtConfigForExternalServer() {
+        return ResponseEntity.ok(jwtSharingUtils.getJwtConfigForExternalServer());
+    }
+
+    /**
+     * 토큰 검증 엔드포인트 (외부 서버에서 토큰 유효성 확인용)
+     */
+    @PostMapping("/validate-token")
+    public ResponseEntity<ApiResponse<Boolean>> validateToken(@RequestParam String token) {
+        boolean isValid = jwtSharingUtils.validateToken(token);
+        return ResponseEntity.ok(ApiResponse.success("토큰 검증 완료", isValid));
     }
 }

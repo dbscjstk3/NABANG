@@ -99,6 +99,26 @@ services:
       MQTT_TOPICS: sensor/+/data
     ports:
       - "8080:8080"
+    networks:
+      - app-network
+
+  fastapi:
+    build: ./fastapi-server
+    container_name: fastapi-server
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+    volumes:
+      - ./fastapi-server:/app
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 volumes:
   mysql_data:
