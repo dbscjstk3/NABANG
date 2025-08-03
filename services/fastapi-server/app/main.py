@@ -1,4 +1,4 @@
-# main.py
+# app/main.py
 
 import asyncio
 import json
@@ -7,7 +7,7 @@ import uvicorn
 
 import aioredis
 from paho.mqtt import client as mqtt_client
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
@@ -15,6 +15,8 @@ from typing import Optional, Dict, Any
 from enum import Enum
 
 from app_config import settings
+from websocket_manager import manager
+from redis_stream_reader import stream_reader
 
 # FastAPI 앱 생성
 app = FastAPI(title="FastAPI Server", version="1.0.0")
@@ -141,6 +143,22 @@ def get_admin_user(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Admin access required")
     return current_user
 
+######### 이벤트 ###########
+
+# 앱 시작 이벤트
+@app.on_event("startup")
+async def on_startup():
+    await init_redis()
+    await start_mqtt()
+    asyncio.create_tast(stream_reader.start_stream_reader)
+
+# 앱 종료 이벤트
+@app.on_event("shutdown")
+async def on_shutdown():
+    stream_reader.stop()
+
+############# 엔드포인트 ##############
+
 # 기본 엔드포인트
 @app.get("/")
 async def root():
@@ -188,6 +206,78 @@ async def analyze_data(
         "result": f"Analyzed data for user: {current_user['email']}",
         "input_data": data
     }
+
+# WebSocket 엔드포인트(토큰 없음, 테스트용)
+@app.websocket("/fastapi/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    
+    # 연결 시 최근 메시지 전송
+    try: 
+        recent_messages = await stream_reader.get_recent_messages(count=5)
+        for message in reversed(recent_messages):
+            await manager.send_personal_message(json.dumps(message), websocket)
+    except Exception as e:
+        pring(f"[WebSocket] 최근 메시지 전송 에러: {e}")
+    
+    try:
+        while True:
+            # 클라이언트로부터 메시지 수신 대기
+            data = await websocket.receive_text()
+            print(f"[WebSocket] 클라이언트로부터 수신: {data}")
+            # 저장 로직 필요하면 추가
+    
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+    except Exception as e:
+        print (f"[WebSocket] 연결 에러: {e}")
+        manager.disconnect(websocket)
+
+# WebSocket JWT 인증 필요
+@app.websocket("/fastapi/ws/auth")
+async def websocket_auth_endpoint(websocket: WebSocket, token: str = None):
+    if not token:
+        await websocket.close(code=4001, reason="Token required")
+        return
+    
+    # JWT 토큰 검증
+    if not jwt_validator.validate_token(token):
+        await websocket.close(code=4001, reason="Invalid token")
+        return
+    
+    email = jwt_validator.extract_email(token)
+    if not email:
+        await websocket.close(code=4001, reason="Invalid token payload")
+        return
+    
+    await manager.connect(websocket)
+    print(f"[WebSocket Auth] User {email} connected")
+    
+    # 연결 시 최근 메시지 전송
+    try:
+        recent_messages = await stream_reader.get_recent_messages(count=5)
+        for message in reversed(recent_messages):
+            await manager.send_personal_message(json.dumps(message), websocket)
+    except Exception as e:
+        print(f"[WebSocket Auth] Error sending recent messages: {e}")
+    
+    try:
+        while True:
+            data = await websocket.receive_text()
+            print(f"[WebSocket Auth] Received from {email}: {data}")
+            
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+        print(f"[WebSocket Auth] User {email} disconnected")
+    except Exception as e:
+        print(f"[WebSocket Auth] Connection error for {email}: {e}")
+        manager.disconnect(websocket)
+
+# Redis Stream 최근 데이터 조화
+@app.get("/fastapi/stream/recent/{count}")
+async def get_recent_stream_data(count: int = 10):
+    messages = await stream_reader.get_recent_messages(count)
+    return {"messages": messages, "count": len(messages)}
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)

@@ -1,3 +1,4 @@
+# app/jwt_utils.py
 # FastAPI용 JWT 유틸리티
 # Spring Boot에서 생성한 JWT 토큰을 FastAPI에서 검증하기 위한 로직
 
