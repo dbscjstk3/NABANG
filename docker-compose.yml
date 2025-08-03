@@ -54,12 +54,6 @@ services:
       - mongo_data:/data/db
     networks:
       - app-network
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
 
   mosquitto:
     image: eclipse-mosquitto:2
@@ -98,7 +92,7 @@ services:
     networks:
       - app-network
 
-  app:
+  spring-server:
     container_name: spring-server
     build: 
       context: ./services/spring-server
@@ -119,7 +113,7 @@ services:
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_REDIS_DATABASE: 0
       # 기타 설정
-      SECRET_KEY: ${SECRET_KEY}
+      SPRING_JWT_SECRET: ${SECRET_KEY}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
     ports:
@@ -127,7 +121,7 @@ services:
     networks:
       - app-network
 
-  fastapi:
+  fastapi-server:
     build: 
       context: ./services/fastapi-server
       dockerfile: Dockerfile
@@ -145,7 +139,7 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY}
       # Redis 연결 - DB 1번
-      REDIS_HOST: ${REDID_HOST}
+      REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       REDIS_DATABASE: 1
@@ -173,3 +167,4 @@ volumes:
 networks:
   app-network:
     driver: bridge
+

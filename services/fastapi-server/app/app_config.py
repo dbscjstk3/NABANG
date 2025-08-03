@@ -21,6 +21,18 @@ class Settings:
     # Redis
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/1")
     REDIS_STREAM_KEY: str = "sensor_stream"
+    
+    # MongoDB
+    MONGO_USERNAME: str = os.getenv("MONGO_USERNAME")
+    MONGO_PASSWORD: str = os.getenv("MONGO_PASSWORD")
+    MONGO_DATABASE: str = os.getenv("MONGO_DATABASE", "nabang")
+    MONGO_HOST: str = os.getenv("MONGO_HOST", "mongodb")
+    MONGO_PORT: str = os.getenv("MONGO_PORT", "27017")
+
+    MONGODB_URI: str = (
+        f"mongodb://{MONGO_USERNAME}:{MONGO_PASSWORD}"
+        f"@{MONGO_HOST}:{MONGO_PORT}/{MONGO_DATABASE}?authSource=admin"
+    )
 
     # CORS 허용 도메인 (배포 환경이 다르면 .env에 넣어도 무방)
     ALLOWED_ORIGINS = [
