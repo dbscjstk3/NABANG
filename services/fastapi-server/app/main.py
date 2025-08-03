@@ -1,34 +1,84 @@
+# main.py
+
+import asyncio
+import json
+from datetime import datetime
+
+import aioredis
+from paho.mqtt import client as mqtt_client
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
-import os
 from typing import Optional, Dict, Any
 from enum import Enum
-from dotenv import load_dotenv
 
-# 환경변수 로드
-load_dotenv()
+from app_config import settings
 
+# FastAPI 앱 생성
 app = FastAPI(title="FastAPI Server", version="1.0.0")
 
 # CORS 설정 (Spring Boot 서버와 클라이언트 허용)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://localhost:8080"  # Spring Boot 서버
-    ],
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# JWT 설정 (Spring Boot와 동일한 SECRET_KEY 사용)
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = "HS256"
+# Redis 클라이언트
+redis = None
 
+async def init_redis():
+    global redis
+    if redis is None:
+        redis = await aioredis.from_url(
+            settings.REDIS_URL, encoding="utf-8", decode_responses=True
+        )
+
+async def publish_to_redis(data: dict):
+    await init_redis()
+    values = {
+        k: json.dumps(v) if isinstance(v, (dict, list)) else str(v)
+        for k, v in data.items()
+    }
+    await redis.xadd(
+        settings.REDIS_STREAM_KEY, values, maxlen=10000, approximate=True
+    )
+
+# MQTT 콜백 - 브로커 접속 성공 시(rc==0) 지정한 토픽을 구독
+def on_connect(client, userdata, flags, rc):
+    if rc == 0:
+        print(f"[MQTT] {settings.MQTT_BROKER_HOST}: {settings.MQTT_BROKER_PORT}와 연결")
+        client.subscribe(settings.MQTT_TOPIC)
+        print(f"[MQTT] {settings.MQTT_TOPIC} 구독")
+    else:
+        print(f"[MQTT] 연결 실패 (rc = {rc}")
+
+# 수신 메시지 -> JSON 파싱 -> 타임스탬프 -> 비동기 태스크
+def on_message(client, userdata, msg):
+    try: 
+        payload = msg.payload.decode()
+        data = json.loads(payload)
+        data["_received_at"] = datetime.utcnow().isoformat()
+        asyncio.create_task(publish_to_redis(data))
+    except Exception as e:
+        print(f"[ERROR] 에러 메시지: {e} ")
+
+# 백그라운드 스레드(executor)로 무한 루프 실행
+async def start_mqtt():
+    loop = asyncio.get_event_loop()
+    def mqtt_loop():
+        client = mqtt_client.Client()
+        client.on_connect = on_connect
+        client.on_message = on_message
+        client.connect(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, keepalive=60)
+        client.loop_forever()
+    loop.run_in_executor(None, mqtt_loop)
+    print("[MQTT] Listener 시작")
+        
+# JWT        
 security = HTTPBearer()
 
 class Role(Enum):
@@ -38,7 +88,7 @@ class Role(Enum):
 class JWTValidator:
     def __init__(self, secret_key: str):
         self.secret_key = secret_key
-        self.algorithm = ALGORITHM
+        self.algorithm = settings.ALGORITHM
 
     def validate_token(self, token: str) -> bool:
         try:
@@ -68,7 +118,7 @@ class JWTValidator:
         except Exception:
             return None
 
-jwt_validator = JWTValidator(SECRET_KEY)
+jwt_validator = JWTValidator(settings.SECRET_KEY)
 
 # 의존성: JWT 토큰 검증
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
@@ -140,4 +190,4 @@ async def analyze_data(
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
