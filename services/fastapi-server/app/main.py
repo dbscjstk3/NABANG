@@ -3,6 +3,7 @@
 import asyncio
 import json
 from datetime import datetime
+import uvicorn
 
 import aioredis
 from paho.mqtt import client as mqtt_client
@@ -189,5 +190,4 @@ async def analyze_data(
     }
 
 if __name__ == "__main__":
-    import uvicorn
     uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
