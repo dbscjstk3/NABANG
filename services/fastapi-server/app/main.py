@@ -51,11 +51,11 @@ async def publish_to_redis(data: dict):
 # MQTT 콜백 - 브로커 접속 성공 시(rc==0) 지정한 토픽을 구독
 def on_connect(client, userdata, flags, rc):
     if rc == 0:
-        print(f"[MQTT] {settings.MQTT_BROKER_HOST}: {settings.MQTT_BROKER_PORT}와 연결")
+        print(f"[MQTT] 연결 성공 - {settings.MQTT_BROKER_HOST}: {settings.MQTT_BROKER_PORT}")
         client.subscribe(settings.MQTT_TOPIC)
-        print(f"[MQTT] {settings.MQTT_TOPIC} 구독")
+        print(f"[MQTT] 구독 - {settings.MQTT_TOPIC}")
     else:
-        print(f"[MQTT] 연결 실패 (rc = {rc}")
+        print(f"[MQTT] 연결 실패 - (rc = {rc}")
 
 # 수신 메시지 -> JSON 파싱 -> 타임스탬프 -> 비동기 태스크
 def on_message(client, userdata, msg):
