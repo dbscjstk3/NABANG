@@ -55,7 +55,6 @@ Item {
         z: 3
     }
 
-
     Timeline {
         id: initial_screen
         startFrame: 0

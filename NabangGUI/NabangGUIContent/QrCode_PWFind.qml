@@ -44,8 +44,8 @@ Item {
     NabangButton {
         id: button_login
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 203
-        width: 492
+        y: 492
+        width: 456
         height: 72
         text: qsTr("로그인하러 가기")
         enabled: true

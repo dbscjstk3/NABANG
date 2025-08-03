@@ -6,11 +6,6 @@ set_source_files_properties(Constants.qml
         QT_QML_SINGLETON_TYPE true
 )
 
-set_source_files_properties(Settings.qml
-    PROPERTIES
-        QT_QML_SINGLETON_TYPE true
-)
-
 
 
 qt_add_library(NabangGUI STATIC)
@@ -19,13 +14,10 @@ qt6_add_qml_module(NabangGUI
     VERSION 1.0
     RESOURCE_PREFIX "/qt/qml"
     QML_FILES
-        "TopBar.qml"
-        "Constants.qml"
-        "NabangButton.qml"
-        "NabangRoundButton.qml"
         "EventListSimulator.qml"
-        "Settings.qml"
+        "Constants.qml"
         "EventListModel.qml"
+        "NabangButton.qml"
 )
 
 

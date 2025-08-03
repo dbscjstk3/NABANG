@@ -10,9 +10,12 @@ Rectangle {
 
     BouncyBubbleBackground {
         id: bouncyBubbleBackground
-        visible: true
+        visible: screenLoader.source.toString().endsWith("InitialScreen.qml") ||
+                 screenLoader.source.toString().endsWith("LoginRegisterMenu.qml") ||
+                 screenLoader.source.toString().endsWith("LoginScreen.qml") ||
+                 screenLoader.source.toString().endsWith("QrCode_Register.qml") ||
+                 screenLoader.source.toString().endsWith("QrCode_PWFind.qml")
         z: 0
-        onVisibleChanged: console.log("BouncyBubbleBackground visible:", visible)
     }
 
     Loader {
@@ -25,8 +28,8 @@ Rectangle {
             var sourceStr = screenLoader.source.toString()
             if (sourceStr.endsWith("InitialScreen.qml")) {
                 screenLoader.item.clicksEnabled = false
+                touchEnableTimer.restart()
             }
-            touchEnableTimer.restart()
         }
         onLoaded: {
             console.log("screenLoader loaded:", source)
@@ -52,6 +55,31 @@ Rectangle {
                         screenLoader.source = "AppMainScreen.qml"
                     })
                 }
+                if (item.loginRegisterButtonClicked) {
+                    console.log("Connecting guestButtonClicked signal")
+                    item.loginRegisterButtonClicked.connect(function() {
+                        console.log("Navigating to LoginRegisterMenu.qml")
+                        screenLoader.source = "LoginRegisterMenu.qml"
+                    })
+                }
+                if (item.pwFindButtonClicked) {
+                    console.log("Connecting guestButtonClicked signal")
+                    item.pwFindButtonClicked.connect(function() {
+                        console.log("Navigating to QrCode_PWFind.qml")
+                        screenLoader.source = "QrCode_PWFind.qml"
+                    })
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: screenLoader.item && screenLoader.item.topBarItem ? screenLoader.item.topBarItem : null
+        function onSettingsClicked() {
+            console.log("Caught topBar settingsClicked, navigating to SettingsScreen.qml")
+            screenLoader.source = "SettingsScreen.qml"
+            if (screenLoader.item && screenLoader.item.showSettings) {
+                screenLoader.item.showSettings()
             }
         }
     }
@@ -67,7 +95,7 @@ Rectangle {
                 var sourceStr = screenLoader.source.toString()
                 if (sourceStr.endsWith("InitialScreen.qml")) {
                     screenLoader.item.clicksEnabled = true
-                    console.log(sourceStr.endsWith("InitialScreen.qml") ? "InitialScreen clicks enabled after 2500 ms" : "LoginRegisterMenu clicks enabled after 2500 ms")
+                    console.log(sourceStr.endsWith("InitialScreen.qml") ? "InitialScreen clicks enabled after 2500 ms" : "")
                 }
             }
         }
@@ -86,7 +114,11 @@ Rectangle {
             } else if (index === 1) {
                 screenLoader.source = "Screen02.qml"
             } else if (index === 2) {
+                console.log("Navigating to SettingsScreen.qml via bottomBar")
                 screenLoader.source = "SettingsScreen.qml"
+                if (screenLoader.item && screenLoader.item.showSettings) {
+                    screenLoader.item.showSettings()
+                }
             }
         }
     }

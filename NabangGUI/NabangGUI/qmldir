@@ -1,8 +1,5 @@
 module NabangGUI
 singleton Constants 1.0 Constants.qml
-singleton Settings 1.0 Settings.qml
 EventListSimulator 1.0 EventListSimulator.qml
 EventListModel 1.0 EventListModel.qml
 NabangButton 1.0 NabangButton.qml
-NabangRoundButton 1.0 NabangRoundButton
-TopBar 1.0 TopBar.qml

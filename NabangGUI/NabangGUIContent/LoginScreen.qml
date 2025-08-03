@@ -9,17 +9,7 @@ Item {
 
     signal loginRegisterButtonClicked
     signal loginTrialButtonClicked
-    signal qrCodePWButtonClicked
-
-    Rectangle {
-        id: rectangle
-        x: 57
-        y: 428
-        width: 89
-        height: 89
-        color: "#ffffff"
-        radius: 180
-    }
+    signal pwFindButtonClicked
 
     Rectangle {
         id: rectangle4
@@ -84,67 +74,21 @@ Item {
         }
     }
 
-    Rectangle {
-        id: rectangle8
-        x: 884
-        y: 51
-        width: 89
-        height: 89
-        color: "#ffffff"
-        radius: 180
+    NabangRoundButton {
+        id: button_back
+        x: 55
+        y: 423
+        icon.source: "images/back.png"
+        enabled: true
+        onClicked: loginRegisterButtonClicked()
     }
-
-    Image {
-        id: back
-        x: 75
-        y: 446
-        width: 53
-        height: 53
-        source: "images/back.png"
-        fillMode: Image.PreserveAspectFit
-    }
-
-
 
     Text {
-        id: text5
+        id: text_back
         x: 55
         y: 523
         color: "#ffffff"
         text: qsTr("뒤로가기")
-        font.pixelSize: 24
-        horizontalAlignment: Text.AlignHCenter
-        font.bold: true
-    }
-
-    NabangButton {
-        id: button_qrcodepw
-        x: 884
-        y: 51
-        width: 89
-        height: 89
-        color: "#ffffff"
-        radius: 180
-        enabled: true
-        onClicked: qrCodePWButtonClicked()
-    }
-
-    Image {
-        id: password
-        x: 907
-        y: 73
-        width: 45
-        height: 45
-        source: "images/password.png"
-        fillMode: Image.PreserveAspectFit
-    }
-
-    Text {
-        id: text6
-        x: 853
-        y: 146
-        color: "#ffffff"
-        text: qsTr("비밀번호 찾기")
         font.pixelSize: 24
         horizontalAlignment: Text.AlignHCenter
         font.bold: true
@@ -158,19 +102,30 @@ Item {
         height: 72
         color: "#bd7132"
         text: qsTr("로그인")
+        textColor: "#ffffff"
         enabled: true
         onClicked: loginTrialButtonClicked()
     }
 
     NabangRoundButton {
-        id: round_button_login
+        id: button_pw
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 458
-        width: 519
-        height: 72
-        color: "#bd7132"
-        text: qsTr("로그인")
+        y: 46
+        icon.source: "images/password.png"
+        anchors.horizontalCenterOffset: 417
         enabled: true
-        onClicked: loginTrialButtonClicked()
+        onClicked: pwFindButtonClicked()
     }
+
+    Text {
+        id: text_pw
+        x: 853
+        y: 146
+        color: "#ffffff"
+        text: qsTr("비밀번호 찾기")
+        font.pixelSize: 24
+        horizontalAlignment: Text.AlignHCenter
+        font.bold: true
+    }
+
 }
