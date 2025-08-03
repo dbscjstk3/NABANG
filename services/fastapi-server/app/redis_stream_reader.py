@@ -2,7 +2,7 @@
 
 import json
 import asyncio
-import aioredis
+import redis.asyncio as redis
 from datetime import datetime
 from app_config import settings
 from websocket_manager import manager
@@ -15,7 +15,7 @@ class RedisStreamReader:
     
     async def init_redis(self):
         if self.redis is None:
-            self.redis = await aioredis.from_url(
+            self.redis = redis.from_url(
                 settings.REDIS_URL, encoding="utf-8", decode_responses=True
             )
     

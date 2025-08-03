@@ -5,7 +5,7 @@ import json
 from datetime import datetime
 import uvicorn
 
-import aioredis
+import redis.asyncio as redis 
 from paho.mqtt import client as mqtt_client
 from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,12 +32,12 @@ app.add_middleware(
 )
 
 # Redis 클라이언트
-redis = None
+redis_client = None  # 이름 변경 권장
 
 async def init_redis():
-    global redis
-    if redis is None:
-        redis = await aioredis.from_url(
+    global redis_client
+    if redis_client is None:
+        redis_client = redis.from_url(
             settings.REDIS_URL, encoding="utf-8", decode_responses=True
         )
 
@@ -47,7 +47,7 @@ async def publish_to_redis(data: dict):
         k: json.dumps(v) if isinstance(v, (dict, list)) else str(v)
         for k, v in data.items()
     }
-    await redis.xadd(
+    await redis_client.xadd(
         settings.REDIS_STREAM_KEY, values, maxlen=10000, approximate=True
     )
 
