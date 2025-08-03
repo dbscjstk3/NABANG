@@ -1,11 +1,11 @@
 spring:
 
   jwt:
-    secret: ${SECRET_KEY}
+    secret: ${SPRING_JWT_SECRET}
 
   mail:
-    host: smtp.gmail.com
-    port: 587
+    host: ${SPRING_MAIL_HOST}
+    port: ${SPRING_MAIL_PORT}
     username : ${SPRING_MAIL_USERNAME}
     password : ${SPRING_MAIL_PASSWORD}
     properties:
@@ -55,3 +55,8 @@ debug: true
 server:
   servlet:
     context-path: /api/spring
+
+logging:
+  level:
+    org.springframework.context.annotation.AnnotationConfigApplicationContext: DEBUG
+

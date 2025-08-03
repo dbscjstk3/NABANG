@@ -99,6 +99,8 @@ services:
       - app-network
 
   app:
+    env_file:
+      - .env
     container_name: spring-server
     build: 
       context: ./services/spring-server
@@ -119,7 +121,7 @@ services:
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_REDIS_DATABASE: 0
       # 기타 설정
-      SECRET_KEY: ${SECRET_KEY}
+      SPRING_JWT_SECRET: ${SECRET_KEY}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
     ports:
@@ -145,7 +147,7 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY}
       # Redis 연결 - DB 1번
-      REDIS_HOST: ${REDID_HOST}
+      REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       REDIS_DATABASE: 1

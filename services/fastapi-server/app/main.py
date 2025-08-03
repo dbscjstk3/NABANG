@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import JSONResponse
 import jwt
 import os
 from typing import Optional, Dict, Any
@@ -137,6 +138,10 @@ async def analyze_data(
         "result": f"Analyzed data for user: {current_user['email']}",
         "input_data": data
     }
+
+@app.get("/api/health")
+def health_check():
+    return JSONResponse(content={"status": "ok"})
 
 if __name__ == "__main__":
     import uvicorn
