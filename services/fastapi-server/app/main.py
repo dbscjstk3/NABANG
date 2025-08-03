@@ -151,7 +151,7 @@ def get_admin_user(current_user: dict = Depends(get_current_user)):
 async def on_startup():
     await init_redis()
     await start_mqtt()
-    asyncio.create_tast(stream_reader.start_stream_reader)
+    asyncio.create_task(stream_reader.start_stream_reader())
 
 # 앱 종료 이벤트
 @app.on_event("shutdown")
@@ -285,4 +285,4 @@ def health_check():
     return JSONResponse(content={"status": "ok"})
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
+    uvicorn.run("app.main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)

@@ -42,7 +42,7 @@ services:
       start_period: 10s
 
   mongo:
-    container_name: mongodb
+    container_name: mongo
     image: mongo:7.0.14
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
@@ -54,6 +54,11 @@ services:
       - mongo_data:/data/db
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   mosquitto:
     image: eclipse-mosquitto:2

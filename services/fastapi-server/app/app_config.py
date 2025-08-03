@@ -6,7 +6,7 @@ load_dotenv()
 class Settings:
     # 서버
     HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = int(os.getenv*"PORT", 8000)
+    PORT: int = int(os.getenv("PORT", 8000))
     RELOAD: bool = os.getenv("RELOAD", "false").lower() == "true"
 
     # JWT 설정 (Spring Boot와 동일한 SECRET_KEY 사용)
