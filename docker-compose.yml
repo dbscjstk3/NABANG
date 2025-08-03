@@ -92,7 +92,9 @@ services:
     networks:
       - app-network
 
-  spring-server:
+  app:
+    env_file:
+      - .env
     container_name: spring-server
     build: 
       context: ./services/spring-server

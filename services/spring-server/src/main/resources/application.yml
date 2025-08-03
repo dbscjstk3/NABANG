@@ -3,10 +3,10 @@ spring:
     secret: ${SPRING_JWT_SECRET}
 
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: ${SPRING_MAIL_USERNAME}
-    password: ${SPRING_MAIL_PASSWORD}
+    host: ${SPRING_MAIL_HOST}
+    port: ${SPRING_MAIL_PORT}
+    username : ${SPRING_MAIL_USERNAME}
+    password : ${SPRING_MAIL_PASSWORD}
     properties:
       mail:
         smtp:
@@ -45,7 +45,6 @@ spring:
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 4) 프로파일별 분리 (옵션)
-
   config:
     activate:
       on-profile: prod
@@ -60,3 +59,4 @@ server:
 logging:
   level:
     org.springframework.boot.context.config: DEBUG
+    org.springframework.context.annotation.AnnotationConfigApplicationContext: DEBUG

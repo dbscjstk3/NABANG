@@ -10,6 +10,7 @@ from paho.mqtt import client as mqtt_client
 from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import JSONResponse
 import jwt
 from typing import Optional, Dict, Any
 from enum import Enum
@@ -278,6 +279,10 @@ async def websocket_auth_endpoint(websocket: WebSocket, token: str = None):
 async def get_recent_stream_data(count: int = 10):
     messages = await stream_reader.get_recent_messages(count)
     return {"messages": messages, "count": len(messages)}
+
+@app.get("/api/health")
+def health_check():
+    return JSONResponse(content={"status": "ok"})
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)

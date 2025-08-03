@@ -9,8 +9,6 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-import java.util.Random;
-
 @Slf4j
 @Service
 @Transactional
@@ -18,7 +16,6 @@ import java.util.Random;
 public class EmailService {
 
     private final JavaMailSender emailSender;
-
 
     public void sendMail(String to, String title, String content) throws MessagingException {
         MimeMessage message = emailSender.createMimeMessage();
