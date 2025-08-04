@@ -1,12 +1,12 @@
-import QtQuick 2.15
+import QtQuick
 import QtQuick.Controls
-import NabangGUI 1.0
+import NabangGUI
 
 Rectangle {
     id: app
     width: Constants.width
     height: Constants.height
-    color: "#ffffff"
+    color: "transparent"
 
     BouncyBubbleBackground {
         id: bouncyBubbleBackground
@@ -16,6 +16,7 @@ Rectangle {
                  screenLoader.source.toString().endsWith("QrCode_Register.qml") ||
                  screenLoader.source.toString().endsWith("QrCode_PWFind.qml")
         z: 0
+        anchors.fill: parent
     }
 
     Loader {
@@ -23,6 +24,9 @@ Rectangle {
         anchors.fill: parent
         source: "InitialScreen.qml"
         z: 1
+        Component.onCompleted: {
+            screenLoader.setContextProperty("smartThingsClient", smartThingsClient)
+        }
         onSourceChanged: {
             console.log("screenLoader source changed to:", source)
             var sourceStr = screenLoader.source.toString()
@@ -34,6 +38,12 @@ Rectangle {
         onLoaded: {
             console.log("screenLoader loaded:", source)
             if (item) {
+                console.log("Loaded item properties:", Object.keys(item))
+                if (item.settingScreenItem) {
+                    console.log("settingScreenItem found on loaded item")
+                } else {
+                    console.log("settingScreenItem not found on loaded item")
+                }
                 if (item.loginButtonClicked) {
                     console.log("Connecting loginButtonClicked signal")
                     item.loginButtonClicked.connect(function() {
@@ -56,14 +66,14 @@ Rectangle {
                     })
                 }
                 if (item.loginRegisterButtonClicked) {
-                    console.log("Connecting guestButtonClicked signal")
+                    console.log("Connecting loginRegisterButtonClicked signal")
                     item.loginRegisterButtonClicked.connect(function() {
                         console.log("Navigating to LoginRegisterMenu.qml")
                         screenLoader.source = "LoginRegisterMenu.qml"
                     })
                 }
                 if (item.pwFindButtonClicked) {
-                    console.log("Connecting guestButtonClicked signal")
+                    console.log("Connecting pwFindButtonClicked signal")
                     item.pwFindButtonClicked.connect(function() {
                         console.log("Navigating to QrCode_PWFind.qml")
                         screenLoader.source = "QrCode_PWFind.qml"
@@ -77,9 +87,8 @@ Rectangle {
         target: screenLoader.item && screenLoader.item.topBarItem ? screenLoader.item.topBarItem : null
         function onSettingsClicked() {
             console.log("Caught topBar settingsClicked, navigating to SettingsScreen.qml")
-            screenLoader.source = "SettingsScreen.qml"
-            if (screenLoader.item && screenLoader.item.showSettings) {
-                screenLoader.item.showSettings()
+            if (screenLoader.item && screenLoader.item.settingScreenItem) {
+                screenLoader.item.settingScreenItem.showSettings()
             }
         }
     }
@@ -105,6 +114,7 @@ Rectangle {
         }
     }
 
+    // TODO
     Connections {
         target: screenLoader.item && screenLoader.item.bottomBar ? screenLoader.item.bottomBar : null
         function onViewSwitched(index) {
@@ -114,10 +124,9 @@ Rectangle {
             } else if (index === 1) {
                 screenLoader.source = "Screen02.qml"
             } else if (index === 2) {
-                console.log("Navigating to SettingsScreen.qml via bottomBar")
-                screenLoader.source = "SettingsScreen.qml"
-                if (screenLoader.item && screenLoader.item.showSettings) {
-                    screenLoader.item.showSettings()
+                console.log("Showing SettingsScreen via bottomBar")
+                if (screenLoader.item && screenLoader.item.settingScreen) {
+                    screenLoader.item.settingScreen.showSettings()
                 }
             }
         }

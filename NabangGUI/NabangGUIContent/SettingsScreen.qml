@@ -1,19 +1,18 @@
-import QtQuick 2.15
+import QtQuick
 import QtQuick.Controls
-import NabangGUI 1.0
+import QtQuick.Timeline
+import NabangGUI
 
-Rectangle {
+Item {
     id: root
+    width: Constants.width
+    height: Constants.height - 100
 
-    Rectangle {
-        id: settingsBg
-        anchors.fill: parent
-        color: "#777777"
-    }
+    state: "closed"
 
     Rectangle {
         id: sidebar
-        width: 200
+        width: Constants.width / 3
         height: parent.height
         color: "#f8f098"
         anchors.left: parent.left
@@ -47,9 +46,8 @@ Rectangle {
                         anchors.left: parent.left
                         anchors.leftMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        font.family: "Roboto"
                         font.pixelSize: 20
-                        font.weight: Font.Light
+                        font.weight: Font.Bold
                         color: selected ? "#ffffff" : "#fe7709"
                         text: name
                     }
@@ -61,7 +59,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 24
                         height: 24
-                        source: "file:///C:/Users/SSAFY/Documents/S13P11A101/NabangGUI/NabangGUIContent/images/close.png"
+                        source: "images/back.png"
                         fillMode: Image.PreserveAspectFit
                         onStatusChanged: {
                             if (status === Image.Error) {
@@ -84,7 +82,7 @@ Rectangle {
                 onClicked: {
                     console.log("Settings tab clicked:", name)
                     if (index === 6) {
-                        root.hideSettings()
+                        root.state = "closing"
                     } else {
                         root.selectedTab = index
                     }
@@ -108,12 +106,12 @@ Rectangle {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         color: "#ffffff"
-        opacity: 0.8
+        opacity: 1
+        visible: true
 
         Text {
             id: contentText
             anchors.centerIn: parent
-            font.family: "Roboto"
             font.pixelSize: 40
             color: "#000000"
             text: {
@@ -127,53 +125,108 @@ Rectangle {
                     default: return ""
                 }
             }
-            onTextChanged: console.log("Content text:", text)
+            onTextChanged: function(text) {
+                console.log("Content text:", text)
+            }
         }
     }
 
     property int selectedTab: 0
 
-    NumberAnimation on x {
-        id: slideInAnimation
-        running: false
-        from: Constants.width
-        to: 0
-        duration: 300
-        easing.type: Easing.InOutQuad
-        onStarted: {
-            root.visible = true
-            console.log("SettingsScreen slide-in started, x:", root.x)
+    Timeline {
+        id: timeline
+        enabled: true
+        startFrame: 0
+        endFrame: 1000
+
+        animations: [
+            TimelineAnimation {
+                id: openAnimation
+                running: false
+                duration: 300
+                from: 0
+                to: 1000
+                loops: 1
+                //alwaysRunToEnd: true
+                onFinished: root.state = "open"
+            },
+            TimelineAnimation {
+                id: closeAnimation
+                running: false
+                duration: 300
+                from: 1000
+                to: 0
+                loops: 1
+                //alwaysRunToEnd: true
+                onFinished: root.state = "closed"
+            }
+        ]
+
+        KeyframeGroup {
+            target: root
+            property: "x"
+            Keyframe {
+                frame: 0
+                value: Constants.width
+            }
+
+            Keyframe {
+                frame: 1000
+                value: 0
+            }
         }
-        onFinished: console.log("SettingsScreen slide-in finished, x:", root.x)
     }
 
-    NumberAnimation on x {
-        id: slideOutAnimation
-        running: false
-        from: 0
-        to: Constants.width
-        duration: 300
-        easing.type: Easing.InOutQuad
-        onFinished: {
-            root.visible = false
-            console.log("SettingsScreen slide-out finished, x:", root.x, "mainItem.visible:", appWindow.mainItem.visible)
-        }
-    }
+    states: [
+            State {
+                name: "opening"
+                PropertyChanges { target: openAnimation; running: true }
+                PropertyChanges { target: root; visible: true }
+            },
+            State {
+                name: "open"
+                PropertyChanges { target: root; visible: true }
+            },
+            State {
+                name: "closing"
+                PropertyChanges { target: closeAnimation; running: true }
+                PropertyChanges { target: root; visible: true }
+            },
+            State {
+                name: "closed"
+                PropertyChanges { target: root; visible: false }
+                PropertyChanges { target: root; x: Constants.width }
+            }
+        ]
 
     function showSettings() {
-        console.log("showSettings called, initial x:", x)
-        root.x = Constants.width
-        slideInAnimation.start()
+        console.log("showSettings called, current state:", state)
+        state = "opening"
     }
 
     function hideSettings() {
-        console.log("hideSettings called, initial x:", x)
-        slideOutAnimation.start()
+        console.log("hideSettings called, current state:", state)
+        state = "closing"
     }
 
     Component.onCompleted: {
-        console.log("SettingsScreen loaded, initial x:", x, "visible:", visible)
-        root.x = Constants.width
-        root.visible = false
+        console.log("SettingsScreen loaded, initial x:", x, "state:", state, "visible:", visible)
     }
+
+    // function showSettings() {
+    //     console.log("showSettings called, initial x:", x)
+    //     root.x = Constants.width
+    //     slideInAnimation.start()
+    // }
+
+    // function hideSettings() {
+    //     console.log("hideSettings called, initial x:", x)
+    //     slideOutAnimation.start()
+    // }
+
+    // Component.onCompleted: {
+    //     console.log("SettingsScreen loaded, initial x:", x, "visible:", visible)
+    //     root.x = Constants.width
+    //     root.visible = false
+    // }
 }

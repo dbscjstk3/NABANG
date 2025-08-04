@@ -5,6 +5,7 @@
 #include <QQmlApplicationEngine>
 
 #include "autogen/environment.h"
+#include "smartthingsclient.h"
 
 int main(int argc, char *argv[])
 {
@@ -12,6 +13,9 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     QQmlApplicationEngine engine;
+    SmartThingsClient client;
+    engine.rootContext()->setContextProperty("smartThingsClient", &client);
+
     const QUrl url(mainQmlFile);
     QObject::connect(
                 &engine, &QQmlApplicationEngine::objectCreated, &app,

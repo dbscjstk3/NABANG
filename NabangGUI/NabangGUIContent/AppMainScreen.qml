@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Timeline
 import NabangGUI
 
 Item {
@@ -9,6 +10,7 @@ Item {
 
     property int selectedView: 0
     property Item topBarItem: topBar
+    property Item settingScreenItem: settingScreen
 
     Image {
         id: mainBg
@@ -23,7 +25,7 @@ Item {
         id: bottomBar
         x: 0
         y: 400
-        z: 20
+        z: 10
         width: parent.width
         height: 100
         visible: true
@@ -31,7 +33,6 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: shift
         showMainOption: true
-        // TODO
         shift: 0
 
         Connections {
@@ -46,7 +47,8 @@ Item {
         id: topBar
         width: parent.width
         height: 100
-        z: 30
+        z: 20
+        settingsEnabled: settingScreenItem.state !== "open" && settingScreenItem.state !== "opening"
 
         // TODO
         showBackButton: false
@@ -60,8 +62,20 @@ Item {
         anchors.top: topBar.bottom
         anchors.bottom: bottomBar.top
         z: 0
-
         property int currentViewIndex: 0
+
+        Loader {
+            id: viewLoader
+            anchors.fill: parent
+            source: appWindow.selectedView === 0 ? "SmartThingsController.qml" : "PlaceholderScreen.qml"
+            onSourceChanged: console.log("viewLoader source changed to:", source)
+            onLoaded: {
+                if (item) {
+                    item.smartThingsClient = smartThingsClient // Pass smartThingsClient
+                    console.log("Passed smartThingsClient to viewLoader item")
+                }
+            }
+        }
 
         // PlacesView {
         //     id: places
@@ -113,13 +127,12 @@ Item {
 
     SettingsScreen {
         id: settingScreen
-        anchors.top: topBar.bottom
-        anchors.bottom: bottomBar.top
-        anchors.left: parent.left
-        anchors.right: parent.right
         width: Constants.width
+        anchors.top: topBar.bottom
+        anchors.bottom: parent.bottom
         x: Constants.width
         visible: false
-        z: 20
+        z: 30
+        state: "closed"
     }
 }

@@ -9,6 +9,7 @@ Item {
     height: 100
 
     property bool showBackButton: false
+    property bool settingsEnabled: true
     property alias title: titleText.text
 
     signal settingsClicked
@@ -78,6 +79,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -15;
+            enabled: settingsEnabled
 
             onClicked: {
                 console.log("Settings button clicked")
