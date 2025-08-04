@@ -10,5 +10,9 @@ jenkins-trigger:
     - curl -X POST "$JENKINS_URL/job/$JENKINS_JOB/build?token=$JENKINS_TOKEN_NAME" \
         -u "$JENKINS_USER:$JENKINS_TOKEN" \
         -H "Jenkins-Crumb:$CRUMB"
+  tags:
+    - nabang
+    - jenkins
+
   only:
     - BE_dev
