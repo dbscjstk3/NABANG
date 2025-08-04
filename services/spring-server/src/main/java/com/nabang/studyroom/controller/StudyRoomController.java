@@ -2,9 +2,14 @@ package com.nabang.studyroom.controller;
 
 import com.nabang.studyroom.model.dto.StudyCreateRequestDto;
 import com.nabang.studyroom.model.dto.StudyResponseDto;
+import com.nabang.studyroom.model.entity.Study;
 import com.nabang.studyroom.model.service.StudyServiceImpl;
+import com.nabang.user.repository.UserRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,6 +20,7 @@ import java.util.List;
 public class StudyRoomController {
 
     private final StudyServiceImpl studyServiceImpl;
+    private final UserRepository userRepository;
 
     // 스터디룸 생성
     @PostMapping
@@ -54,14 +60,47 @@ public class StudyRoomController {
         return ResponseEntity.ok(responseDto);
     }
 
-    // 스터디룸 참여 (임시 버전: userId를 요청 파라미터로 전달)
+    // 스터디룸 참여
     @PostMapping("/{roomId}/join")
-    public ResponseEntity<String> joinStudyRoom(
-            @PathVariable Long roomId,
-            @RequestParam Long userId // Talend에서 전달 가능하게!
-    ) {
+    public ResponseEntity<String> joinStudyRoom(@PathVariable Long roomId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String email = authentication.getName();
+
+        // 로그 찍기
+//        System.out.println("🔥 로그인한 사용자 이메일: " + email);
+
+        Long userId = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("❗ 유저를 찾을 수 없습니다: " + email))
+                .getUserId();
+
         studyServiceImpl.joinStudyRoom(roomId, userId);
         return ResponseEntity.ok("스터디룸에 참여하였습니다.");
     }
+
+    // 스터디비디오룸 입장(조회)
+    @GetMapping("/{roomId}")
+    public ResponseEntity<StudyResponseDto> getStudyRoomById(@PathVariable Long roomId) {
+        StudyResponseDto response = studyServiceImpl.getStudyRoomById(roomId);
+        return ResponseEntity.ok(response);
+    }
+
+
+    // 스터디비디오룸 나가기
+    @DeleteMapping("/{roomId}/leave")
+    public ResponseEntity<String> leaveStudyRoom(
+            @PathVariable Long roomId
+    ) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String email = authentication.getName();
+
+        Long userId = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("유저를 찾을 수 없습니다."))
+                .getUserId();
+
+        studyServiceImpl.leaveStudyRoom(roomId, userId);
+        return ResponseEntity.ok("스터디룸에서 성공적으로 나갔습니다.");
+    }
+
+
 
 }
