@@ -1,0 +1,270 @@
+# app/main.py
+
+import asyncio
+import json
+import logging
+from datetime import datetime
+import uvicorn
+from typing import Optional, Dict, Any
+from enum import Enum
+
+import redis.asyncio as redis 
+from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect, APIRouter
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import JSONResponse
+import jwt
+
+from app_config import settings
+from redis_stream_consumer import RedisStreamReader
+from websocket_manager import manager
+from mqtt_listener_manager import mqtt_manager
+from redis_publisher import publish_to_redis
+
+# ---------- 로깅 설정 ----------
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+logger = logging.getLogger("fastapi-server")
+
+# FastAPI 앱 생성
+api_router = APIRouter(prefix="/api/fastapi") # 루트 프리픽스
+app = FastAPI(title="FastAPI Server", version="1.0.0")
+app.include_router(api_router)
+
+# CORS 설정 (Spring Boot 서버와 클라이언트 허용)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+        
+# JWT        
+security = HTTPBearer()
+
+class Role(Enum):
+    USER = "USER"
+    ADMIN = "ADMIN"
+
+class JWTValidator:
+    def __init__(self, secret_key: str):
+        self.secret_key = secret_key
+        self.algorithm = settings.ALGORITHM
+
+    def validate_token(self, token: str) -> bool:
+        try:
+            jwt.decode(token, self.secret_key, algorithms=[self.algorithm])
+            return True
+        except jwt.ExpiredSignatureError:
+            return False
+        except jwt.InvalidTokenError:
+            return False
+        except Exception:
+            return False
+
+    def extract_email(self, token: str) -> Optional[str]:
+        try:
+            payload = jwt.decode(token, self.secret_key, algorithms=[self.algorithm])
+            return payload.get("sub")
+        except Exception:
+            return None
+
+    def extract_role(self, token: str) -> Optional[Role]:
+        try:
+            payload = jwt.decode(token, self.secret_key, algorithms=[self.algorithm])
+            role_str = payload.get("role")
+            if role_str:
+                return Role(role_str)
+            return None
+        except Exception:
+            return None
+
+jwt_validator = JWTValidator(settings.SECRET_KEY)
+
+# 의존성: JWT 토큰 검증
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    token = credentials.credentials
+    if not jwt_validator.validate_token(token):
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    email = jwt_validator.extract_email(token)
+    role = jwt_validator.extract_role(token)
+
+    if not email:
+        raise HTTPException(status_code=401, detail="Invalid token payload")
+
+    return {"email": email, "role": role.value if role else None}
+
+# 관리자 권한 확인
+def get_admin_user(current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "ADMIN":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user
+
+# Redis Stream Reader
+stream_reader = RedisStreamReader(
+    redis_host=getattr(settings, "REDIS_HOST", "localhost"),
+    redis_port=int(getattr(settings, "REDIS_PORT", 6379)),
+    stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
+)
+
+# Shutdown cleanup
+@app.on_event("shutdown")
+async def on_shutdown():
+    await stream_reader.stop()
+    if getattr(mqtt_manager, "is_running", False):
+        await mqtt_manager.stop()
+
+# ---------- 엔드포인트 ----------
+
+# 기본 엔드포인트
+@api_router.get("/")
+async def root():
+    return {"message": "FastAPI Server is running!", "status": "healthy"}
+
+@app.get("/api/fastapi/health")
+def health_check():
+    return JSONResponse(content={"status": "ok"})
+
+# JWT 토큰 검증 테스트 엔드포인트
+@api_router.get("/auth/verify")
+async def verify_token(current_user: dict = Depends(get_current_user)):
+    return {
+        "message": "Token is valid",
+        "user": current_user
+    }
+
+# 사용자 전용 엔드포인트 예시
+@api_router.get("/user/profile")
+async def get_user_profile(current_user: dict = Depends(get_current_user)):
+    return {
+        "message": "User profile from FastAPI",
+        "email": current_user["email"],
+        "role": current_user["role"]
+    }
+
+# 관리자 전용 엔드포인트 예시
+@api_router.get("/admin/stats")
+async def get_admin_stats(admin_user: dict = Depends(get_admin_user)):
+    return {
+        "message": "Admin stats from FastAPI",
+        "admin": admin_user["email"],
+        "data": "Sensitive admin statistics"
+    }
+
+# AI 분석 예시 엔드포인트
+@api_router.post("/ai/analyze")
+async def analyze_data(
+    data: Dict[str, Any],
+    current_user: dict = Depends(get_current_user)
+):
+    return {
+        "message": "AI analysis complete",
+        "user": current_user["email"],
+        "result": f"Analyzed data for user: {current_user['email']}",
+        "input_data": data
+    }
+
+# WebSocket (no auth)
+@api_router.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        recent_messages = await stream_reader.get_recent_messages(count=5)
+        for message in reversed(recent_messages):
+            await manager.send_personal_message(json.dumps(message), websocket)
+    except Exception as e:
+        logger.warning(f"[WebSocket] 최근 메시지 전송 에러: {e}")
+    try:
+        while True:
+            data = await websocket.receive_text()
+            logger.info(f"[WebSocket] 클라이언트로부터 수신: {data}")
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+    except Exception as e:
+        logger.error(f"[WebSocket] 연결 에러: {e}")
+        manager.disconnect(websocket)
+
+# WebSocket with JWT auth
+@api_router.websocket("/ws/auth")
+async def websocket_auth_endpoint(websocket: WebSocket, token: Optional[str] = None):
+    if not token:
+        await websocket.close(code=4001, reason="Token required")
+        return
+    if not jwt_validator.validate_token(token):
+        await websocket.close(code=4001, reason="Invalid token")
+        return
+    email = jwt_validator.extract_email(token)
+    if not email:
+        await websocket.close(code=4001, reason="Invalid token payload")
+        return
+    await manager.connect(websocket)
+    logger.info(f"[WebSocket Auth] User {email} connected")
+    try:
+        recent_messages = await stream_reader.get_recent_messages(count=5)
+        for message in reversed(recent_messages):
+            await manager.send_personal_message(json.dumps(message), websocket)
+    except Exception as e:
+        logger.warning(f"[WebSocket Auth] Error sending recent messages: {e}")
+    try:
+        while True:
+            data = await websocket.receive_text()
+            logger.info(f"[WebSocket Auth] Received from {email}: {data}")
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+        logger.info(f"[WebSocket Auth] User {email} disconnected")
+    except Exception as e:
+        logger.error(f"[WebSocket Auth] Connection error for {email}: {e}")
+        manager.disconnect(websocket)
+
+
+# ---------- Redis Stream Reader 제어 API ----------
+# Redis Stream Reader control
+@api_router.post("/stream_reader/start")
+async def start_stream():
+    if stream_reader.running:
+        return {"message": "Stream reader already running"}
+    try:
+        await stream_reader.start()
+        return {"message": "Stream reader started"}
+    except Exception as e:
+        logger.error(f"Stream reader 시작 실패: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to start stream reader: {e}")
+
+@api_router.post("/stream_reader/stop")
+async def stop_stream():
+    if not stream_reader.running:
+        return {"message": "Stream reader already stopped"}
+    try:
+        await stream_reader.stop()
+        return {"message": "Stream reader stopped"}
+    except Exception as e:
+        logger.error(f"Stream reader 중지 실패: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to stop stream reader: {e}")
+
+@api_router.get("/stream_reader/status")
+def stream_status():
+    return {"running": stream_reader.running}
+
+# MQTT control
+@api_router.post("/mqtt/listener/start")
+async def start_mqtt():
+    if getattr(mqtt_manager, "is_running", False):
+        return {"message": "MQTT listener already running"}
+    await mqtt_manager.start()
+    return {"message": "MQTT listener started"}
+
+@api_router.post("/mqtt/listener/stop")
+async def stop_mqtt():
+    if not getattr(mqtt_manager, "is_running", False):
+        return {"message": "MQTT listener already stopped"}
+    await mqtt_manager.stop()
+    return {"message": "MQTT listener stopped"}
+
+@api_router.get("/mqtt/listener/status")
+def mqtt_status():
+    return {"running": getattr(mqtt_manager, "is_running", False)}
+
+# ---------- 실행용 진입점 (직접 실행 시) ----------
+if __name__ == "__main__":
+    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
