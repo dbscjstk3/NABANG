@@ -5,11 +5,10 @@ jenkins-trigger:
   stage: deploy
   image: curlimages/curl:latest
   script:
-    - JENKINS_USER="admin"
-    - CRUMB=$(curl -s -u "$JENKINS_USER:$JENKINS_TOKEN" "$JENKINS_URL/crumbIssuer/api/json" | grep crumb | sed -E 's/.*"crumb":"([^"]+)".*/\1/')
-    - curl -X POST "$JENKINS_URL/job/$JENKINS_JOB/build?token=$JENKINS_TOKEN_NAME" \
-        -u "$JENKINS_USER:$JENKINS_TOKEN" \
-        -H "Jenkins-Crumb:$CRUMB"
+  - JENKINS_USER="admin"
+  - CRUMB=$(curl -s -u "$JENKINS_USER:$JENKINS_TOKEN" "$JENKINS_URL/crumbIssuer/api/json" | grep crumb | sed -E 's/.*"crumb":"([^"]+)".*/\1/')
+  - curl -X POST "$JENKINS_URL/job/$JENKINS_JOB/build?token=$JENKINS_TOKEN_NAME" -u "$JENKINS_USER:$JENKINS_TOKEN" -H "Jenkins-Crumb:$CRUMB"
+
   tags:
     - nabang
     - jenkins
