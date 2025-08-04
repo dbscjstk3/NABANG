@@ -22,4 +22,10 @@ public interface StudyService {
     // 스터디룸 참여
     void joinStudyRoom(Long roomId, Long userId);
 
+    // 스터디 나가기
+    void leaveStudyRoom(Long roomId, Long userId);
+
+    // 스터디비디오룸 입장(조회)
+    StudyResponseDto getStudyRoomById(Long roomId);
+
 }
