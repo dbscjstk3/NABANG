@@ -1,0 +1,48 @@
+# app/websocket_manager.py
+import json
+import asyncio
+from typing import List
+from fastapi import WebSocket
+
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
+    
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+        print(f"[WebSocket] 새로운 연결 확인, total: {len(self.active_connections)}")
+        
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+            print(f"[WebSocket] 연결 종료, total: {len(self.active_connections)}")
+            
+    async def send_personal_message(self, message: str, websocket: WebSocket):
+        try:
+            await websocket.send_text(message)
+        except Exception as e:
+            prinf("f[WebSocket] 개인 메시지 수신 에러: {e}")
+            self.disconnect(websocket)
+    
+    async def broadcast(self, message: str):
+        if not self.active_connections:
+            return
+        
+        disconnected = []
+        for connection in self.active_connections:
+            try:
+                await connection.send_text(message)
+            except Exception as e:
+                print(f"[WebSocket] Broadcasting 에러: {e}")
+                disconnected.append(connection)
+        
+        # 끊어진 연결 정리
+        for conn in disconnected:
+            self.disconnect(conn)
+    
+    async def broadcast_json(self, data: dict):
+        message = json.dumps(data)
+        await self.broadcast(message)
+
+manager = ConnectionManager()

@@ -1,7 +1,7 @@
 services:
   mysql:
+    container_name: mysql
     image: mysql:8.0.42
-    container_name: mysql-server
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -16,32 +16,45 @@ services:
     networks:
       - app-network
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
-      timeout: 20s
-      retries: 10
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app-network
 
   redis:
+    container_name: redis
     image: redis/redis-stack-server:7.4.0-v6
     container_name: redis-server
     restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD}
     ports:
-      - "6379:6379"
+      - "6380:6379"
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - redis_data:/data
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--pass", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
 
   mongo:
+    container_name: mongo
     image: mongo:7.0.14
     container_name: mongo-server
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
-      MONGO_INITDB_DATABASE: ${MONGO_DATABASE}
+      MONGO_INIT_DATABASE: ${MONGO_DATABASE}
     ports:
       - "27017:27017"
     volumes:
@@ -49,9 +62,29 @@ services:
     networks:
       - app-network
 
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    ports:
+      - "1883:1883"    # MQTT 포트
+      - "9001:9001"    # WebSocket 포트 (선택사항)
+    volumes:
+      - ./infrastructure/mosquitto/config:/mosquitto/config
+      - ./infrastructure/mosquitto/data:/mosquitto/data
+      - ./infrastructure/mosquitto/log:/mosquitto/log
+    restart: unless-stopped
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 5s mosquitto_pub -h localhost -t healthcheck -m ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
   jenkins:
     image: jenkins/jenkins:lts-jdk17
-    container_name: jenkins-server
+    container_name: jenkins
     restart: unless-stopped
     user: root
     ports:
@@ -65,30 +98,82 @@ services:
       - JENKINS_OPTS=--httpPort=8080
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   app:
     build: .
     container_name: spring-app
     restart: unless-stopped
+    env_file:
+      - .env
+    container_name: spring-server
+    build: 
+      context: ./services/spring-server
+      dockerfile: Dockerfile
     depends_on:
       mysql:
         condition: service_healthy
       redis:
-        condition: service_started
-      mongo:
-        condition: service_started
+        condition: service_healthy
     environment:
+      # MySQL 연결
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
-      SPRING_REDIS_HOST: redis
-      SPRING_REDIS_PORT: 6379
+      # Redis 연결 - DB 0번
+      SPRING_REDIS_HOST: ${REDIS_HOST}
+      SPRING_REDIS_PORT: ${REDIS_PORT}
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
-      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:27017/${MONGO_DATABASE}?authSource=admin
+      SPRING_REDIS_DATABASE: 0
+      # 기타 설정
+      SPRING_JWT_SECRET: ${SECRET_KEY}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
     ports:
       - "8080:8080"
     networks:
       - app-network
+
+  fastapi-server:
+    build: 
+      context: ./services/fastapi-server
+      dockerfile: Dockerfile
+    container_name: fastapi-server
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      # Redis 연결 - DB 1번
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DATABASE: 1
+      MONGODB_URI: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=admin
+      MQTT_BROKER: ${MQTT_BROKER}
+      MQTT_CLIENT: ${MQTT_CLIENT}
+      MQTT_TOPICS: sensor/+/data
+    volumes:
+      - ./services/fastapi-server:/app
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
 volumes:
   mysql_data:
@@ -102,3 +187,4 @@ networks:
     ipam:
       config:
         - subnet: 172.20.0.0/16
+
