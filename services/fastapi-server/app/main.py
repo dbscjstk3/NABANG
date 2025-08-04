@@ -118,15 +118,11 @@ async def on_shutdown():
 # ---------- 엔드포인트 ----------
 
 # 기본 엔드포인트
-@app.get("/")
+@api_router.get("/")
 async def root():
     return {"message": "FastAPI Server is running!", "status": "healthy"}
 
-@app.get("/api/health")
-def global_health_check():
-    return JSONResponse(content={"status": "ok"})
-
-@api_router.get("/health")
+@app.get("/api/fastapi/health")
 def health_check():
     return JSONResponse(content={"status": "ok"})
 
@@ -271,4 +267,4 @@ def mqtt_status():
 
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":
-    uvicorn.run("app.main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
+    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
