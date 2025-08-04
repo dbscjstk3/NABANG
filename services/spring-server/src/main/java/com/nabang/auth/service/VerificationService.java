@@ -50,7 +50,7 @@ public class VerificationService {
                 redisTemplate.opsForValue().set(signupKey, convertToJson(signupRequest), CODE_EXPIRY_MINUTES, TimeUnit.MINUTES);
                 
             } catch (RedisConnectionFailureException e) {
-                log.error("Redis 연결 실패: ", e);
+                log.error("Redis 연결 실패: {}", e.getMessage(), e);
                 throw new RuntimeException("인증 서비스를 일시적으로 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.");
             }
             

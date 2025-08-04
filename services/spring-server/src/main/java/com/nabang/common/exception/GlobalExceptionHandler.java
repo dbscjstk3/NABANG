@@ -104,7 +104,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception e) {
-        log.error("예상하지 못한 오류 발생", e);
+        log.error("예상하지 못한 오류 발생: {}", e.getMessage(), e);
         return buildErrorResponse(
             HttpStatus.INTERNAL_SERVER_ERROR,
             "서버에서 오류가 발생했습니다. 잠시 후 다시 시도해주세요."
