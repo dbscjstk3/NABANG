@@ -1,6 +1,8 @@
 # Makefile for nabang Spring Boot project (Docker-focused)
 .PHONY: help run test clean cache docker-up docker-down docker-logs restart re superclean
 
+COMPOSE_FILE := docker-compose.yml
+
 help:
 	@echo "Available targets:"
 	@echo "  make run           Run the application in Docker"
@@ -68,3 +70,28 @@ cache:
 	@echo "Warning: This may fail if files are in use by IDE or Gradle daemon"
 	-@if [ -d "$$HOME/.gradle/caches" ]; then rm -rf "$$HOME/.gradle/caches"; fi
 	-@if [ -d "$$USERPROFILE/.gradle/caches" ]; then rm -rf "$$USERPROFILE/.gradle/caches"; fi
+
+PHONY: mac
+mac: ## Mac에서 완전 재시작 (make re 역할)
+ifeq ($(shell uname -s),Darwin)
+	@echo "🍎 Mac 환경에서 완전 재시작 중..."
+	docker compose -f $(COMPOSE_FILE) down -v
+	docker compose -f $(COMPOSE_FILE) build --no-cache
+	docker compose -f $(COMPOSE_FILE) up -d
+	@echo "✅ Mac 재시작 완료!"
+else
+	@echo "❌ 이 명령어는 Mac에서만 사용 가능합니다."
+	@echo "Windows에서는 'make rebuild'를 사용하세요."
+endif
+
+.PHONY: macrun
+macrun: ## Mac에서 캐시 유지하며 모든 서비스 재빌드 및 실행
+ifeq ($(shell uname -s),Darwin)
+	@echo "🍎 Mac 환경에서 캐시 유지하며 전체 서비스 재실행 중..."
+	docker compose -f $(COMPOSE_FILE) up -d --build
+	@echo "✅ Mac run 완료: 모든 서비스가 재시작되었습니다."
+else
+	@echo "❌ 'make macrun'은 Mac에서만 사용할 수 있습니다."
+	@echo "Windows에서는 'make rebuild'를 사용하세요."
+endif
+
