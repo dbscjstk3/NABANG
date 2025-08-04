@@ -263,5 +263,3 @@ bower_components
 .awcache
 .rpt2_cache
 .eslintignore
-
-.gitlab-ci.yml
