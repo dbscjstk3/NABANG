@@ -1,5 +1,4 @@
 spring:
-
   jwt:
     secret: ${SPRING_JWT_SECRET}
 
@@ -41,7 +40,8 @@ spring:
     redis:
       host: ${SPRING_REDIS_HOST}
       port: ${SPRING_REDIS_PORT}
-      password: ${SPRING_REDIS_PASSWORD}    # 필요 시 비밀번호
+      password: ${SPRING_REDIS_PASSWORD}
+      database: ${SPRING_REDIS_DATABASE}
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 4) 프로파일별 분리 (옵션)
@@ -58,5 +58,5 @@ server:
 
 logging:
   level:
+    org.springframework.boot.context.config: DEBUG
     org.springframework.context.annotation.AnnotationConfigApplicationContext: DEBUG
-

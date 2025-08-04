@@ -42,7 +42,7 @@ services:
       start_period: 10s
 
   mongo:
-    container_name: mongodb
+    container_name: mongo
     image: mongo:7.0.14
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
@@ -55,11 +55,10 @@ services:
     networks:
       - app-network
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping')"]
       interval: 10s
       timeout: 5s
-      retries: 3
-      start_period: 20s
+      retries: 5
 
   mosquitto:
     image: eclipse-mosquitto:2
@@ -129,7 +128,7 @@ services:
     networks:
       - app-network
 
-  fastapi:
+  fastapi-server:
     build: 
       context: ./services/fastapi-server
       dockerfile: Dockerfile
@@ -175,3 +174,4 @@ volumes:
 networks:
   app-network:
     driver: bridge
+
