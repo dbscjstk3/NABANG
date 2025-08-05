@@ -11,8 +11,10 @@
 
     <!-- Hero Section -->
     <div class="text-center mb-16">
-      <h1 class="text-5xl font-bold text-gray-800 mb-6">
-        주의력 결핍을 해결하는 <span class="text-orange-600">스마트 학습 도우미</span>
+      <h1 class="text-3xl sm:text-5xl font-bold text-gray-800 mb-6 leading-snug">
+        주의력 결핍을 해결하는 
+        <span class="sm:hidden"><br /></span>
+        <span class="text-orange-600">스마트 학습 도우미</span>
       </h1>
       <p class="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
         IoT 기기 '욕망의 고치'를 통해 온도, 습도, 조도, CO2, 집중도를 측정하여 
@@ -38,7 +40,7 @@
 
     <!-- Device Introduction -->
     <div class="bg-white rounded-3xl shadow-xl p-8 mb-16" ref="featuresSection">
-      <div class="grid lg:grid-cols-2 gap-12 items-center">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
         <div>
           <h2 class="text-3xl font-bold text-gray-800 mb-6">🏺 욕망의 고치</h2>
           <p class="text-lg text-gray-600 mb-6">

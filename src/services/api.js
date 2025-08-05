@@ -2,7 +2,7 @@ import axios from 'axios'
 
 // API 기본 설정
 const api = axios.create({
-  baseURL: 'http://localhost:8080/spring', // Spring Boot 기본 포트
+  baseURL: 'http://localhost:8080/api/spring', // Spring Boot 기본 포트
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
