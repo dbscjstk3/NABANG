@@ -165,6 +165,8 @@ services:
       MQTT_BROKER: ${MQTT_BROKER}
       MQTT_CLIENT: ${MQTT_CLIENT}
       MQTT_TOPICS: sensor/+/data
+      # GMS API KEY
+      GMS_KEY: ${GMS_KEY}
     volumes:
       - ./services/fastapi-server:/app
     networks:

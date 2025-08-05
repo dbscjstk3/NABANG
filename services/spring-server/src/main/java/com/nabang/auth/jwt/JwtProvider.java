@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.Date;
 
 @Component
@@ -38,11 +37,12 @@ public class JwtProvider {
     }
 
 
-    public TokenDto generateTokens(String email, Role role) {
+    public TokenDto generateTokens(String email, Long userId, Role role) {
         Date now = new Date();
 
         String accessToken = Jwts.builder()
                 .subject(email)
+                .claim("userId", userId)
                 .claim("role", role.name())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + ACCESS_TOKEN_EXPIRATION_TIME))
@@ -51,6 +51,7 @@ public class JwtProvider {
 
         String refreshToken = Jwts.builder()
                 .subject(email)
+                .claim("userId", userId)
                 .claim("role", role.name())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + REFRESH_TOKEN_EXPIRATION_TIME))
@@ -88,5 +89,14 @@ public class JwtProvider {
                 .parseSignedClaims(token)
                 .getPayload()
                 .get("role", String.class));
+    }
+
+    public Long extractUserId(String token) {
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("userId", Long.class);
     }
 }
