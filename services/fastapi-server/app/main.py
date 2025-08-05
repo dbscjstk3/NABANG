@@ -21,6 +21,7 @@ from websocket_manager import manager
 from mqtt_listener_manager import mqtt_manager
 from redis_publisher import publish_to_redis
 from mongo_transfer import mongo_transfer
+from aggregator import aggregator
 
 # ---------- 로깅 설정 ----------
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -114,6 +115,8 @@ stream_reader = RedisStreamReader(
 async def start_mongo_transfer():
     # 백그라운드에서 Redis -> MongoDB 이관 루프 실행
     asyncio.create_task(mongo_transfer.transfer_loop)
+    # 시간별/일별 집계 루프 실행
+    asyncio.create_task(aggregator.start())
     logger.info("[Startup] MongoTransfer loop 시작")
 
 
