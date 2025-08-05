@@ -1,9 +1,8 @@
-#docker-compose
-
 services:
   mysql:
     container_name: mysql
     image: mysql:8.0.42
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -13,23 +12,25 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./mysql/conf.d:/etc/mysql/conf.d
+    networks:
+      - app-network
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 30s
-    networks:
-      - app-network
 
   redis:
     container_name: redis
     image: redis/redis-stack-server:7.4.0-v6
+    restart: unless-stopped
     command: redis-server --requirepass ${REDIS_PASSWORD}
     ports:
-      - "6380:6379"
+      - "6379:6379"
     environment:
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     volumes:
       - redis_data:/data
     networks:
@@ -41,9 +42,11 @@ services:
       retries: 3
       start_period: 10s
 
+
   mongo:
     container_name: mongo
     image: mongo:7.0.14
+    restart: unless-stopped
     environment:
       MONGO_INITDB_DATABASE: ${MONGO_DATABASE}
       MONGO_INITDB_ROOT_USERNAME: root
@@ -99,14 +102,20 @@ services:
       - JENKINS_OPTS=--httpPort=8080
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   app:
-    env_file:
-      - .env
-    container_name: spring-server
     build: 
       context: ./services/spring-server
       dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    container_name: spring-server
     depends_on:
       mysql:
         condition: service_healthy
@@ -118,12 +127,14 @@ services:
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
       # Redis 연결 - DB 0번
-      SPRING_REDIS_HOST: ${REDIS_HOST}
-      SPRING_REDIS_PORT: ${REDIS_PORT}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_REDIS_DATABASE: 0
       # 기타 설정
-      SPRING_JWT_SECRET: ${SECRET_KEY}
+      SPRING_JWT_SECRET: ${SPRING_JWT_SECRET}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
     ports:
@@ -153,16 +164,18 @@ services:
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       REDIS_DATABASE: 1
-      MONGODB_URI: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=admin
+      MONGODB_URI: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:27017/${MONGO_DATABASE}?authSource=admin
       MQTT_BROKER: ${MQTT_BROKER}
       MQTT_CLIENT: ${MQTT_CLIENT}
       MQTT_TOPICS: sensor/+/data
+      # GMS API KEY
+      GMS_KEY: ${GMS_KEY}
     volumes:
       - ./services/fastapi-server:/app
     networks:
       - app-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/fastapi/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -177,4 +190,7 @@ volumes:
 networks:
   app-network:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
 

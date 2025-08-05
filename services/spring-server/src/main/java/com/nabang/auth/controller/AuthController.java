@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 
 @RestController
-@RequestMapping("/spring/auth")
+@RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
 

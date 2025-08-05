@@ -12,7 +12,7 @@ class Settings:
 
     # JWT 설정
     SECRET_KEY: str = os.getenv("SECRET_KEY")
-    ALGORITHM: str = "HS256"
+    ALGORITHM: str = "HS512"
 
     # MQTT
     MQTT_BROKER_HOST: str = os.getenv("MQTT_BROKER_HOST", "mosquitto")
@@ -38,6 +38,10 @@ class Settings:
     )
 
     REDIS_STREAM_KEY: str = os.getenv("FASTAPI_REDIS_STREAM_KEY", "mqtt_stream")
+
+    #GMS
+    GMS_KEY: str = os.getenv("GMS_KEY")
+    CLAUDE_BASE_URL: str = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
 
     # MongoDB raw credentials
     MONGO_USERNAME_RAW: str = os.getenv("MONGO_USERNAME", "")
