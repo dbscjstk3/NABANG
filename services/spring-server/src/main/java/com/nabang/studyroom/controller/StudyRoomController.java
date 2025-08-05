@@ -2,10 +2,8 @@ package com.nabang.studyroom.controller;
 
 import com.nabang.studyroom.model.dto.StudyCreateRequestDto;
 import com.nabang.studyroom.model.dto.StudyResponseDto;
-import com.nabang.studyroom.model.entity.Study;
 import com.nabang.studyroom.model.service.StudyServiceImpl;
 import com.nabang.user.repository.UserRepository;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -28,7 +26,6 @@ public class StudyRoomController {
         StudyResponseDto response = studyServiceImpl.createStudyRoom(request);
         return ResponseEntity.ok(response);
     }
-
 
     // 스터디룸 조회 및 검색
     @GetMapping
@@ -100,7 +97,5 @@ public class StudyRoomController {
         studyServiceImpl.leaveStudyRoom(roomId, userId);
         return ResponseEntity.ok("스터디룸에서 성공적으로 나갔습니다.");
     }
-
-
-
+    
 }

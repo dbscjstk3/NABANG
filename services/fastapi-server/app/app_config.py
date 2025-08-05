@@ -23,6 +23,10 @@ class Settings:
     # Redis
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/1")
     REDIS_STREAM_KEY: str = "sensor_stream"
+
+    #GMS
+    GMS_KEY: str = os.getenv("GMS_KEY")
+    CLAUDE_BASE_URL: str = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
     
     # MongoDB
     MONGO_USERNAME: str = os.getenv("MONGO_USERNAME")
