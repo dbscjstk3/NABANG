@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -27,12 +28,20 @@ public class ChallengeServiceImpl implements ChallengeService {
     }
 
     @Override
-    public List<ChallengeResponseDto> getTodayChallenges() {
-        LocalDateTime start = LocalDate.now().atStartOfDay();
-        LocalDateTime end   = start.plusDays(1).minusSeconds(1);
-
-        return repo.findByStartedAtBetween(start, end).stream()
+    public List<ChallengeResponseDto> getActiveChallenges() {
+        LocalDateTime now = LocalDateTime.now();
+        return repo.findByStartedAtLessThanEqualAndFinishedAtGreaterThanEqual(now, now)
+                .stream()
                 .map(ChallengeResponseDto::new)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public boolean hasTodayChallenges() {
+        // 오늘 03:00
+        LocalDate today = LocalDate.now();
+        LocalDateTime start = LocalDateTime.of(today, LocalTime.of(3, 0));
+        LocalDateTime end   = start.plusDays(1);
+        return repo.existsByStartedAtBetween(start, end);
     }
 }

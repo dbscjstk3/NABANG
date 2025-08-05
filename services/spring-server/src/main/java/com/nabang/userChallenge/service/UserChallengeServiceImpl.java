@@ -19,7 +19,7 @@ public class UserChallengeServiceImpl implements UserChallengeService {
     @Transactional
     public UserChallenge completeChallenge(Long userId, Long challengeId) {
         if (userChallengeRepository.existsByUserIdAndChallengeId(userId, challengeId)) {
-            throw new IllegalArgumentException("UserChallenge already exists");
+            throw new IllegalArgumentException("이미 완료된 챌린지입니다.");
         }
 
         UserChallenge uc = UserChallenge.builder()

@@ -1,3 +1,4 @@
+// src/main/java/com/nabang/challenge/controller/ChallengeController.java
 package com.nabang.challenge.controller;
 
 import com.nabang.challenge.dto.ChallengeResponseDto;
@@ -15,12 +16,9 @@ public class ChallengeController {
 
     private final ChallengeService service;
 
-    /**
-     * 오늘 생성된(진행 중) 챌린지 전체 조회
-     */
+    /** 지금(현재 시점) 진행 중인 챌린지 조회 */
     @GetMapping("/today")
     public ResponseEntity<List<ChallengeResponseDto>> getToday() {
-        List<ChallengeResponseDto> list = service.getTodayChallenges();
-        return ResponseEntity.ok(list);
+        return ResponseEntity.ok(service.getActiveChallenges());
     }
 }
