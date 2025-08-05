@@ -24,6 +24,7 @@ from mongo_transfer import mongo_transfer
 from aggregator import aggregator
 from realtime_api import router as realtime_router
 
+from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("fastapi-server")
@@ -130,120 +131,76 @@ async def on_shutdown():
         await mqtt_manager.stop()
 
 # ---------- 엔드포인트 ----------
-@api_router.get("/health")
-def health_check():
-    return JSONResponse(content={"status": "ok"})
 
-# 간단한 테스트 엔드포인트
-@api_router.post("/test/simple")
-async def simple_test(message: str):
-    return {
-        "success": True,
-        "message": "Test endpoint working",
-        "input": message
-    }
+class MessageRequest(BaseModel):
+    message: str
 
-# HTTP 직접 요청으로 Claude API 테스트
-@api_router.post("/test/claude/http")
-async def test_claude_http(message: str):
+# OpenAI Responses API 테스트 엔드포인트
+@api_router.post("/test/openai")
+async def test_openai_responses(request: MessageRequest):
     """
-    HTTP 요청으로 직접 Claude API 호출 (anthropic 라이브러리 없이)
+    OpenAI Responses API 호출 (새로운 형식)
     """
     import httpx
-    from app_config import settings
     
-    url = settings.CLAUDE_BASE_URL
+    if not settings.GMS_KEY:
+        return {"success": False, "error": "GMS_KEY not configured"}
+    
+    url = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions"
     headers = {
         "Content-Type": "application/json",
-        "x-api-key": settings.GMS_KEY,
-        "anthropic-version": "2023-06-01"
+        "Authorization": f"Bearer {settings.GMS_KEY}"
     }
     
     payload = {
-        "model": "claude-3-7-sonnet-latest",
-        "max_tokens": 1024,
+        "model": "gpt-4o",
+        "max_tokens": 1000,  # 응답 길이 제한
         "messages": [
             {
+                "role": "system",
+                "content": f"Today is {datetime.now().strftime('%Y-%m-%d')}."
+            },
+            {
                 "role": "user",
-                "content": message
+                "content": request.message
             }
         ]
     }
     
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(url, json=payload, headers=headers)
             response.raise_for_status()
             
             result = response.json()
             
+            # Chat Completions API 응답 구조에 맞게 파싱
+            response_text = ""
+            if result.get("choices") and len(result["choices"]) > 0:
+                choice = result["choices"][0]
+                if choice.get("message") and choice["message"].get("content"):
+                    response_text = choice["message"]["content"]
+            
             return {
                 "success": True,
-                "method": "HTTP Direct",
-                "input": message,
-                "response": result["content"][0]["text"],
-                "model": result["model"],
-                "usage": result["usage"],
+                "method": "OpenAI Chat Completions API",
+                "input": request.message,
+                "response": response_text,
+                "model": result.get("model", ""),
+                "usage": result.get("usage", {}),
                 "raw_response": result
             }
             
     except Exception as e:
+        logger.error(f"OpenAI API 호출 에러: {str(e)}")
         return {
             "success": False,
-            "method": "HTTP Direct",
+            "method": "OpenAI Chat Completions API",
             "error": str(e),
-            "input": message
+            "input": request.message,
+            "error_type": type(e).__name__
         }
 
-@api_router.post("/test/claude/requests") 
-async def test_claude_requests(message: str):
-    """
-    requests 라이브러리로 Claude API 호출
-    """
-    import requests
-    from app_config import settings
-    
-    url = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
-    headers = {
-        "Content-Type": "application/json",
-        "x-api-key": settings.GMS_KEY,
-        "anthropic-version": "2023-06-01"
-    }
-    
-    payload = {
-        "model": "claude-3-5-sonnet-20241022", 
-        "max_tokens": 1024,
-        "messages": [
-            {
-                "role": "user",
-                "content": message
-            }
-        ]
-    }
-    
-    try:
-        response = requests.post(url, json=payload, headers=headers)
-        response.raise_for_status()
-        
-        result = response.json()
-        
-        return {
-            "success": True,
-            "method": "Requests Library",
-            "input": message,
-            "response": result["content"][0]["text"],
-            "model": result["model"], 
-            "usage": result["usage"],
-            "status_code": response.status_code
-        }
-        
-    except Exception as e:
-        return {
-            "success": False,
-            "method": "Requests Library",
-            "error": str(e),
-            "input": message
-        }
 
 # JWT 토큰 검증 테스트 엔드포인트
 @api_router.get("/auth/verify")
@@ -251,20 +208,6 @@ async def verify_token(current_user: dict = Depends(get_current_user)):
     return {
         "message": "Token is valid",
         "user": current_user
-    }
-
-
-# AI 분석 예시 엔드포인트
-@api_router.post("/ai/analyze")
-async def analyze_data(
-    data: Dict[str, Any],
-    current_user: dict = Depends(get_current_user)
-):
-    return {
-        "message": "AI analysis complete",
-        "user": current_user["email"],
-        "result": f"Analyzed data for user: {current_user['email']}",
-        "input_data": data
     }
 
 
@@ -368,6 +311,9 @@ async def stop_mqtt():
 def mqtt_status():
     return {"running": getattr(mqtt_manager, "is_running", False)}
 
+app.include_router(api_router)
+
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":
     uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
+
