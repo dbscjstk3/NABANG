@@ -1,5 +1,6 @@
 package com.nabang.studyroom.model.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.nabang.studyroom.model.entity.Study;
 import lombok.*;
 
@@ -13,16 +14,17 @@ import java.time.LocalDateTime;
 public class StudyCreateRequestDto {
     private Integer maxParticipant;
     private String title;
+
+    @JsonIgnore
     private Long creatorId;
 
-    // DTO → Entity 변환 메서드
     public Study toEntity() {
         return Study.builder()
                 .title(this.title)
                 .maxParticipant(this.maxParticipant)
-                .currentParticipant(0) // 생성 시 기본값
-                .createdAt(LocalDateTime.now()) // 생성 시간
-                .creatorId(this.creatorId) // 방장
+                .currentParticipant(0)
+                .createdAt(LocalDateTime.now())
+                .creatorId(this.creatorId)  // 내부에서만 사용
                 .build();
     }
 }
