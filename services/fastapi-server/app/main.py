@@ -23,6 +23,7 @@ from redis_publisher import publish_to_redis
 from mongo_transfer import mongo_transfer
 from aggregator import aggregator
 from realtime_api import router as realtime_router
+from mongo_indexes import ensure_ttl_indexes
 
 # ---------- 로깅 설정 ----------
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -112,14 +113,17 @@ stream_reader = RedisStreamReader(
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
 
-# 시작 이벤트
+# ------------시작 이벤트--------------------
 @app.on_event("startup")
 async def start_mongo_transfer():
     # 백그라운드에서 Redis -> MongoDB 이관 루프 실행
     asyncio.create_task(mongo_transfer.transfer_loop)
     # 시간별/일별 집계 루프 실행
     asyncio.create_task(aggregator.start())
-    logger.info("✅ MongoTransfer & Aggregator background tasks started")
+    # MongoDB TTL 인덱스 보장
+    asyncio.create_task(ensure_ttl_indexes())
+
+    logger.info("✅ Background tasks started")
 
 
 # Shutdown cleanup
