@@ -27,15 +27,15 @@ const appDb = db.getSiblingDB(dbName);
 try {
     appDb.sensor_data_raw.createIndex(
         { timestamp: 1 },
-        { expireAfterSeconds: 7 * 24 * 3600 }   // 7일
+        { expireAfterSeconds: 2 * 24 * 3600 }   // 2일
     );
     appDb.hourly_summary.createIndex(
         { hour: 1 },
-        { expireAfterSeconds: 30 * 24 * 3600 }  // 30일
+        { expireAfterSeconds: 7 * 24 * 3600 }  // 7일
     );
     appDb.daily_summary.createIndex(
         { date: 1 },
-        { expireAfterSeconds: 365 * 24 * 3600 } // 1년
+        { expireAfterSeconds: 60 * 24 * 3600 } // 2달
     );
     print("✅ TTL indexes created");
 } catch (e) {
