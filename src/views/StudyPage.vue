@@ -161,7 +161,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 // API 기본 URL
-const API_BASE_URL = 'http://localhost:8080/spring/studyroom'
+const API_BASE_URL = 'http://localhost:8080/api/spring/studyroom'
 
 // 상태 관리
 const searchKeyword = ref('')
@@ -296,8 +296,7 @@ const createStudy = async () => {
       headers: getAuthHeaders(),
       body: JSON.stringify({
         title: newStudy.title.trim(),
-        maxParticipant: newStudy.maxParticipants,
-        creatorId: 1 // 현재 로그인한 사용자 ID (추후 실제 사용자 ID로 변경 필요)
+        maxParticipant: newStudy.maxParticipants
       })
     })
     
