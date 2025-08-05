@@ -23,7 +23,7 @@ class MongoTransfer:
             )
             logger.info("[MongoTransfer] Redis 연결 완료")
 
-    async def init_mongo:
+    async def init_mongo(self):
         if not self.mongo:
             client = AsyncIOMotorClient(settings.MONGODB_URI)
             self.mongo = client[settings.MONGO_DATABASE]
