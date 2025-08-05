@@ -13,7 +13,7 @@ class Settings:
 
     # JWT 설정 (Spring Boot와 동일한 SECRET_KEY 사용)
     SECRET_KEY: str = os.getenv("SECRET_KEY")
-    ALGORITHM: str = "HS256"
+    ALGORITHM: str = "HS512"
 
     # MQTT
     MQTT_BROKER_HOST: str = os.getenv("MQTT_BROKER_HOST", "mosquitto")
