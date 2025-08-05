@@ -117,7 +117,7 @@ async def start_mongo_transfer():
     asyncio.create_task(mongo_transfer.transfer_loop)
     # 시간별/일별 집계 루프 실행
     asyncio.create_task(aggregator.start())
-    logger.info("[Startup] MongoTransfer loop 시작")
+    logger.info("✅ MongoTransfer & Aggregator background tasks started")
 
 
 # Shutdown cleanup
