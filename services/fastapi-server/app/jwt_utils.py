@@ -21,7 +21,7 @@ class JWTValidator:
             secret_key: Spring Boot application.yml의 spring.jwt.secret과 동일한 값
         """
         self.secret_key = secret_key
-        self.algorithm = "HS256"  # Spring Boot JwtProvider와 동일한 알고리즘
+        self.algorithm = "HS512"  # Spring Boot JwtProvider와 동일한 알고리즘
 
     def validate_token(self, token: str) -> bool:
         """
