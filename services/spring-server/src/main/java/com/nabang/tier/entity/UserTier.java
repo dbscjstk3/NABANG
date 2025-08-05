@@ -1,6 +1,6 @@
 package com.nabang.tier.entity;
 
-import com.nabang.tier.Tier;
+import com.nabang.tier.constant.Tier;
 import jakarta.persistence.*;
 import lombok.*;
 
