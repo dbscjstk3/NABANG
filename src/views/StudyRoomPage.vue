@@ -45,38 +45,134 @@
           </button>
         </div>
 
-                 <!-- AI Learning Coach -->
-         <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-3xl shadow-lg p-6 border border-emerald-200 mb-6">
-           <div class="mb-6">
-             <h3 class="text-xl font-bold text-gray-800">AI 학습 코치</h3>
-           </div>
-           
-           <div class="text-center mb-6">
-             <div class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
-               <span class="text-white text-2xl font-bold">AI</span>
-             </div>
-             <p class="text-gray-700 text-sm leading-relaxed">
-               학습 패턴을 분석하여 맞춤형 조언을 제공합니다
-             </p>
-           </div>
+                         <!-- AI 챗봇 -->
+        <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-3xl shadow-lg p-6 border border-emerald-200 mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-bold text-gray-800">🤖 AI 학습 코치</h3>
+            <button 
+              @click="toggleChatbot"
+              class="text-emerald-600 hover:text-emerald-700 transition-colors text-xl"
+            >
+              {{ showChatbot ? '📥' : '💬' }}
+            </button>
+          </div>
+          
+          <!-- 축소된 상태 -->
+          <div v-if="!showChatbot" class="text-center">
+            <div class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
+              <span class="text-white text-xl font-bold">AI</span>
+            </div>
+            <p class="text-gray-700 text-sm mb-3">학습에 대해 궁금한 것이 있나요?</p>
+            <button 
+              @click="showChatbot = true"
+              class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            >
+              채팅 시작하기
+            </button>
+          </div>
 
-           <button 
-             @click="getAIAdvice"
-             :disabled="isLoadingAI"
-             class="w-full bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white py-4 rounded-2xl font-semibold transition-all transform hover:scale-105 disabled:opacity-50 disabled:transform-none mb-4 shadow-md hover:shadow-lg"
-           >
-             {{ isLoadingAI ? '분석 중...' : '조언 받기' }}
-           </button>
+          <!-- 확장된 채팅 상태 -->
+          <div v-if="showChatbot" class="space-y-4">
+            <!-- 채팅 메시지 영역 -->
+            <div 
+              ref="chatMessagesContainer"
+              class="bg-white rounded-2xl p-4 h-72 overflow-y-auto border border-emerald-200 shadow-sm space-y-3"
+            >
+              <!-- 초기 메시지 -->
+              <div v-if="chatMessages.length === 0" class="text-center text-gray-500 text-sm py-8">
+                <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-2">
+                  <span class="text-emerald-600 text-sm font-bold">AI</span>
+                </div>
+                안녕하세요! 학습에 관해 무엇이든 물어보세요 😊
+              </div>
+              
+              <!-- 채팅 메시지들 -->
+              <div 
+                v-for="message in chatMessages" 
+                :key="message.id"
+                class="flex mb-4"
+                :class="message.type === 'user' ? 'justify-end' : 'justify-start'"
+              >
+                <div 
+                  class="max-w-xs rounded-2xl px-4 py-3 shadow-sm"
+                  :class="message.type === 'user' 
+                    ? 'bg-emerald-500 text-white' 
+                    : 'bg-gray-100 text-gray-800'"
+                >
+                  <!-- AI 메시지 헤더 -->
+                  <div v-if="message.type === 'ai'" class="flex items-center space-x-2 mb-2">
+                    <div class="w-6 h-6 bg-emerald-100 rounded-full flex items-center justify-center">
+                      <span class="text-emerald-600 text-xs font-bold">AI</span>
+                    </div>
+                    <span class="text-xs text-gray-500">코치</span>
+                  </div>
+                  
+                  <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ message.content }}</p>
+                  <div 
+                    class="text-xs mt-1"
+                    :class="message.type === 'user' ? 'text-emerald-100' : 'text-gray-500'"
+                  >
+                    {{ formatTime(message.timestamp) }}
+                  </div>
+                </div>
+              </div>
+              
+              <!-- 로딩 메시지 -->
+              <div v-if="isLoadingAI" class="flex justify-start mb-4">
+                <div class="bg-gray-100 rounded-2xl px-4 py-3 shadow-sm">
+                  <div class="flex items-center space-x-2 mb-2">
+                    <div class="w-6 h-6 bg-emerald-100 rounded-full flex items-center justify-center">
+                      <span class="text-emerald-600 text-xs font-bold">AI</span>
+                    </div>
+                    <span class="text-xs text-gray-500">코치</span>
+                  </div>
+                  <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-600">생각 중</span>
+                    <div class="flex space-x-1">
+                      <div class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce"></div>
+                      <div class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                      <div class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-           <div v-if="aiAdvice" class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
-             <div class="flex items-start space-x-3">
-               <div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                 <span class="text-emerald-600 text-sm font-bold">AI</span>
-               </div>
-               <p class="text-gray-700 text-sm leading-relaxed">{{ aiAdvice }}</p>
-             </div>
-           </div>
-         </div>
+            <!-- 빠른 질문 버튼들 -->
+            <div class="flex flex-wrap gap-2 mb-3">
+              <button 
+                v-for="quickQuestion in quickQuestions"
+                :key="quickQuestion"
+                @click="sendQuickMessage(quickQuestion)"
+                :disabled="isLoadingAI"
+                class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+              >
+                {{ quickQuestion }}
+              </button>
+            </div>
+
+            <!-- 메시지 입력 영역 -->
+            <div class="flex space-x-2">
+              <input
+                v-model="newMessage"
+                @keypress.enter="sendMessage"
+                :disabled="isLoadingAI"
+                type="text"
+                placeholder="메시지를 입력하세요..."
+                class="flex-1 bg-white border border-emerald-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent disabled:opacity-50"
+              />
+              <button
+                @click="sendMessage"
+                :disabled="isLoadingAI || !newMessage.trim()"
+                class="bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-300 text-white p-2 rounded-xl transition-colors"
+              >
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
 
          <!-- 집중도 그래프 -->
          <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-3xl shadow-lg p-6 border border-blue-200">
@@ -395,6 +491,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import AIChatService from '../services/aiChatService.js'
 
 // props 제거 - 더 이상 필요 없음
 // defineProps({ user: Object })
@@ -411,6 +508,22 @@ const user = reactive({
 const isLoadingAI = ref(false)
 const aiAdvice = ref('')
 const showGoalModal = ref(false)
+
+// 챗봇 관련 변수들
+const showChatbot = ref(false)
+const newMessage = ref('')
+const chatMessages = ref([])
+const chatMessagesContainer = ref(null)
+
+// 빠른 질문 버튼들
+const quickQuestions = ref([
+  '집중력 높이는 방법?',
+  '공부 계획 세우기',
+  '목표 달성 팁',
+  '휴식 시간 관리',
+  '동기부여 방법',
+  '시간 관리 팁'
+])
 
 const dailyStats = reactive({
   studyTime: 4.5,
@@ -497,6 +610,91 @@ const getAIAdvice = async () => {
   
   aiAdvice.value = advices[Math.floor(Math.random() * advices.length)]
   isLoadingAI.value = false
+}
+
+// 챗봇 토글 함수
+const toggleChatbot = () => {
+  showChatbot.value = !showChatbot.value
+}
+
+// OpenAI API 호출 함수
+const callOpenAI = async (message) => {
+  // 사용자 컨텍스트 정보 수집
+  const userContext = {
+    dailyStudyTime: `${dailyStats.studyTime}시간`,
+    dailyTarget: `${dailyStats.targetTime}시간`,
+    weeklyStudyTime: `${weeklyStats.studyTime}시간`,
+    focus: `${averageFocus.value}%`
+  }
+  
+  // 학습 관련 프롬프트로 향상
+  const enhancedMessage = AIChatService.enhancePromptForStudy(message, userContext)
+  
+  return await AIChatService.sendMessage(enhancedMessage)
+}
+
+// 메시지 전송 함수
+const sendMessage = async () => {
+  if (!newMessage.value.trim() || isLoadingAI.value) return
+  
+  const userMessage = newMessage.value.trim()
+  const messageId = Date.now()
+  
+  // 사용자 메시지 추가
+  chatMessages.value.push({
+    id: messageId,
+    type: 'user',
+    content: userMessage,
+    timestamp: new Date()
+  })
+  
+  // 입력창 초기화
+  newMessage.value = ''
+  
+  // 스크롤을 아래로
+  scrollToBottom()
+  
+  // AI 응답 요청
+  isLoadingAI.value = true
+  
+  try {
+    const aiResponse = await callOpenAI(userMessage)
+    
+    // AI 응답 추가
+    chatMessages.value.push({
+      id: messageId + 1,
+      type: 'ai',
+      content: aiResponse,
+      timestamp: new Date()
+    })
+    
+    // 스크롤을 아래로
+    scrollToBottom()
+  } finally {
+    isLoadingAI.value = false
+  }
+}
+
+// 빠른 질문 전송 함수
+const sendQuickMessage = (question) => {
+  newMessage.value = question
+  sendMessage()
+}
+
+// 시간 포맷팅 함수
+const formatTime = (date) => {
+  const hours = date.getHours().toString().padStart(2, '0')
+  const minutes = date.getMinutes().toString().padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
+// 채팅 스크롤을 아래로 이동
+const scrollToBottom = () => {
+  setTimeout(() => {
+    if (chatMessagesContainer.value) {
+      chatMessagesContainer.value.scrollTop = chatMessagesContainer.value.scrollHeight
+    }
+  }, 100)
 }
 
 const adjustGoal = (type, amount) => {
