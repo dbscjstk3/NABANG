@@ -23,6 +23,7 @@ from redis_publisher import publish_to_redis
 from mongo_transfer import mongo_transfer
 from aggregator import aggregator
 from realtime_api import router as realtime_router
+from ranking_api import router as ranking_router
 
 from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
@@ -131,6 +132,9 @@ async def on_shutdown():
         await mqtt_manager.stop()
 
 # ---------- 엔드포인트 ----------
+@api_router.get("/health")
+def health_check():
+    return JSONResponse(content={"status": "ok"})
 
 class MessageRequest(BaseModel):
     message: str
@@ -142,16 +146,16 @@ async def test_openai_responses(request: MessageRequest):
     OpenAI Responses API 호출 (새로운 형식)
     """
     import httpx
-    
+
     if not settings.GMS_KEY:
         return {"success": False, "error": "GMS_KEY not configured"}
-    
+
     url = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions"
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {settings.GMS_KEY}"
     }
-    
+
     payload = {
         "model": "gpt-4o",
         "max_tokens": 1000,  # 응답 길이 제한
@@ -166,21 +170,21 @@ async def test_openai_responses(request: MessageRequest):
             }
         ]
     }
-    
+
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(url, json=payload, headers=headers)
             response.raise_for_status()
-            
+
             result = response.json()
-            
+
             # Chat Completions API 응답 구조에 맞게 파싱
             response_text = ""
             if result.get("choices") and len(result["choices"]) > 0:
                 choice = result["choices"][0]
                 if choice.get("message") and choice["message"].get("content"):
                     response_text = choice["message"]["content"]
-            
+
             return {
                 "success": True,
                 "method": "OpenAI Chat Completions API",
@@ -190,7 +194,7 @@ async def test_openai_responses(request: MessageRequest):
                 "usage": result.get("usage", {}),
                 "raw_response": result
             }
-            
+
     except Exception as e:
         logger.error(f"OpenAI API 호출 에러: {str(e)}")
         return {
@@ -201,7 +205,6 @@ async def test_openai_responses(request: MessageRequest):
             "error_type": type(e).__name__
         }
 
-
 # JWT 토큰 검증 테스트 엔드포인트
 @api_router.get("/auth/verify")
 async def verify_token(current_user: dict = Depends(get_current_user)):
@@ -209,7 +212,6 @@ async def verify_token(current_user: dict = Depends(get_current_user)):
         "message": "Token is valid",
         "user": current_user
     }
-
 
 # WebSocket (no auth)
 @api_router.websocket("/ws")
@@ -312,8 +314,9 @@ def mqtt_status():
     return {"running": getattr(mqtt_manager, "is_running", False)}
 
 app.include_router(api_router)
+app.include_router(realtime_router)
+app.include_router(ranking_router)
 
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":
     uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
-

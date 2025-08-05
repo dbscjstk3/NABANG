@@ -143,6 +143,8 @@ services:
       - app-network
 
   fastapi-server:
+    working_dir: /app/app           # <-- app/ 폴더를 포함하는 경로
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     build: 
       context: ./services/fastapi-server
       dockerfile: Dockerfile
