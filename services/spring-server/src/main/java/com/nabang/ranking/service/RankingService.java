@@ -4,6 +4,6 @@ import com.nabang.ranking.dto.UserRankingDto;
 
 import java.util.List;
 
-public interface RankService {
+public interface RankingService {
     List<UserRankingDto> getUserStudyTimeRanking(int topN);
 }
