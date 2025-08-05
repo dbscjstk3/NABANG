@@ -20,15 +20,19 @@ from redis_stream_consumer import RedisStreamReader
 from websocket_manager import manager
 from mqtt_listener_manager import mqtt_manager
 from redis_publisher import publish_to_redis
+from mongo_transfer import mongo_transfer
+from aggregator import aggregator
+from realtime_api import router as realtime_router
 
 # ---------- 로깅 설정 ----------
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("fastapi-server")
 
 # FastAPI 앱 생성
-api_router = APIRouter(prefix="/api/fastapi") # 루트 프리픽스
 app = FastAPI(title="FastAPI Server", version="1.0.0")
+api_router = APIRouter(prefix="/api/fastapi") # 루트 프리픽스
 app.include_router(api_router)
+app.include_router(realtime_router)
 
 # CORS 설정 (Spring Boot 서버와 클라이언트 허용)
 app.add_middleware(
@@ -108,6 +112,16 @@ stream_reader = RedisStreamReader(
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
 
+# ------------시작 이벤트--------------------
+@app.on_event("startup")
+async def start_mongo_transfer():
+    # 백그라운드에서 Redis -> MongoDB 이관 루프 실행
+    asyncio.create_task(mongo_transfer.transfer_loop())
+    # 시간별/일별 집계 루프 실행
+    asyncio.create_task(aggregator.start())
+    logger.info("✅ Background tasks started")
+
+
 # Shutdown cleanup
 @app.on_event("shutdown")
 async def on_shutdown():
@@ -116,15 +130,120 @@ async def on_shutdown():
         await mqtt_manager.stop()
 
 # ---------- 엔드포인트 ----------
-
-# 기본 엔드포인트
-@api_router.get("/")
-async def root():
-    return {"message": "FastAPI Server is running!", "status": "healthy"}
-
-@app.get("/api/fastapi/health")
+@api_router.get("/health")
 def health_check():
     return JSONResponse(content={"status": "ok"})
+
+# 간단한 테스트 엔드포인트
+@api_router.post("/test/simple")
+async def simple_test(message: str):
+    return {
+        "success": True,
+        "message": "Test endpoint working",
+        "input": message
+    }
+
+# HTTP 직접 요청으로 Claude API 테스트
+@api_router.post("/test/claude/http")
+async def test_claude_http(message: str):
+    """
+    HTTP 요청으로 직접 Claude API 호출 (anthropic 라이브러리 없이)
+    """
+    import httpx
+    from app_config import settings
+    
+    url = settings.CLAUDE_BASE_URL
+    headers = {
+        "Content-Type": "application/json",
+        "x-api-key": settings.GMS_KEY,
+        "anthropic-version": "2023-06-01"
+    }
+    
+    payload = {
+        "model": "claude-3-7-sonnet-latest",
+        "max_tokens": 1024,
+        "messages": [
+            {
+                "role": "user",
+                "content": message
+            }
+        ]
+    }
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            
+            result = response.json()
+            
+            return {
+                "success": True,
+                "method": "HTTP Direct",
+                "input": message,
+                "response": result["content"][0]["text"],
+                "model": result["model"],
+                "usage": result["usage"],
+                "raw_response": result
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "method": "HTTP Direct",
+            "error": str(e),
+            "input": message
+        }
+
+@api_router.post("/test/claude/requests") 
+async def test_claude_requests(message: str):
+    """
+    requests 라이브러리로 Claude API 호출
+    """
+    import requests
+    from app_config import settings
+    
+    url = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
+    headers = {
+        "Content-Type": "application/json",
+        "x-api-key": settings.GMS_KEY,
+        "anthropic-version": "2023-06-01"
+    }
+    
+    payload = {
+        "model": "claude-3-5-sonnet-20241022", 
+        "max_tokens": 1024,
+        "messages": [
+            {
+                "role": "user",
+                "content": message
+            }
+        ]
+    }
+    
+    try:
+        response = requests.post(url, json=payload, headers=headers)
+        response.raise_for_status()
+        
+        result = response.json()
+        
+        return {
+            "success": True,
+            "method": "Requests Library",
+            "input": message,
+            "response": result["content"][0]["text"],
+            "model": result["model"], 
+            "usage": result["usage"],
+            "status_code": response.status_code
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "method": "Requests Library",
+            "error": str(e),
+            "input": message
+        }
 
 # JWT 토큰 검증 테스트 엔드포인트
 @api_router.get("/auth/verify")
@@ -134,23 +253,6 @@ async def verify_token(current_user: dict = Depends(get_current_user)):
         "user": current_user
     }
 
-# 사용자 전용 엔드포인트 예시
-@api_router.get("/user/profile")
-async def get_user_profile(current_user: dict = Depends(get_current_user)):
-    return {
-        "message": "User profile from FastAPI",
-        "email": current_user["email"],
-        "role": current_user["role"]
-    }
-
-# 관리자 전용 엔드포인트 예시
-@api_router.get("/admin/stats")
-async def get_admin_stats(admin_user: dict = Depends(get_admin_user)):
-    return {
-        "message": "Admin stats from FastAPI",
-        "admin": admin_user["email"],
-        "data": "Sensitive admin statistics"
-    }
 
 # AI 분석 예시 엔드포인트
 @api_router.post("/ai/analyze")
@@ -164,6 +266,7 @@ async def analyze_data(
         "result": f"Analyzed data for user: {current_user['email']}",
         "input_data": data
     }
+
 
 # WebSocket (no auth)
 @api_router.websocket("/ws")
