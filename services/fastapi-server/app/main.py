@@ -20,6 +20,7 @@ from redis_stream_consumer import RedisStreamReader
 from websocket_manager import manager
 from mqtt_listener_manager import mqtt_manager
 from redis_publisher import publish_to_redis
+from mongo_transfer import mongo_transfer
 
 # ---------- 로깅 설정 ----------
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -107,6 +108,14 @@ stream_reader = RedisStreamReader(
     redis_port=int(getattr(settings, "REDIS_PORT", 6379)),
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
+
+# 시작 이벤트
+@app.on_event("startup")
+async def start_mongo_transfer():
+    # 백그라운드에서 Redis -> MongoDB 이관 루프 실행
+    asyncio.create_task(mongo_transfer.transfer_loop)
+    logger.info("[Startup] MongoTransfer loop 시작")
+
 
 # Shutdown cleanup
 @app.on_event("shutdown")
