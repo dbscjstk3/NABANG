@@ -6,7 +6,7 @@
 #include <QDebug>
 
 SmartThingsClient::SmartThingsClient(QObject *parent) : QAbstractListModel(parent) {
-    m_token = qgetenv("SMARTTHINGS_TOKEN");
+    m_token = qgetenv("1bd06a42-c16e-42e4-821a-6d4a69c66afc");
     if (m_token.isEmpty()) {
         qDebug() << "Warning: SMARTTHINGS_TOKEN not set";
     }
@@ -107,4 +107,25 @@ void SmartThingsClient::processDevicesReply(const QJsonArray &devices) {
     beginResetModel();
     endResetModel();
     qDebug() << "Fetched" << m_devices.size() << "devices";
+}
+
+void SmartThingsClient::controlDevice(const QString &deviceId, const QString &capability, const QString &command, const QVariantMap &arguments) {
+    QNetworkRequest request(QUrl("https://api.smartthings.com/v1/devices/" + deviceId + "/commands"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    request.setRawHeader("Authorization", QString("Bearer %1").arg(m_token).toUtf8());
+    QJsonObject cmdObj;
+    cmdObj["capability"] = capability;
+    cmdObj["command"] = command;
+    cmdObj["arguments"] = QJsonObject::fromVariantMap(arguments);
+    QJsonArray commands = { cmdObj };
+    QJsonDocument doc(commands);
+    QNetworkReply *reply = m_networkManager.post(request, doc.toJson());
+    connect(reply, &QNetworkReply::finished, this, [=]() {
+        if (reply->error() == QNetworkReply::NoError) {
+            qDebug() << "Device command sent successfully";
+        } else {
+            emit errorOccurred(reply->errorString());
+        }
+        reply->deleteLater();
+    });
 }

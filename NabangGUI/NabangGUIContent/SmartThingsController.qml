@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import NabangGUI
+import SmartThings
 
 Item {
     id: root
@@ -8,7 +9,6 @@ Item {
 
     property string currentHouse: "Home"
     property string currentRoom: "All"
-    property var smartThingsClient: null
 
     property var houseData: [
         { name: "Home", locationId: "loc-home", rooms: ["Living Room", "Bedroom", "Kitchen", "All"] },
@@ -18,8 +18,8 @@ Item {
     ListModel {
         id: houseModel
         Component.onCompleted: {
-            for (var i = 0; i < root.houseData.length; i++) {
-                append({ name: root.houseData[i].name, locationId: root.houseData[i].locationId })
+            for (var i = 0; i < houseData.length; i++) {
+                append({ name: houseData[i].name, locationId: houseData[i].locationId })
             }
             console.log("houseModel populated with", count, "houses")
         }
@@ -35,7 +35,7 @@ Item {
             return
         }
         roomModel.clear()
-        var rooms = root.houseData[houseIndex].rooms
+        var rooms = houseData[houseIndex].rooms
         for (var i = 0; i < rooms.length; i++) {
             roomModel.append({ name: rooms[i] })
         }
@@ -49,12 +49,22 @@ Item {
         repeat: false
         onTriggered: {
             updateRoomModel(0)
-            root.currentHouse = houseModel.get(0).name
-            root.currentRoom = "All"
-            if (root.smartThingsClient) {
-                root.smartThingsClient.setHouseId(houseModel.get(0).locationId)
-                root.smartThingsClient.fetchDevices()
-            }
+            currentHouse = houseModel.get(0).name
+            currentRoom = "All"
+            SmartThingsClient.setHouseId(houseModel.get(0).locationId)
+            SmartThingsClient.fetchDevices()
+            console.log("Initial fetchDevices called for house:", currentHouse, "room:", currentRoom)
+        }
+    }
+
+    Timer {
+        id: refreshTimer
+        interval: 30000 // Refresh every 30 seconds
+        running: true
+        repeat: true
+        onTriggered: {
+            console.log("Periodic refresh triggered for house:", currentHouse, "room:", currentRoom)
+            SmartThingsClient.fetchDevices()
         }
     }
 
@@ -71,12 +81,11 @@ Item {
         onCurrentIndexChanged: {
             console.log("Selected house:", currentText)
             updateRoomModel(currentIndex)
-            root.currentHouse = currentText
-            root.currentRoom = roomModel.get(0) ? roomModel.get(0).name : "All"
-            if (root.smartThingsClient) {
-                root.smartThingsClient.setHouseId(houseModel.get(currentIndex).locationId)
-                root.smartThingsClient.setRoomId("All")
-            }
+            currentHouse = currentText
+            currentRoom = roomModel.get(0) ? roomModel.get(0).name : "All"
+            SmartThingsClient.setHouseId(houseModel.get(currentIndex).locationId)
+            SmartThingsClient.setRoomId("All")
+            console.log("fetchDevices called for house change:", currentHouse, "room:", currentRoom)
         }
 
         contentItem: Text {
@@ -165,10 +174,9 @@ Item {
                 onClicked: {
                     roomListView.currentIndex = index
                     console.log("Selected room:", model.name)
-                    root.currentRoom = model.name
-                    if (root.smartThingsClient) {
-                        root.smartThingsClient.setRoomId(model.name)
-                    }
+                    currentRoom = model.name
+                    SmartThingsClient.setRoomId(model.name)
+                    console.log("fetchDevices called for room change:", currentHouse, "room:", currentRoom)
                 }
             }
         }
@@ -177,75 +185,106 @@ Item {
         clip: true
         boundsBehavior: Flickable.OvershootBounds
         Component.onCompleted: {
-            console.log("roomListView loaded, initial room:", root.currentRoom)
+            console.log("roomListView loaded, initial room:", currentRoom)
+        }
+    }
+
+    Button {
+        id: refreshButton
+        text: "Refresh Devices"
+        width: 150
+        height: 40
+        anchors.top: roomListView.bottom
+        anchors.topMargin: 10
+        anchors.right: parent.right
+        anchors.rightMargin: 16
+        font.family: "Roboto"
+        font.pixelSize: 16
+        font.weight: Font.Bold
+        background: Rectangle {
+            color: "#fe7709"
+            radius: 5
+            border.color: "#d5dbe0"
+            border.width: 1
+        }
+        contentItem: Text {
+            text: refreshButton.text
+            font: refreshButton.font
+            color: "#ffffff"
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        onClicked: {
+            console.log("Manual refresh triggered for house:", currentHouse, "room:", currentRoom)
+            SmartThingsClient.fetchDevices()
         }
     }
 
     ListView {
-            id: deviceListView
-            anchors.top: roomListView.bottom
-            anchors.topMargin: 20
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            model: smartThingsClient ? smartThingsClient : null
-            delegate: Rectangle {
-                width: deviceListView.width
-                height: 120
-                color: "#ffffff"
-                border.color: "#d5dbe0"
-                border.width: 1
-                radius: 5
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    anchors.top: parent.top
-                    anchors.topMargin: 10
-                    text: name
-                    font.family: "Roboto"
-                    font.pixelSize: 20
-                    font.weight: Font.Bold
-                    color: "#fe7709"
-                }
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 10
-                    text: capabilities.join(", ")
-                    font.family: "Roboto"
-                    font.pixelSize: 16
-                    color: "#000000"
-                }
-                Switch {
-                    visible: capabilities.includes("switch")
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    onClicked: console.log("Toggled switch for device:", name, deviceId)
-                }
-                Slider {
-                    visible: capabilities.includes("fanSpeed")
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    anchors.top: parent.top
-                    anchors.topMargin: 10
-                    width: 100
-                    from: 0
-                    to: 100
-                    value: 50
-                    onValueChanged: console.log("Adjusted fan speed for device:", name, deviceId, "to:", value)
-                }
+        id: deviceListView
+        anchors.top: refreshButton.bottom
+        anchors.topMargin: 10
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        model: SmartThingsClient
+        delegate: Rectangle {
+            width: deviceListView.width
+            height: 120
+            color: "#ffffff"
+            border.color: "#d5dbe0"
+            border.width: 1
+            radius: 5
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 16
+                anchors.top: parent.top
+                anchors.topMargin: 10
+                text: name
+                font.family: "Roboto"
+                font.pixelSize: 20
+                font.weight: Font.Bold
+                color: "#fe7709"
             }
-            clip: true
-            ScrollIndicator.vertical: ScrollIndicator {}
-            Component.onCompleted: console.log("deviceListView loaded")
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 16
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 10
+                text: capabilities.join(", ")
+                font.family: "Roboto"
+                font.pixelSize: 16
+                color: "#000000"
+            }
+            Switch {
+                visible: capabilities.includes("switch")
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: console.log("Toggled switch for device:", name, deviceId)
+            }
+            Slider {
+                visible: capabilities.includes("fanSpeed")
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.top: parent.top
+                anchors.topMargin: 10
+                width: 100
+                from: 0
+                to: 100
+                value: 50
+                onValueChanged: console.log("Adjusted fan speed for device:", name, deviceId, "to:", value)
+            }
         }
+        clip: true
+        ScrollIndicator.vertical: ScrollIndicator {}
+        Component.onCompleted: console.log("deviceListView loaded")
+    }
 
     Connections {
-        target: smartThingsClient ? smartThingsClient : null
+        target: SmartThingsClient
         function onDevicesFetched() {
-            console.log("Devices fetched, count:", smartThingsClient ? smartThingsClient.rowCount() : 0)
+            console.log("Devices fetched, count:", SmartThingsClient.rowCount())
         }
         function onErrorOccurred(error) {
             console.log("SmartThings error:", error)
@@ -253,6 +292,6 @@ Item {
     }
 
     Component.onCompleted: {
-        console.log("SmartThingsController loaded, smartThingsClient:", smartThingsClient ? "defined" : "undefined")
+        console.log("SmartThingsController loaded, SmartThingsClient:", SmartThingsClient ? "defined" : "undefined")
     }
 }

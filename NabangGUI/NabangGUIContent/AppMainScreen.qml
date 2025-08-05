@@ -77,22 +77,22 @@ Item {
             }
         }
 
-        // PlacesView {
-        //     id: places
-        //     enabled: appWindow.selectedView === 0 && showMain
-        //     visible: opacity > 0.01
-        //     anchors.fill: parent
-        //     showMain: true
-        //     Connections {
-        //         target: places
-        //         onShowMainChanged: {
-        //             appWindow.selectedView = !places.showMain ? 5 : 0
-        //         }
-        //     }
+        LocalsView {
+            id: locals
+            enabled: appWindow.selectedView === 0 && showMain
+            visible: opacity > 0.01
+            anchors.fill: parent
+            showMain: true
+            Connections {
+                target: locals
+                onShowMainChanged: {
+                    appWindow.selectedView = !places.showMain ? 5 : 0
+                }
+            }
 
-        //     selectedView: appWindow.selectedView
-        //     index: 0
-        // }
+            selectedView: appWindow.selectedView
+            index: 0
+        }
 
         // RoomView {
         //     id: roomView

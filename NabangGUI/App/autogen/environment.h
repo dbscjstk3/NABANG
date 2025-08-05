@@ -8,8 +8,9 @@
 #include <QGuiApplication>
 #include "qqmlextensionplugin.h"
 
-Q_IMPORT_QML_PLUGIN(NabangGUIContentPlugin)
 Q_IMPORT_QML_PLUGIN(NabangGUIPlugin)
+Q_IMPORT_QML_PLUGIN(NabangGUIContentPlugin)
+Q_IMPORT_QML_PLUGIN(SmartThingsPlugin)
 
 const char mainQmlFile[] = "qrc:/qt/qml/NabangGUIContent/App.qml";
 

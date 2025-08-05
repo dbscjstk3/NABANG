@@ -1,23 +1,25 @@
 <RCC>
     <qresource>
         <file>.qtcreator/project.json</file>
+        <file>App/qmldir</file>
         <file>NabangGUI.qmlproject</file>
         <file>NabangGUI/Constants.qml</file>
         <file>NabangGUI/EventListModel.qml</file>
         <file>NabangGUI/EventListSimulator.qml</file>
         <file>NabangGUI/NabangButton.qml</file>
         <file>NabangGUI/qmldir</file>
-        <file>NabangGUI/Settings.qml</file>
-        <file>NabangGUI/TopBar.qml</file>
         <file>NabangGUIContent/App.qml</file>
         <file>NabangGUIContent/AppMainScreen.qml</file>
         <file>NabangGUIContent/BottomBar.qml</file>
         <file>NabangGUIContent/BottomBarButton.qml</file>
         <file>NabangGUIContent/BouncyBubbleBackground.qml</file>
+        <file>NabangGUIContent/Card.qml</file>
+        <file>NabangGUIContent/ConcentrationMainScreen.qml</file>
         <file>NabangGUIContent/images/auto-card.png</file>
         <file>NabangGUIContent/images/auto-on.png</file>
         <file>NabangGUIContent/images/back.png</file>
         <file>NabangGUIContent/images/baseline-arrow-back.png</file>
+        <file>NabangGUIContent/images/bluelight.png</file>
         <file>NabangGUIContent/images/btn-bg-big-off.png</file>
         <file>NabangGUIContent/images/btn-bg-big-on.png</file>
         <file>NabangGUIContent/images/btn-bg-down.png</file>
@@ -100,10 +102,15 @@
         <file>NabangGUIContent/InitialScreen.qml</file>
         <file>NabangGUIContent/LoginRegisterMenu.qml</file>
         <file>NabangGUIContent/LoginScreen.qml</file>
+        <file>NabangGUIContent/MenuView.qml</file>
+        <file>NabangGUIContent/NabangRoundButton.qml</file>
+        <file>NabangGUIContent/PowerSwitch.qml</file>
         <file>NabangGUIContent/QrCode_PWFind.qml</file>
         <file>NabangGUIContent/QrCode_Register.qml</file>
         <file>NabangGUIContent/qtquickcontrols2.conf</file>
-        <file>NabangGUIContent/SettingScreen.qml</file>
+        <file>NabangGUIContent/SettingsScreen.qml</file>
+        <file>NabangGUIContent/SmartThingsController.qml</file>
+        <file>NabangGUIContent/TopBar.qml</file>
         <file>qtquickcontrols2.conf</file>
     </qresource>
 </RCC>

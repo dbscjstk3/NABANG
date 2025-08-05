@@ -3,3 +3,5 @@ singleton Constants 1.0 Constants.qml
 EventListSimulator 1.0 EventListSimulator.qml
 EventListModel 1.0 EventListModel.qml
 NabangButton 1.0 NabangButton.qml
+Device 1.0 Device.qml
+singleton ColorStyle 1.0 ColorStyle.qml
