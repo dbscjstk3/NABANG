@@ -18,7 +18,7 @@ class Settings:
     # MQTT
     MQTT_BROKER_HOST: str = os.getenv("MQTT_BROKER_HOST", "mosquitto")
     MQTT_BROKER_PORT: int = int(os.getenv("MQTT_BROKER_PORT", 1883))
-    MQTT_TOPIC: str = os.getenv("MQTT_TOPIC", "sensors/+/data")
+    MQTT_TOPIC: str = os.getenv("MQTT_TOPIC", "mqtt/+/data")
 
     # Redis
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/1")
