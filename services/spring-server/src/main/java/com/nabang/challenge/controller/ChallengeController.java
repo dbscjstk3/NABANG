@@ -1,9 +1,7 @@
 package com.nabang.challenge.controller;
 
-import com.nabang.challenge.dto.ChallengeRequestDto;
 import com.nabang.challenge.dto.ChallengeResponseDto;
-import com.nabang.challenge.service.ChallengeServiceImpl;
-import jakarta.validation.Valid;
+import com.nabang.challenge.service.ChallengeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,30 +9,18 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/spring/challenges")
+@RequestMapping("/challenges")
 @RequiredArgsConstructor
 public class ChallengeController {
 
-    private final ChallengeServiceImpl challengeService;
+    private final ChallengeService service;
 
-    @PostMapping("/create")
-    public ResponseEntity<ChallengeResponseDto> createChallenge(
-            @Valid @RequestBody ChallengeRequestDto challengeRequestDto
-    ) {
-        ChallengeResponseDto dto = challengeService.createChallenge(challengeRequestDto);
-        return ResponseEntity.ok().build();
+    /**
+     * 오늘 생성된(진행 중) 챌린지 전체 조회
+     */
+    @GetMapping("/today")
+    public ResponseEntity<List<ChallengeResponseDto>> getToday() {
+        List<ChallengeResponseDto> list = service.getTodayChallenges();
+        return ResponseEntity.ok(list);
     }
-
-    @GetMapping
-    public ResponseEntity<List<ChallengeResponseDto>> getAliveAllChallenges() {
-        List<ChallengeResponseDto> challengeResponseDtoList = challengeService.getAliveAllChallenges();
-        return ResponseEntity.ok(challengeResponseDtoList);
-    }
-
-    @GetMapping("/expired")
-    public ResponseEntity<List<ChallengeResponseDto>> getExpiredChallenges() {
-        List<ChallengeResponseDto> challengeResponseDtoList = challengeService.getExpiredAllChallenges();
-        return ResponseEntity.ok(challengeResponseDtoList);
-    }
-
 }
