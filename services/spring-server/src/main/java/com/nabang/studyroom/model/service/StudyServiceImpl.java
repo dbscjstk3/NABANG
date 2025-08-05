@@ -4,8 +4,10 @@ import com.nabang.studyroom.model.dto.StudyCreateRequestDto;
 import com.nabang.studyroom.model.dto.StudyResponseDto;
 import com.nabang.studyroom.model.entity.Study;
 import com.nabang.studyroom.model.entity.StudyParticipant;
+import com.nabang.studyroom.model.entity.StudyParticipantId;
 import com.nabang.studyroom.model.repository.StudyParticipantRepository;
 import com.nabang.studyroom.model.repository.StudyRepository;
+import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +20,7 @@ public class StudyServiceImpl implements  StudyService {
 
     private final StudyRepository studyRepository;
     private final StudyParticipantRepository studyParticipantRepository;
+    private final UserRepository userRepository;
 
     public StudyResponseDto createStudyRoom(StudyCreateRequestDto requestDto) {
         Study study = requestDto.toEntity();
@@ -62,15 +65,51 @@ public class StudyServiceImpl implements  StudyService {
 
         boolean alreadyJoined = studyParticipantRepository.existsByRoomIdAndUserId(roomId, userId);
         if (alreadyJoined) {
-            throw new IllegalStateException("이미 참여한 사용자입니다.");
+            return;  // ✅ 참여자는 이미 있고 → 인원 수도 그대로 유지
         }
 
+        // 참여자 저장
         StudyParticipant participant = StudyParticipant.builder()
                 .roomId(roomId)
                 .userId(userId)
                 .build();
-
         studyParticipantRepository.save(participant);
+
+        // 인원 수 +1
+        study.setCurrentParticipant(study.getCurrentParticipant() + 1);
+        studyRepository.save(study);
+    }
+
+
+
+    @Override
+    public void leaveStudyRoom(Long roomId, Long userId) {
+        StudyParticipantId id = new StudyParticipantId(roomId, userId);
+
+        if (!studyParticipantRepository.existsById(id)) {
+            throw new RuntimeException("참여 정보가 존재하지 않습니다.");
+        }
+
+        studyParticipantRepository.deleteById(id);
+
+        // 스터디 인원 수 감소
+        Study study = studyRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("스터디가 존재하지 않습니다."));
+        study.setCurrentParticipant(study.getCurrentParticipant() - 1);
+        studyRepository.save(study);
+    }
+
+    // 스터디비디오룸 입장(조회)
+    @Override
+    public StudyResponseDto getStudyRoomById(Long roomId) {
+        Study study = studyRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("해당 스터디가 존재하지 않습니다."));
+
+        String nickname = userRepository.findById(study.getCreatorId())
+                .orElseThrow(() -> new RuntimeException("호스트 유저를 찾을 수 없습니다."))
+                .getNickname();
+
+        return StudyResponseDto.fromEntity(study, nickname);
     }
 
 

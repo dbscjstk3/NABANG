@@ -18,15 +18,24 @@ public class StudyResponseDto {
     private int maxParticipant;
     private int currentParticipant;
     private LocalDateTime createdAt;
+    private String hostNickname;
 
+    // 기존 방식 (호스트 닉네임 없이)
     public static StudyResponseDto fromEntity(Study study) {
+        return fromEntity(study, null); // 닉네임 없이 호출
+    }
+
+    // 새 방식
+    public static StudyResponseDto fromEntity(Study study, String hostNickname) {
         return StudyResponseDto.builder()
                 .roomId(study.getRoomId())
                 .title(study.getTitle())
                 .maxParticipant(study.getMaxParticipant())
                 .currentParticipant(study.getCurrentParticipant())
                 .createdAt(study.getCreatedAt())
+                .hostNickname(hostNickname)
                 .build();
     }
+
 
 }

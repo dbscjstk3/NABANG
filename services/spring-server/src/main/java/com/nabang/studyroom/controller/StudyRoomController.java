@@ -1,20 +1,18 @@
 package com.nabang.studyroom.controller;
 
-
+import com.nabang.common.util.SecurityUtils;
 import com.nabang.studyroom.model.dto.StudyCreateRequestDto;
 import com.nabang.studyroom.model.dto.StudyResponseDto;
 import com.nabang.studyroom.model.service.StudyServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/spring/studyroom")
+@RequestMapping("/studyroom")
 public class StudyRoomController {
 
     private final StudyServiceImpl studyServiceImpl;
@@ -22,6 +20,8 @@ public class StudyRoomController {
     // 스터디룸 생성
     @PostMapping
     public ResponseEntity<StudyResponseDto> createStudy(@RequestBody StudyCreateRequestDto request) {
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        request.setCreatorId(currentUserId); // DTO에 직접 설정
         StudyResponseDto response = studyServiceImpl.createStudyRoom(request);
         return ResponseEntity.ok(response);
     }
@@ -44,4 +44,41 @@ public class StudyRoomController {
 
         return ResponseEntity.ok(responseList);
     }
+
+
+
+    // 스터디 종료
+    @PatchMapping("/{roomId}/finish")
+    public ResponseEntity<StudyResponseDto> finishStudy(
+            @PathVariable Long id,
+            @RequestParam Long userId  // 로그인 유저 ID를 프론트에서 넘겨줌
+    ) {
+        StudyResponseDto responseDto = studyServiceImpl.finishStudyRoom(id, userId);
+        return ResponseEntity.ok(responseDto);
+    }
+
+    // 스터디룸 참여
+    @PostMapping("/{roomId}/join")
+    public ResponseEntity<String> joinStudyRoom(@PathVariable Long roomId) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        studyServiceImpl.joinStudyRoom(roomId, userId);
+        return ResponseEntity.ok("스터디룸에 참여하였습니다.");
+    }
+
+    // 스터디비디오룸 입장(조회)
+    @GetMapping("/{roomId}")
+    public ResponseEntity<StudyResponseDto> getStudyRoomById(@PathVariable Long roomId) {
+        StudyResponseDto response = studyServiceImpl.getStudyRoomById(roomId);
+        return ResponseEntity.ok(response);
+    }
+
+
+    // 스터디비디오룸 나가기
+    @DeleteMapping("/{roomId}/leave")
+    public ResponseEntity<String> leaveStudyRoom(@PathVariable Long roomId) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        studyServiceImpl.leaveStudyRoom(roomId, userId);
+        return ResponseEntity.ok("스터디룸에서 성공적으로 나갔습니다.");
+    }
+
 }

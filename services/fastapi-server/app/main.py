@@ -20,6 +20,9 @@ from redis_stream_consumer import RedisStreamReader
 from websocket_manager import manager
 from mqtt_listener_manager import mqtt_manager
 from redis_publisher import publish_to_redis
+from mongo_transfer import mongo_transfer
+from aggregator import aggregator
+from realtime_api import router as realtime_router
 
 from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
@@ -28,8 +31,9 @@ logger = logging.getLogger("fastapi-server")
 
 # FastAPI 앱 생성
 app = FastAPI(title="FastAPI Server", version="1.0.0")
-
 api_router = APIRouter(prefix="/api/fastapi") # 루트 프리픽스
+app.include_router(api_router)
+app.include_router(realtime_router)
 
 # CORS 설정 (Spring Boot 서버와 클라이언트 허용)
 app.add_middleware(
@@ -108,6 +112,16 @@ stream_reader = RedisStreamReader(
     redis_port=int(getattr(settings, "REDIS_PORT", 6379)),
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
+
+# ------------시작 이벤트--------------------
+@app.on_event("startup")
+async def start_mongo_transfer():
+    # 백그라운드에서 Redis -> MongoDB 이관 루프 실행
+    asyncio.create_task(mongo_transfer.transfer_loop())
+    # 시간별/일별 집계 루프 실행
+    asyncio.create_task(aggregator.start())
+    logger.info("✅ Background tasks started")
+
 
 # Shutdown cleanup
 @app.on_event("shutdown")
