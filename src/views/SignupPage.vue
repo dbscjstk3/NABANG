@@ -128,7 +128,7 @@
                   'border-red-300 focus:ring-red-500': signupForm.confirmPassword && !passwordsMatch,
                   'border-green-300 focus:ring-green-500': signupForm.confirmPassword && passwordsMatch
                 }"
-                placeholder="비밀번호를 다시 입력하세요"
+                placeholder="비밀번호를 다시 입력하세요."
                 required
               >
               <button 
@@ -158,8 +158,20 @@
               v-model="signupForm.nickname"
               type="text" 
               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              placeholder="닉네임을 입력하세요"
+              placeholder="닉네임을 입력하세요."
               required
+            >
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">기기 ID</label>
+            <input 
+              v-model="signupForm.deviceId"
+              type="text" 
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              placeholder="기기 ID를 입력하세요."
+              required
+              min="1"
+              step="1"
             >
           </div>
         </div>
@@ -200,6 +212,7 @@ const signupForm = reactive({
   password: '',
   confirmPassword: '',
   nickname: '',
+  deviceId: '',
   verificationCode: ''
 })
 
@@ -227,7 +240,7 @@ const toggleConfirmPassword = () => {
 }
 
 const sendVerificationEmail = async () => {
-  if (!signupForm.email || !signupForm.password || !signupForm.confirmPassword || !signupForm.nickname) {
+  if (!signupForm.email || !signupForm.password || !signupForm.confirmPassword || !signupForm.nickname || !signupForm.deviceId) {
     errorMessage.value = '모든 필드를 입력해주세요.'
     return
   }

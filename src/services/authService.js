@@ -7,7 +7,8 @@ export const authService = {
       const response = await api.post('/auth/signup', {
         email: signupData.email,
         password: signupData.password,
-        nickname: signupData.nickname
+        nickname: signupData.nickname,
+        deviceId: signupData.deviceId
       })
       return response.data
     } catch (error) {
