@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 class RedisStreamReader:
     def __init__(
         self,
-        redis_host: str = "localhost",
+        redis_host: str = "redis",
         redis_port: int = 6379,
         stream_key: str = settings.REDIS_STREAM_KEY,
         last_id: str = "0-0",
@@ -26,13 +26,13 @@ class RedisStreamReader:
         self.last_id = last_id  # 다음 읽을 ID (처음에는 0-0: 처음부터 / 혹은 "$"로 새로 오는 것만)
         self.read_count = read_count
         self.block_ms = block_ms
-        self.redis: redis_lib.Redis | None = None
+        self.redis: redis.Redis | None = None
         self.running: bool = False
         self.task: asyncio.Task | None = None
         
     async def connect(self):
         if self.redis is None:
-            self.redis = redis_lib.Redis(
+            self.redis = redis.Redis(
                 host=self.redis_host,
                 port=self.redis_port,
                 decode_responses=True,

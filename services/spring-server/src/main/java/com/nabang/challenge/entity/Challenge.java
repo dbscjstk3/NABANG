@@ -33,23 +33,23 @@ public class Challenge {
     @Column(name = "score", nullable = false, updatable = false)
     private int score;
 
-    public void setTitle(String title) {
+    public void changeTitle(String title) {
         this.title = title;
     }
 
-    public void setRequirements(int requirements) {
+    public void changeRequirements(int requirements) {
         this.requirements = requirements;
     }
 
-    public void setStartedAt(LocalDateTime startedAt) {
+    public void changeStartedAt(LocalDateTime startedAt) {
         this.startedAt = startedAt;
     }
 
-    public void setFinishedAt(LocalDateTime finishedAt) {
+    public void changeFinishedAt(LocalDateTime finishedAt) {
         this.finishedAt = finishedAt;
     }
 
-    public void setScore(int score) {
+    public void changeScore(int score) {
         this.score = score;
     }
 }
