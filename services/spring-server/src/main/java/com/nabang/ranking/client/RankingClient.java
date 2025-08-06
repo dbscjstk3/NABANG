@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-@FeignClient(name = "fastapi-ranking", url = "${fastapi.url")
+@FeignClient(name = "fastapi-ranking")
 public interface RankingClient {
     /**
      * fastapi : /api/fastapi/ranking/study_time?top_n={topN}
