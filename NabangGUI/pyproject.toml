@@ -1,0 +1,5 @@
+[project]
+name = "NabangGUI in Python"
+
+[tool.pyside6-project]
+files = ["main.py", "qml/App.qml"]
