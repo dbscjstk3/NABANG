@@ -19,12 +19,14 @@ public class CustomUserPrincipal implements UserDetails {
     private final Long userId;
     private final String email;
     private final String password;
+    private final String nickname;
     private final Role role;
     
-    public CustomUserPrincipal(Long userId, String email, String password, Role role) {
+    public CustomUserPrincipal(Long userId, String email, String password, String nickname, Role role) {
         this.userId = userId;
         this.email = email;
         this.password = password;
+        this.nickname = nickname;
         this.role = role;
     }
     

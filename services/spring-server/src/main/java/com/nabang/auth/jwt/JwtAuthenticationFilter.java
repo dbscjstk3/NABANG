@@ -49,7 +49,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Role role = jwtProvider.extractRole(token);
         Long userId = jwtProvider.extractUserId(token);
 
-        CustomUserPrincipal userPrincipal = new CustomUserPrincipal(userId, email, "", role);
+        CustomUserPrincipal userPrincipal = new CustomUserPrincipal(userId, email, "", "", role);
         return new UsernamePasswordAuthenticationToken(userPrincipal, "", userPrincipal.getAuthorities());
     }
 }

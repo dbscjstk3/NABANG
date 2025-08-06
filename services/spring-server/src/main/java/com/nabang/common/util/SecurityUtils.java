@@ -37,14 +37,14 @@ public class SecurityUtils {
     }
 
     /**
-     * 현재 로그인한 사용자의 이름을 반환
-     * @return 현재 로그인한 사용자의 이름
+     * 현재 로그인한 사용자의 닉네임을 반환
+     * @return 현재 로그인한 사용자의 닉네임
      * @throws IllegalStateException 인증된 사용자가 없거나 CustomUserPrincipal이 아닌 경우
      */
-    public static String getCurrentUserName() {
+    public static String getCurrentUserNickname() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof CustomUserPrincipal) {
-            return ((CustomUserPrincipal) authentication.getPrincipal()).getUsername();
+            return ((CustomUserPrincipal) authentication.getPrincipal()).getNickname();
         }
         throw new IllegalStateException("인증된 사용자가 없습니다");
     }
@@ -75,7 +75,8 @@ public class SecurityUtils {
         }
         throw new IllegalStateException("인증된 사용자가 없습니다");
     }
-    
+
+
     /**
      * 현재 사용자가 인증되어 있는지 확인
      * @return 인증 여부

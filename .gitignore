@@ -170,9 +170,6 @@ docker-compose.override.yml
 *.pid
 
 ## Mosquitto (MQTT 브로커)
-mosquitto.db
-mosquitto/data/
-mosquitto/logs/
 infrastructure/mosquitto/data/
 infrastructure/mosquitto/logs/
 
