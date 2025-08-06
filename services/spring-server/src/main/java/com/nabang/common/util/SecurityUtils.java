@@ -30,12 +30,26 @@ public class SecurityUtils {
      */
     public static String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null) {
-            return authentication.getName();
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserPrincipal) {
+            return ((CustomUserPrincipal) authentication.getPrincipal()).getEmail();
         }
         throw new IllegalStateException("인증된 사용자가 없습니다");
     }
-    
+
+    /**
+     * 현재 로그인한 사용자의 이름을 반환
+     * @return 현재 로그인한 사용자의 이름
+     * @throws IllegalStateException 인증된 사용자가 없거나 CustomUserPrincipal이 아닌 경우
+     */
+    public static String getCurrentUserName() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserPrincipal) {
+            return ((CustomUserPrincipal) authentication.getPrincipal()).getUsername();
+        }
+        throw new IllegalStateException("인증된 사용자가 없습니다");
+    }
+
+
     /**
      * 현재 로그인한 사용자의 역할(Role)을 반환
      * @return 현재 로그인한 사용자의 Role

@@ -19,7 +19,6 @@ from app_config import settings
 from redis_stream_consumer import RedisStreamReader
 from websocket_manager import manager
 from mqtt_listener_manager import mqtt_manager
-from redis_publisher import publish_to_redis
 from mongo_transfer import mongo_transfer
 from aggregator import aggregator
 from realtime_api import router as realtime_router
@@ -33,8 +32,6 @@ logger = logging.getLogger("fastapi-server")
 # FastAPI 앱 생성
 app = FastAPI(title="FastAPI Server", version="1.0.0")
 api_router = APIRouter(prefix="/api/fastapi") # 루트 프리픽스
-app.include_router(api_router)
-app.include_router(realtime_router)
 
 # CORS 설정 (Spring Boot 서버와 클라이언트 허용)
 app.add_middleware(
