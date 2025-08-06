@@ -595,23 +595,6 @@ const getCurrentTime = () => {
   return `${hours}:${minutes}`
 }
 
-const getAIAdvice = async () => {
-  isLoadingAI.value = true
-  await new Promise(resolve => setTimeout(resolve, 3000))
-  
-  const advices = [
-    '오전 시간대에 집중력이 높아 보입니다. 어려운 과목은 오전에 공부하세요!',
-    '주말 공부시간이 부족합니다. 주말에 2시간씩 추가 학습을 권장합니다.',
-    '집중도가 70% 이하일 때가 많네요. 25분 공부 후 5분 휴식하는 포모도로 기법을 시도해보세요.',
-    '꾸준히 공부하고 계시네요! 현재 패턴을 유지하면서 목표 시간을 조금씩 늘려보세요.',
-    '최근 3일간 학습 패턴이 일정합니다. 이 리듬을 유지하면서 집중도를 높여보세요.',
-    '환경 센서 데이터를 보니 오후 2-4시에 집중도가 떨어집니다. 이 시간에는 가벼운 복습을 추천합니다.'
-  ]
-  
-  aiAdvice.value = advices[Math.floor(Math.random() * advices.length)]
-  isLoadingAI.value = false
-}
-
 // 챗봇 토글 함수
 const toggleChatbot = () => {
   showChatbot.value = !showChatbot.value
