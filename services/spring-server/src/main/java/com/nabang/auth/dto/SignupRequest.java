@@ -15,6 +15,9 @@ public class SignupRequest extends BaseEmailRequest{
             message = "비밀번호는 8~15자리이며 영문, 숫자, 특수문자를 포함해야 합니다")
     private String password;
 
+    @NotBlank(message = "디바이스 ID는 필수 입력값입니다.")
+    private String deviceId;
+
     @NotBlank(message = "닉네임은 필수 입력값입니다.")
     private String nickname;
 }

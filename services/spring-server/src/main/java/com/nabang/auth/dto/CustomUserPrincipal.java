@@ -17,13 +17,15 @@ import java.util.Collections;
 public class CustomUserPrincipal implements UserDetails {
     
     private final Long userId;
+    private final String deviceId;
     private final String email;
     private final String password;
     private final String nickname;
     private final Role role;
     
-    public CustomUserPrincipal(Long userId, String email, String password, String nickname, Role role) {
+    public CustomUserPrincipal(Long userId, String deviceId, String email, String password, String nickname, Role role) {
         this.userId = userId;
+        this.deviceId = deviceId;
         this.email = email;
         this.password = password;
         this.nickname = nickname;

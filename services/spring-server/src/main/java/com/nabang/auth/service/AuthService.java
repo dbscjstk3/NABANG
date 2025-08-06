@@ -157,6 +157,7 @@ public class AuthService {
                 .email(signupRequest.getEmail())
                 .password(passwordEncoder.encode(signupRequest.getPassword()))
                 .nickname(signupRequest.getNickname())
+                .deviceId(signupRequest.getDeviceId())
                 .role(Role.USER)
                 .regDate(LocalDateTime.now())
                 .build();
