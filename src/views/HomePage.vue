@@ -1,167 +1,254 @@
 <template>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <!-- Logo Section -->
-    <div class="flex justify-center mb-8">
-      <img 
-        src="/images/nabang-logo.png" 
-        alt="나방 로고" 
-        class="w-24 h-24 object-contain"
-      />
-    </div>
-
+  <div class="min-h-screen bg-white">
     <!-- Hero Section -->
-    <div class="text-center mb-16">
-      <h1 class="text-3xl sm:text-5xl font-bold text-gray-800 mb-6 leading-snug">
-        주의력 결핍을 해결하는 
-        <span class="sm:hidden"><br /></span>
-        <span class="text-orange-600">스마트 학습 도우미</span>
-      </h1>
-      <p class="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
-        IoT 기기 '욕망의 고치'를 통해 온도, 습도, 조도, CO2, 집중도를 측정하여 
-        순수 공부시간을 정확히 측정하고 학습 패턴을 분석해드립니다.
-      </p>
-      
-      <!-- CTA Buttons -->
-      <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-        <router-link 
-          to="/login"
-          class="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white px-8 py-4 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg"
-        >
-          🚀 지금 시작하기
-        </router-link>
-        <button 
-          @click="scrollToFeatures"
-          class="bg-white hover:bg-gray-50 text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg border-2 border-orange-200 hover:border-orange-300 transition-all"
-        >
-          📖 더 알아보기
-        </button>
+    <div class="relative overflow-hidden bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600 min-h-[70vh] lg:h-[75vh]">
+      <!-- Background Decorations -->
+      <div class="absolute inset-0 overflow-hidden">
+        <div class="absolute top-20 left-16 w-8 h-8 bg-white/20 rounded-full shadow-lg"></div>
+        <div class="absolute top-8 right-20 w-4 h-4 bg-white/30 rounded-full shadow-lg"></div>
+        <div class="absolute bottom-32 left-8 w-6 h-6 bg-white/25 rounded-full shadow-lg"></div>
+        <div class="absolute bottom-16 right-32 w-8 h-8 bg-white/20 rounded-full shadow-lg"></div>
+        <div class="absolute top-1/2 left-20 w-3 h-3 bg-white/30 rounded-full shadow-lg"></div>
+        <div class="absolute top-1/3 right-16 w-4 h-4 bg-white/25 rounded-full shadow-lg"></div>
+        <div class="absolute bottom-1/3 right-8 w-5 h-5 bg-white/20 rounded-full shadow-lg"></div>
+      </div>
+
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <div class="flex flex-col lg:grid lg:grid-cols-2 gap-8 lg:gap-16 items-center min-h-[60vh]">
+          <!-- Left Content -->
+          <div class="text-white text-center lg:text-left lg:ml-8 order-2 lg:order-1">
+            <!-- Tag -->
+            <div class="inline-flex items-center bg-white/20 backdrop-blur-sm rounded-full px-4 py-2 mb-6 border border-white/30 shadow-xl hover:shadow-2xl transition-all duration-200">
+              <span class="text-white font-medium text-sm drop-shadow-lg">성인 ADHD 특화 솔루션</span>
+            </div>
+
+            <!-- Main Title -->
+            <div class="mb-6 relative">
+              <h1 class="text-white text-3xl sm:text-4xl lg:text-5xl font-black mb-1 leading-tight text-shadow-xl drop-shadow-xl">
+                나만의 공부 방법
+              </h1>
+              <div class="relative">
+                <h1 class="text-yellow-300 text-4xl sm:text-5xl lg:text-6xl font-black leading-tight ml-12 sm:ml-16 lg:ml-24 text-shadow-2xl drop-shadow-2xl">
+                  나방
+                </h1>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-6">
+              <p class="text-white text-sm sm:text-base leading-relaxed font-normal drop-shadow-lg text-shadow-md">
+                AIoT 기반 스마트 학습 집중 관리 플랫폼으로
+              </p>
+              <p class="text-white text-sm sm:text-base leading-relaxed font-normal drop-shadow-lg text-shadow-md">
+                욕망의 고치와 함께 진짜 집중력을 키워보세요
+              </p>
+            </div>
+
+            <!-- Feature Tags -->
+            <div class="flex flex-wrap gap-2 sm:gap-3 mb-8 justify-center lg:justify-start">
+              <div class="flex items-center bg-white/20 backdrop-blur-sm rounded-full px-3 sm:px-4 py-2 border border-white/30 shadow-xl hover:shadow-2xl transition-all duration-200 hover:bg-white/25 hover:-translate-y-0.5">
+                <span class="text-white text-xs sm:text-sm mr-2 drop-shadow-md">👁️</span>
+                <span class="text-white font-medium text-xs sm:text-sm drop-shadow-lg text-shadow-sm">시선 추적 기반 순수 집중시간 측정</span>
+              </div>
+              <div class="flex items-center bg-white/20 backdrop-blur-sm rounded-full px-3 sm:px-4 py-2 border border-white/30 shadow-xl hover:shadow-2xl transition-all duration-200 hover:bg-white/25 hover:-translate-y-0.5">
+                <span class="text-white text-xs sm:text-sm mr-2 drop-shadow-md">🤖</span>
+                <span class="text-white font-medium text-xs sm:text-sm drop-shadow-lg text-shadow-sm">예지 AI 집중도 판단</span>
+              </div>
+              <div class="flex items-center bg-white/20 backdrop-blur-sm rounded-full px-3 sm:px-4 py-2 border border-white/30 shadow-xl hover:shadow-2xl transition-all duration-200 hover:bg-white/25 hover:-translate-y-0.5">
+                <span class="text-white text-xs sm:text-sm mr-2 drop-shadow-md">🌡️</span>
+                <span class="text-white font-medium text-xs sm:text-sm drop-shadow-lg text-shadow-sm">환경 자동 최적화</span>
+              </div>
+            </div>
+
+            <!-- CTA Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+              <button 
+                @click="scrollToFeatures"
+                class="bg-white text-orange-500 px-6 py-2.5 rounded-full font-semibold text-sm hover:bg-gray-50 transition-all duration-200 flex items-center justify-center shadow-xl hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1"
+              >
+                <span class="text-sm mr-2 drop-shadow-sm">📖</span>
+                <span class="drop-shadow-sm font-bold">자세히 알아보기</span>
+              </button>
+              <router-link 
+                to="/login"
+                class="bg-orange-400 hover:bg-orange-500 text-white px-6 py-2.5 rounded-full font-semibold text-sm transition-all duration-200 flex items-center justify-center shadow-xl hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1"
+              >
+                <span class="drop-shadow-lg font-bold">렌탈 상담받기</span>
+                <span class="text-sm ml-2 drop-shadow-lg">→</span>
+              </router-link>
+            </div>
+          </div>
+
+          <!-- Right Device Mockup -->
+          <div class="flex justify-center order-1 lg:order-2">
+            <div class="relative">
+              <!-- Device Frame -->
+              <div class="w-56 h-72 sm:w-64 sm:h-80 lg:w-72 lg:h-80 bg-gradient-to-br from-yellow-300 to-yellow-400 rounded-2xl p-3 shadow-2xl transform rotate-2 hover:rotate-0 transition-transform duration-300 hover:shadow-3xl">
+                <!-- Screen -->
+                <div class="w-full h-full bg-gray-900 rounded-xl p-3 sm:p-4 flex flex-col shadow-inner">
+                  <!-- Header -->
+                  <div class="text-center mb-4 sm:mb-6">
+                    <h3 class="text-base sm:text-lg font-bold text-yellow-400 drop-shadow-xl text-shadow-lg">욕망의 고치</h3>
+                  </div>
+
+                  <!-- Timer Display -->
+                  <div class="flex-1 flex flex-col justify-center items-center">
+                    <div class="flex items-center justify-center space-x-2 sm:space-x-4 mb-4 sm:mb-6">
+                      <div class="text-center">
+                        <div class="text-2xl sm:text-3xl font-bold text-orange-400 mb-1 drop-shadow-xl text-shadow-lg">04</div>
+                        <div class="text-xs sm:text-sm text-gray-400 font-medium drop-shadow-md text-shadow-sm">HOUR</div>
+                      </div>
+                      <div class="text-center">
+                        <div class="text-2xl sm:text-3xl font-bold text-blue-400 mb-1 drop-shadow-xl text-shadow-lg">12</div>
+                        <div class="text-xs text-gray-400 font-medium drop-shadow-md text-shadow-sm">MIN</div>
+                      </div>
+                      <div class="text-center">
+                        <div class="text-2xl sm:text-3xl font-bold text-green-400 mb-1 drop-shadow-xl text-shadow-lg">36</div>
+                        <div class="text-xs text-gray-400 font-medium drop-shadow-md text-shadow-sm">SEC</div>
+                      </div>
+                    </div>
+
+                    <div class="text-center mb-3 sm:mb-4">
+                      <div class="text-sm sm:text-lg text-white font-medium drop-shadow-lg text-shadow-md">순 공부시간</div>
+                    </div>
+
+                    <div class="text-center">
+                      <div class="text-xs text-gray-400 drop-shadow-md text-shadow-sm">티어: 애벌레 Lv.8</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Floating Elements around device -->
+              <div class="absolute -top-2 -right-2 w-4 h-4 sm:w-5 sm:h-5 bg-white/30 rounded-full animate-bounce shadow-xl"></div>
+              <div class="absolute -bottom-2 -left-2 w-3 h-3 sm:w-4 sm:h-4 bg-white/30 rounded-full animate-bounce delay-1000 shadow-xl"></div>
+              <div class="absolute top-1/2 -left-3 sm:-left-4 w-3 h-3 sm:w-4 sm:h-4 bg-white/25 rounded-full animate-bounce delay-500 shadow-xl"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Device Introduction -->
-    <div class="bg-white rounded-3xl shadow-xl p-8 mb-16" ref="featuresSection">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-        <div>
-          <h2 class="text-3xl font-bold text-gray-800 mb-6">🏺 욕망의 고치</h2>
-          <p class="text-lg text-gray-600 mb-6">
-            스마트폰 중독을 방지하고 최적의 학습 환경을 조성하는 혁신적인 IoT 기기입니다.
-          </p>
-          
-          <div class="space-y-4 mb-8">
-            <div class="flex items-center space-x-3">
-              <div class="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
-                <span class="text-orange-600">📱</span>
-              </div>
-              <span class="text-gray-700"><strong>스마트폰 잠금:</strong> 공부 시간 동안 스마트폰을 안전하게 보관</span>
+    <!-- 3단계 여정 Section -->
+    <div class="py-8 sm:py-12 bg-white" ref="featuresSection">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-8 sm:mb-10">
+          <h2 class="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-3 drop-shadow-lg text-shadow-md">
+            나방과 함께하는 3단계 여정
+          </h2>
+          <p class="text-sm sm:text-base text-gray-600 drop-shadow-md text-shadow-sm">체계적인 학습 관리로 진짜 집중력을 키워보세요</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Step 1 -->
+          <div class="text-center group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-orange-400 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xl hover:shadow-2xl">
+              <span class="text-xl sm:text-2xl text-white font-bold drop-shadow-xl text-shadow-lg">1</span>
             </div>
-            <div class="flex items-center space-x-3">
-              <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
-                <span class="text-purple-600">🌡️</span>
-              </div>
-              <span class="text-gray-700"><strong>환경 센서:</strong> 온도, 습도, 조도, CO2 실시간 측정</span>
-            </div>
-            <div class="flex items-center space-x-3">
-              <div class="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
-                <span class="text-orange-600">🧠</span>
-              </div>
-              <span class="text-gray-700"><strong>집중도 분석:</strong> AI 기반 학습 집중도 실시간 분석</span>
-            </div>
-            <div class="flex items-center space-x-3">
-              <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
-                <span class="text-purple-600">⏰</span>
-              </div>
-              <span class="text-gray-700"><strong>순공시간 측정:</strong> 정확한 순수 공부시간 자동 계산</span>
-            </div>
+            <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-2 drop-shadow-md text-shadow-sm">기기 연결</h3>
+            <p class="text-gray-600 leading-relaxed text-sm drop-shadow-sm">
+              욕망의 고치를 스마트폰과 연결하고<br>
+              학습 환경을 설정합니다
+            </p>
           </div>
 
-          <div class="bg-gradient-to-r from-orange-500 to-purple-500 rounded-2xl p-6 text-white mb-6">
-            <h3 class="text-xl font-bold mb-2">✨ 특별 기능</h3>
-            <ul class="space-y-1 text-sm">
-              <li>• 블루투스 연결로 간편한 설정</li>
-              <li>• 학습 환경 최적화 알림</li>
-              <li>• 개인 맞춤형 학습 패턴 분석</li>
-              <li>• 친구들과 함께하는 스터디 모드</li>
-            </ul>
+          <!-- Step 2 -->
+          <div class="text-center group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-400 to-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xl hover:shadow-2xl">
+              <span class="text-xl sm:text-2xl text-white font-bold drop-shadow-xl text-shadow-lg">2</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-2 drop-shadow-md text-shadow-sm">집중 학습</h3>
+            <p class="text-gray-600 leading-relaxed text-sm drop-shadow-sm">
+              AI가 실시간으로 집중도를 분석하고<br>
+              순수 공부시간을 측정합니다
+            </p>
           </div>
 
+          <!-- Step 3 -->
+          <div class="text-center group sm:col-span-2 lg:col-span-1">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-green-400 to-green-500 rounded-2xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform duration-300 shadow-xl hover:shadow-2xl">
+              <span class="text-xl sm:text-2xl text-white font-bold drop-shadow-xl text-shadow-lg">3</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-2 drop-shadow-md text-shadow-sm">성장 분석</h3>
+            <p class="text-gray-600 leading-relaxed text-sm drop-shadow-sm">
+              학습 패턴을 분석하고<br>
+              개인 맞춤형 피드백을 제공합니다
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="py-8 sm:py-12 bg-gray-50">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-8 sm:mb-10">
+          <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-3 drop-shadow-lg text-shadow-md">
+            왜 나방을 선택해야 할까요?
+          </h2>
+          <p class="text-sm sm:text-base text-gray-600 drop-shadow-md text-shadow-sm">ADHD 특화 솔루션으로 진짜 집중력을 키워보세요</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div class="bg-white rounded-xl p-4 sm:p-5 text-center shadow-xl hover:shadow-2xl transition-all duration-300 border border-gray-100 hover:-translate-y-1">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-orange-100 rounded-xl flex items-center justify-center mx-auto mb-3 shadow-lg">
+              <span class="text-base sm:text-lg drop-shadow-md">📱</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-2 drop-shadow-md text-shadow-sm">스마트폰 차단</h3>
+            <p class="text-gray-600 text-xs leading-relaxed drop-shadow-sm">공부 시간 동안 스마트폰을 물리적으로 차단하여 집중력을 높입니다</p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 sm:p-5 text-center shadow-xl hover:shadow-2xl transition-all duration-300 border border-gray-100 hover:-translate-y-1">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-3 shadow-lg">
+              <span class="text-base sm:text-lg drop-shadow-md">👁️</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-2 drop-shadow-md text-shadow-sm">시선 추적</h3>
+            <p class="text-gray-600 text-xs leading-relaxed drop-shadow-sm">AI 기반 시선 추적으로 실제 집중 시간만 정확하게 측정합니다</p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 sm:p-5 text-center shadow-xl hover:shadow-2xl transition-all duration-300 border border-gray-100 hover:-translate-y-1">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-3 shadow-lg">
+              <span class="text-base sm:text-lg drop-shadow-md">🌡️</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-2 drop-shadow-md text-shadow-sm">환경 최적화</h3>
+            <p class="text-gray-600 text-xs leading-relaxed drop-shadow-sm">온도, 습도, 조도 등을 실시간 모니터링하여 최적의 학습 환경을 제공합니다</p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 sm:p-5 text-center shadow-xl hover:shadow-2xl transition-all duration-300 border border-gray-100 hover:-translate-y-1">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-xl flex items-center justify-center mx-auto mb-3 shadow-lg">
+              <span class="text-base sm:text-lg drop-shadow-md">📊</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-2 drop-shadow-md text-shadow-sm">학습 분석</h3>
+            <p class="text-gray-600 text-xs leading-relaxed drop-shadow-sm">개인 맞춤형 학습 패턴 분석과 성장 리포트를 제공합니다</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA Section -->
+    <div class="py-8 sm:py-12 bg-gradient-to-r from-orange-500 to-red-500">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="text-xl sm:text-2xl font-bold text-white mb-3 drop-shadow-xl text-shadow-lg">
+          지금 바로 시작해보세요
+        </h2>
+        <p class="text-sm sm:text-base text-white/90 mb-6 drop-shadow-lg text-shadow-md">
+          나방과 함께 새로운 학습 경험을 시작하세요
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <router-link 
+            to="/signup"
+            class="bg-white text-orange-500 px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-gray-50 transition-all duration-200 shadow-xl hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1"
+          >
+            <span class="drop-shadow-md font-bold">무료로 시작하기</span>
+          </router-link>
           <button 
             @click="handlePurchase"
-            class="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white py-4 px-8 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 shadow-lg"
+            class="bg-transparent border-2 border-white text-white px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-white hover:text-orange-500 transition-all duration-200 shadow-xl hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1"
           >
-            🛒 기기 구매하기
+            <span class="drop-shadow-lg font-bold">기기 구매하기</span>
           </button>
         </div>
-        
-        <div class="relative">
-          <div class="bg-gradient-to-br from-orange-100 via-purple-100 to-orange-100 rounded-3xl p-8 h-96 flex items-center justify-center relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-orange-200/30 to-purple-200/30 rounded-3xl"></div>
-            <div class="relative z-10 text-center">
-              <div class="text-8xl mb-4">🏺</div>
-              <div class="text-2xl mb-2">📱</div>
-              <div class="flex justify-center space-x-2 text-sm">
-                <span class="bg-white/80 px-2 py-1 rounded-full">🌡️ 22°C</span>
-                <span class="bg-white/80 px-2 py-1 rounded-full">💧 45%</span>
-                <span class="bg-white/80 px-2 py-1 rounded-full">💡 350lx</span>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
-    </div>
-
-    <!-- Features -->
-    <div class="grid md:grid-cols-3 gap-8 mb-16">
-      <div class="bg-white rounded-xl shadow-md p-6 text-center hover:shadow-lg transition-shadow">
-        <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span class="text-2xl">📊</span>
-        </div>
-        <h3 class="text-xl font-bold text-gray-800 mb-2">학습 통계</h3>
-        <p class="text-gray-600">일별, 주별 학습 패턴을 한눈에 확인하고 목표 달성률을 추적하세요.</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-md p-6 text-center hover:shadow-lg transition-shadow">
-        <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span class="text-2xl">🤖</span>
-        </div>
-        <h3 class="text-xl font-bold text-gray-800 mb-2">AI 학습 코치</h3>
-        <p class="text-gray-600">개인 맞춤형 학습 패턴 분석과 효율적인 공부 방법을 추천받으세요.</p>
-      </div>
-      <div class="bg-white rounded-xl shadow-md p-6 text-center hover:shadow-lg transition-shadow">
-        <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span class="text-2xl">👥</span>
-        </div>
-        <h3 class="text-xl font-bold text-gray-800 mb-2">스터디 & 랭킹</h3>
-        <p class="text-gray-600">친구들과 함께 공부하고 랭킹을 통해 동기부여를 받으세요.</p>
-      </div>
-    </div>
-
-    <!-- Call to Action -->
-    <div class="bg-gradient-to-r from-orange-500 to-purple-600 rounded-3xl p-8 text-center text-white mb-16">
-      <h2 class="text-3xl font-bold mb-4">지금 바로 시작해보세요!</h2>
-      <p class="text-xl mb-6 opacity-90">
-        나방과 함께 효율적인 학습 습관을 만들어보세요
-      </p>
-      <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <router-link 
-          to="/signup"
-          class="bg-white text-orange-600 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-gray-100 transition-colors"
-        >
-          무료 회원가입
-        </router-link>
-        <router-link 
-          to="/login"
-          class="bg-transparent border-2 border-white text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-orange-600 transition-colors"
-        >
-          로그인
-        </router-link>
-      </div>
-    </div>
-
-    <!-- Privacy Notice -->
-    <div class="bg-purple-50 border border-purple-200 rounded-xl p-6 text-center">
-      <h3 class="text-lg font-bold text-purple-800 mb-2">🔒 개인정보 보호</h3>
-      <p class="text-purple-700">
-        소음, 센서 데이터, 집중력 등 민감정보는 분석 후 즉시 폐기되어 안전하게 보호됩니다.
-      </p>
     </div>
   </div>
 </template>
@@ -172,7 +259,6 @@ import { ref } from 'vue'
 const featuresSection = ref(null)
 
 const handlePurchase = () => {
-  // 구매 버튼 클릭 시 아무 동작 안함 (요청사항)
   console.log('구매 버튼 클릭됨')
 }
 
@@ -180,3 +266,40 @@ const scrollToFeatures = () => {
   featuresSection.value?.scrollIntoView({ behavior: 'smooth' })
 }
 </script>
+
+<style scoped>
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Enhanced text shadows for better depth */
+.text-shadow-sm {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.text-shadow-md {
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.text-shadow-lg {
+  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.text-shadow-xl {
+  text-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+
+.text-shadow-2xl {
+  text-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* Enhanced shadow for device */
+.shadow-3xl {
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+</style>

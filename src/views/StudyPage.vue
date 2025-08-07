@@ -1,5 +1,6 @@
 <template>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <h1 class="text-3xl font-bold text-gray-800">📚 스터디</h1>
       <button 
@@ -29,23 +30,9 @@
         </div>
         <button 
           @click="searchStudyRooms"
-          :disabled="isLoading"
-          class="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-lg font-medium transition-colors"
         >
-          {{ isLoading ? '검색 중...' : '검색' }}
-        </button>
-      </div>
-      
-      <!-- Search Info -->
-      <div v-if="searchKeyword" class="mt-4 text-sm text-gray-600 flex items-center justify-between">
-        <span v-if="!isLoading">
-          "{{ searchKeyword }}" 검색 결과: {{ studyList.length }}개
-        </span>
-        <button 
-          @click="clearSearch"
-          class="text-orange-600 hover:text-orange-700 font-medium text-sm underline"
-        >
-          검색 초기화
+          검색
         </button>
       </div>
     </div>
@@ -90,7 +77,7 @@
             <button 
               type="submit"
               :disabled="isCreating"
-              class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-medium transition-colors disabled:opacity-50"
+              class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {{ isCreating ? '생성 중...' : '생성하기' }}
             </button>
@@ -99,16 +86,24 @@
       </div>
     </div>
 
+    <!-- Success Message -->
+    <div v-if="showSuccessMessage" class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+      <div class="flex items-center">
+        <div class="text-green-600 mr-3">✅</div>
+        <div>
+          <h3 class="text-green-800 font-medium">스터디룸이 성공적으로 생성되었습니다!</h3>
+          <p class="text-green-700 text-sm mt-1">아래 목록에서 생성된 스터디룸을 확인하세요.</p>
+        </div>
+      </div>
+    </div>
+
     <!-- Study List -->
-    <div v-if="!isLoading && studyList.length > 0" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div v-if="studyList.length > 0" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       <div v-for="study in studyList" :key="study.id" class="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow">
         <h3 class="text-xl font-bold text-gray-800 mb-2">{{ study.title }}</h3>
         <div class="space-y-2 mb-4">
           <p class="text-gray-600">
-            <span class="font-medium">호스트:</span> {{ study.hostNickname || study.host }}
-          </p>
-          <p class="text-gray-600">
-            <span class="font-medium">참여인원:</span> {{ study.currentParticipants || study.participants }}/{{ study.maxParticipants }}명
+            <span class="font-medium">참여인원:</span> {{ study.currentParticipants }}/{{ study.maxParticipants }}명
           </p>
           <p class="text-gray-600 text-sm">
             <span class="font-medium">생성일:</span> {{ formatDate(study.createdAt) }}
@@ -116,58 +111,45 @@
         </div>
         <button 
           @click="joinStudy(study)"
-          :disabled="study.currentParticipants >= study.maxParticipants"
+          :disabled="study.currentParticipants >= study.maxParticipants || joiningStudyId === study.id"
           class="w-full py-3 rounded-lg font-medium transition-colors"
           :class="study.currentParticipants >= study.maxParticipants ? 
             'bg-gray-300 text-gray-500 cursor-not-allowed' : 
+            joiningStudyId === study.id ? 
+            'bg-orange-400 text-white cursor-not-allowed' :
             'bg-purple-500 hover:bg-purple-600 text-white'"
         >
-          {{ study.currentParticipants >= study.maxParticipants ? '참여 불가 (정원 초과)' : '스터디룸 참여하기' }}
+          {{ 
+            study.currentParticipants >= study.maxParticipants ? '참여 불가 (정원 초과)' : 
+            joiningStudyId === study.id ? '참여 중...' :
+            '스터디룸 참여하기' 
+          }}
         </button>
       </div>
     </div>
 
-    <!-- Loading State -->
-    <div v-if="isLoading" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-for="i in 6" :key="i" class="bg-white rounded-2xl shadow-lg p-6 animate-pulse">
-        <div class="h-6 bg-gray-200 rounded mb-4"></div>
-        <div class="space-y-2 mb-4">
-          <div class="h-4 bg-gray-200 rounded"></div>
-          <div class="h-4 bg-gray-200 rounded"></div>
-          <div class="h-4 bg-gray-200 rounded w-3/4"></div>
-        </div>
-        <div class="h-12 bg-gray-200 rounded"></div>
-      </div>
-    </div>
-
     <!-- Empty State -->
-    <div v-if="!isLoading && studyList.length === 0" class="text-center py-16">
+    <div v-if="studyList.length === 0 && !isLoading" class="text-center py-16">
       <div class="text-6xl mb-4">📚</div>
       <h3 class="text-xl font-bold text-gray-800 mb-2">
-        {{ searchKeyword ? '검색 결과가 없습니다' : '아직 스터디룸이 없습니다' }}
+        {{ hasSearched ? '검색 결과가 없습니다' : '아직 스터디룸이 없습니다' }}
       </h3>
       <p class="text-gray-600 mb-6">
-        {{ searchKeyword ? '다른 키워드로 검색해보세요' : '첫 번째 스터디룸을 만들어보세요!' }}
+        {{ hasSearched ? '다른 키워드로 검색해보세요.' : '첫 번째 스터디룸을 만들어보세요!' }}
       </p>
       <button 
+        v-if="!hasSearched"
         @click="showCreateStudy = true"
-        class="bg-purple-500 hover:bg-purple-600 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+        class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-colors"
       >
         스터디룸 생성하기
       </button>
     </div>
 
-    <!-- Error State -->
-    <div v-if="error" class="text-center py-16">
-      <div class="text-6xl mb-4">⚠️</div>
-      <h3 class="text-xl font-bold text-gray-800 mb-2">오류가 발생했습니다</h3>
-      <p class="text-gray-600 mb-6">{{ error }}</p>
-      <button 
-        @click="loadStudyRooms"
-        class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-      >
-        다시 시도
-      </button>
+    <!-- Loading State -->
+    <div v-if="isLoading" class="text-center py-16">
+      <div class="text-4xl mb-4">⏳</div>
+      <p class="text-gray-600">스터디룸 목록을 불러오는 중...</p>
     </div>
   </div>
 </template>
@@ -178,56 +160,19 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-defineProps({
-  user: Object
-})
-
-const emit = defineEmits(['join-study'])
+// API 기본 URL
+const API_BASE_URL = 'http://localhost:8080/api/spring/studyroom'
 
 // 상태 관리
-const isLoading = ref(false)
-const isCreating = ref(false)
-const error = ref('')
 const searchKeyword = ref('')
 const showCreateStudy = ref(false)
+const hasSearched = ref(false)
+const isCreating = ref(false)
+const isLoading = ref(false)
+const showSuccessMessage = ref(false)
+const joiningStudyId = ref(null) // 참여 중인 스터디 ID 추적
 
-// 전체 스터디 목록 (백엔드에서 가져올 데이터)
-const allStudyList = ref([
-  {
-    id: 1,
-    title: '수능 국어 스터디',
-    hostNickname: '공부왕',
-    currentParticipants: 3,
-    maxParticipants: 6,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 2,
-    title: '토익 900점 도전',
-    hostNickname: '영어마스터',
-    currentParticipants: 5,
-    maxParticipants: 8,
-    createdAt: new Date(Date.now() - 86400000).toISOString() // 1일 전
-  },
-  {
-    id: 3,
-    title: '컴활 1급 준비',
-    hostNickname: '컴퓨터천재',
-    currentParticipants: 2,
-    maxParticipants: 4,
-    createdAt: new Date(Date.now() - 172800000).toISOString() // 2일 전
-  },
-  {
-    id: 4,
-    title: '정보처리기사 실기',
-    hostNickname: '개발자꿈나무',
-    currentParticipants: 4,
-    maxParticipants: 6,
-    createdAt: new Date(Date.now() - 259200000).toISOString() // 3일 전
-  }
-])
-
-// 현재 표시되는 스터디 목록 (검색 결과 또는 전체 목록)
+// 스터디 목록
 const studyList = ref([])
 
 // 새 스터디 생성 폼
@@ -236,84 +181,107 @@ const newStudy = reactive({
   maxParticipants: 4
 })
 
-// API 기본 URL (환경에 맞게 수정)
-const API_BASE_URL = 'http://localhost:8080/api/study'
+// JWT 토큰 가져오기 함수
+const getAuthToken = () => {
+  // localStorage에서 토큰 가져오기 (로그인 시 저장된 토큰)
+  return (
+    localStorage.getItem('accessToken') || // ← accessToken도 확인!
+    localStorage.getItem('authToken') ||
+    localStorage.getItem('token') ||
+    localStorage.getItem('jwt')
+  )
+}
 
-// 전체 스터디룸 목록 로드 (백엔드 GET /api/study)
+// 인증 헤더 생성 함수
+const getAuthHeaders = () => {
+  const token = getAuthToken()
+  const headers = {
+    'Content-Type': 'application/json'
+  }
+  
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+  
+  return headers
+}
+
+// 백엔드 응답 데이터를 프론트엔드 형식으로 변환
+const transformStudyData = (backendData) => {
+  return backendData.map(study => ({
+    id: study.roomId,                    // roomId → id
+    title: study.title,
+    maxParticipants: study.maxParticipant,     // maxParticipant → maxParticipants
+    currentParticipants: study.currentParticipant, // currentParticipant → currentParticipants
+    createdAt: study.createdAt
+  }))
+}
+
+// 전체 스터디룸 목록 로드
 const loadStudyRooms = async () => {
   isLoading.value = true
-  error.value = ''
-  
   try {
-    // 실제 API 호출
-    // const response = await fetch(API_BASE_URL)
-    // if (!response.ok) {
-    //   throw new Error(`HTTP error! status: ${response.status}`)
-    // }
-    // const data = await response.json()
-    // allStudyList.value = data
-    // studyList.value = data
+    const response = await fetch(API_BASE_URL, {
+      headers: getAuthHeaders()
+    })
     
-    // 더미데이터로 테스트 (로딩 시뮬레이션)
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
     
-    // 전체 목록을 현재 표시 목록에 복사
-    studyList.value = [...allStudyList.value]
+    const backendData = await response.json()
+    studyList.value = transformStudyData(backendData)
     
-  } catch (err) {
-    console.error('스터디룸 로드 실패:', err)
-    error.value = '스터디룸을 불러오는데 실패했습니다. 다시 시도해주세요.'
+  } catch (error) {
+    console.error('스터디룸 로드 실패:', error)
+    studyList.value = []
   } finally {
     isLoading.value = false
   }
 }
 
-// 스터디룸 검색 (백엔드 GET /api/study?keyword=검색어)
+// 스터디룸 검색
 const searchStudyRooms = async () => {
-  if (!searchKeyword.value.trim()) {
-    // 검색어가 없으면 전체 목록 표시
-    studyList.value = [...allStudyList.value]
-    return
-  }
-  
+  hasSearched.value = true
   isLoading.value = true
-  error.value = ''
   
   try {
-    // 실제 API 호출
-    // const url = `${API_BASE_URL}?keyword=${encodeURIComponent(searchKeyword.value.trim())}`
-    // const response = await fetch(url)
-    // if (!response.ok) {
-    //   throw new Error(`HTTP error! status: ${response.status}`)
-    // }
-    // const data = await response.json()
-    // studyList.value = data
+    let url = API_BASE_URL
     
-    // 더미데이터에서 검색 시뮬레이션
-    await new Promise(resolve => setTimeout(resolve, 800))
+    if (searchKeyword.value.trim()) {
+      url += `?keyword=${encodeURIComponent(searchKeyword.value.trim())}`
+    }
     
-    // 검색어로 필터링
-    const keyword = searchKeyword.value.trim().toLowerCase()
-    studyList.value = allStudyList.value.filter(study => 
-      study.title.toLowerCase().includes(keyword) ||
-      study.hostNickname.toLowerCase().includes(keyword)
-    )
+    const response = await fetch(url, {
+      headers: getAuthHeaders()
+    })
     
-  } catch (err) {
-    console.error('스터디룸 검색 실패:', err)
-    error.value = '검색에 실패했습니다. 다시 시도해주세요.'
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+    
+    const backendData = await response.json()
+    studyList.value = transformStudyData(backendData)
+    
+  } catch (error) {
+    console.error('스터디룸 검색 실패:', error)
+    studyList.value = []
   } finally {
     isLoading.value = false
   }
 }
 
-// 검색 초기화
-const clearSearch = () => {
-  searchKeyword.value = ''
-  studyList.value = [...allStudyList.value] // 전체 목록으로 복원
+// 성공 메시지 표시 함수
+const showSuccessNotification = () => {
+  showSuccessMessage.value = true
+  
+  // 3초 후 메시지 숨기기
+  setTimeout(() => {
+    showSuccessMessage.value = false
+  }, 3000)
 }
 
-// 스터디 생성 (백엔드 POST /api/study)
+// 스터디 생성
 const createStudy = async () => {
   if (!newStudy.title.trim() || !newStudy.maxParticipants) {
     alert('모든 필드를 입력해주세요.')
@@ -323,55 +291,44 @@ const createStudy = async () => {
   isCreating.value = true
   
   try {
-    // 실제 API 호출
-    // const response = await fetch(API_BASE_URL, {
-    //   method: 'POST',
-    //   headers: {
-    //     'Content-Type': 'application/json'
-    //   },
-    //   body: JSON.stringify({
-    //     title: newStudy.title.trim(),
-    //     maxParticipants: newStudy.maxParticipants,
-    //     hostId: 1 // 현재 사용자 ID
-    //   })
-    // })
-    // 
-    // if (!response.ok) {
-    //   throw new Error(`HTTP error! status: ${response.status}`)
-    // }
-    // 
-    // const createdStudy = await response.json()
+    const response = await fetch(API_BASE_URL, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        title: newStudy.title.trim(),
+        maxParticipant: newStudy.maxParticipants
+      })
+    })
     
-    // 더미데이터로 시뮬레이션
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    const createdStudy = {
-      id: Date.now(),
-      title: newStudy.title.trim(),
-      hostNickname: '나방이', // 현재 사용자 닉네임
-      currentParticipants: 1,
-      maxParticipants: newStudy.maxParticipants,
-      createdAt: new Date().toISOString()
+    if (!response.ok) {
+      if (response.status === 401) {
+        alert('로그인이 필요합니다.')
+        router.push('/login')
+        return
+      }
+      throw new Error(`HTTP error! status: ${response.status}`)
     }
     
-    // 전체 목록에 추가
-    allStudyList.value.unshift(createdStudy)
-    
-    // 현재 표시 목록 업데이트
-    if (!searchKeyword.value.trim()) {
-      studyList.value = [...allStudyList.value]
-    }
+    const createdStudy = await response.json()
+    console.log('스터디 생성 성공:', createdStudy)
     
     // 폼 초기화
     newStudy.title = ''
     newStudy.maxParticipants = 4
     showCreateStudy.value = false
     
-    // 생성된 스터디로 바로 이동
-    joinStudy(createdStudy)
+    // 성공 메시지 표시
+    showSuccessNotification()
     
-  } catch (err) {
-    console.error('스터디 생성 실패:', err)
+    // 검색 상태 초기화 (전체 목록 보기)
+    hasSearched.value = false
+    searchKeyword.value = ''
+    
+    // 목록 새로고침
+    await loadStudyRooms()
+    
+  } catch (error) {
+    console.error('스터디 생성 실패:', error)
     alert('스터디 생성에 실패했습니다. 다시 시도해주세요.')
   } finally {
     isCreating.value = false
@@ -379,8 +336,56 @@ const createStudy = async () => {
 }
 
 // 스터디 참여
-const joinStudy = (study) => {
-  router.push(`/study/${study.id}`)
+const joinStudy = async (study) => {
+  // 토큰 확인
+  const token = getAuthToken()
+  if (!token) {
+    alert('로그인이 필요합니다.')
+    router.push('/login')
+    return
+  }
+  
+  joiningStudyId.value = study.id // 참여 중 상태 표시
+  
+  try {
+    console.log('스터디 참여 시도:', study.id)
+    console.log('사용 중인 토큰:', token ? '토큰 있음' : '토큰 없음')
+    
+    // 스터디룸 참여 API 호출
+    const response = await fetch(`${API_BASE_URL}/${study.id}/join`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    })
+    
+    console.log('API 응답 상태:', response.status)
+    
+    if (!response.ok) {
+      if (response.status === 401) {
+        alert('로그인이 필요합니다.')
+        router.push('/login')
+        return
+      } else if (response.status === 400) {
+        alert('이미 참여 중인 스터디룸이거나 정원이 초과되었습니다.')
+        return
+      } else {
+        const errorText = await response.text()
+        console.error('API 에러 응답:', errorText)
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+    }
+    
+    const result = await response.text()
+    console.log('스터디룸 참여 성공:', result)
+    
+    // 참여 성공 후 스터디룸 페이지로 이동
+    router.push(`/study/${study.id}`)
+    
+  } catch (error) {
+    console.error('스터디룸 참여 실패:', error)
+    alert('스터디룸 참여에 실패했습니다. 다시 시도해주세요.')
+  } finally {
+    joiningStudyId.value = null // 참여 중 상태 해제
+  }
 }
 
 // 날짜 포맷팅
