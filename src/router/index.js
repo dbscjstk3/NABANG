@@ -75,9 +75,11 @@ const router = createRouter({
   routes,
 })
 
-// 로그인 상태 체크 (실제로는 Pinia나 Vuex에서 가져와야 함)
+// 로그인 상태 체크
 const isLoggedIn = () => {
-  return localStorage.getItem("isLoggedIn") === "true"
+  const savedLoginState = localStorage.getItem("isLoggedIn")
+  const accessToken = localStorage.getItem("accessToken")
+  return savedLoginState === "true" && accessToken
 }
 
 // 네비게이션 가드
@@ -85,7 +87,8 @@ router.beforeEach((to, from, next) => {
   // 페이지 타이틀 설정
   document.title = to.meta.title || "나방"
 
-  // 임시로 인증 가드 비활성화 (개발 편의를 위해)
+  // 개발 편의를 위해 인증 가드 비활성화
+  // 로그아웃 상태는 유지하되 모든 페이지 접근 허용
   // TODO: 실제 서비스 배포 시에는 아래 주석을 해제하고 활성화
   /*
   // 로그인이 필요한 페이지 체크
@@ -96,7 +99,7 @@ router.beforeEach((to, from, next) => {
   }
   */
   
-  // 임시: 모든 페이지 접근 허용
+  // 임시: 모든 페이지 접근 허용 (개발용)
   next()
 })
 

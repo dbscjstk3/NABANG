@@ -25,7 +25,7 @@ import AppHeader from './components/AppHeader.vue'
 import { authService } from './services/authService.js'
 
 const router = useRouter()
-const isLoggedIn = ref(true) // 임시로 로그인 상태로 설정
+const isLoggedIn = ref(false) // 기본적으로 로그아웃 상태
 
 const user = reactive({
   nickname: localStorage.getItem('userNickname'),
@@ -43,12 +43,13 @@ console.log('🔍 localStorage userNickname:', localStorage.getItem('userNicknam
 console.log('🔍 localStorage user:', localStorage.getItem('user'))
 console.log('🔍 isLoggedIn:', isLoggedIn.value)
 
-// 로그인 상태를 localStorage에서 불러오기 (임시로 비활성화)
+// 로그인 상태를 localStorage에서 불러오기
 onMounted(() => {
-  // 임시로 인증 가드 비활성화 (개발 편의를 위해)
-  // TODO: 실제 서비스 배포 시에는 아래 주석을 해제하고 활성화
   const savedLoginState = localStorage.getItem('isLoggedIn')
-  if (savedLoginState === 'true') {
+  const accessToken = localStorage.getItem('accessToken')
+  
+  // 토큰과 로그인 상태가 모두 있을 때만 로그인 상태로 설정
+  if (savedLoginState === 'true' && accessToken) {
     isLoggedIn.value = true
 
     // 저장된 사용자 정보 불러오기
@@ -56,16 +57,19 @@ onMounted(() => {
     if (savedUser) {
       Object.assign(user, JSON.parse(savedUser))
     }
+  } else {
+    // 토큰이 없거나 로그인 상태가 아니면 로그아웃 처리
+    isLoggedIn.value = false
+    // localStorage 정리
+    localStorage.removeItem('isLoggedIn')
+    localStorage.removeItem('user')
+    localStorage.removeItem('userNickname')
+    localStorage.removeItem('userId')
+    localStorage.removeItem('userEmail')
+    localStorage.removeItem('userRole')
   }
 
-  // 임시: 기본 사용자 정보 설정 (테스트용)
-  if (!user.nickname) {
-    console.log('🔧 닉네임이 없어서 테스트용 닉네임 설정')
-    user.nickname = '테스트사용자'
-    localStorage.setItem('userNickname', '테스트사용자')
-  }
-
-  console.log('🔧 개발 모드: 로그인 없이 모든 페이지 접근 가능')
+  console.log('🔍 onMounted 후 로그인 상태:', isLoggedIn.value)
   console.log('🔍 onMounted 후 user.nickname:', user.nickname)
 })
 
