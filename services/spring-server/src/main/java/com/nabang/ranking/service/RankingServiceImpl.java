@@ -25,7 +25,7 @@ public class RankingServiceImpl implements RankingService {
     public List<UserRankingDto> getUserStudyTimeRanking(int topN) {
         List<DeviceRankingDto> deviceRanks = rankingClient.getStudyTimeRanking(topN);
         return deviceRanks.stream().map( dr -> {
-            String deviceId = dr.getDeviceIdStr();
+            String deviceId = dr.getDeviceId();
             Long userId = deviceMappingService.getUserIdForDevice(deviceId);
             UserTier userTier = userTierRepository.findByUserId(userId)
                             .orElseThrow(() -> new EntityNotFoundException("UserTier을 찾지 못했습니다."));
