@@ -61,7 +61,7 @@ Item {
         height: 8
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        source: "images/selected.png"
+        source: "qrc:/images/selected.png"
         visible: buttonRoot.isSelected
     }
 }

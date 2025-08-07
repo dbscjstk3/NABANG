@@ -36,17 +36,17 @@ Switch {
 
     background: ColorizedImage {
         color: control.checked ? ColorStyle.greenLight : ColorStyle.greyMedium3
-        source: "images/switch-bg.png"
+        source: "qrc:/images/switch-bg.png"
 
         Row {
             anchors.centerIn: parent
             spacing: 8
 
             Image {
-                source: "images/switch-i.png"
+                source: "qrc:/images/switch-i.png"
             }
             Image {
-                source: "images/switch-o.png"
+                source: "qrc:/images/switch-o.png"
             }
         }
     }
@@ -57,7 +57,7 @@ Switch {
     // full control over indicator's geometry.
     contentItem: Item {
         Image {
-            source: "images/switch-handle.png"
+            source: "qrc:/images/switch-handle.png"
             // 9 is the space on each side of the handle in the image.
             x: Math.max(-9 + control.leftInset, Math.min((parent.width - width - control.rightInset) + 9,
                 control.visualPosition * parent.width - (width / 2)))

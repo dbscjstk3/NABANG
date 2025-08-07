@@ -1,11 +1,13 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 
-Rectangle {
+ApplicationWindow {
     id: app
     width: Constants.width
     height: Constants.height
     color: "transparent"
+    visible: true
 
     BouncyBubbleBackground {
         id: bouncyBubbleBackground

@@ -37,7 +37,7 @@ Item {
         id: logo_white_circle
         x: 370
         y: 60
-        source: "images/logo_white_circle.png"
+        source: "qrc:/images/logo_white_circle.png"
         fillMode: Image.PreserveAspectFit
         z: 3
     }
@@ -48,7 +48,7 @@ Item {
         y: 86
         width: 233
         height: 233
-        source: "images/nabang-logo.png"
+        source: "qrc:/images/nabang-logo.png"
         scale: 0.9
         fillMode: Image.PreserveAspectFit
         z: 3

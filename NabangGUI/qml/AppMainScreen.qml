@@ -15,7 +15,7 @@ Item {
         id: mainBg
         width: Constants.width
         height: Constants.height
-        source: "images/main-bg.png"
+        source: "qrc:/images/main-bg.png"
         fillMode: Image.Stretch
         z: 0
     }
@@ -63,21 +63,22 @@ Item {
         z: 0
         property int currentViewIndex: 0
 
-        Loader {
-            id: viewLoader
-            anchors.fill: parent
-            source: appWindow.selectedView === 0 ? "SmartThingsController.qml" : "PlaceholderScreen.qml"
-            onSourceChanged: console.log("viewLoader source changed to:", source)
-            onLoaded: {
-                if (item) {
-                    item.smartThingsClient = smartThingsClient // Pass smartThingsClient
-                    console.log("Passed smartThingsClient to viewLoader item")
-                }
-            }
-        }
+        // Loader {
+        //     id: viewLoader
+        //     anchors.fill: parent
+        //     source: appWindow.selectedView === 0 ? "SmartThingsController.qml" : "PlaceholderScreen.qml"
+        //     onSourceChanged: console.log("viewLoader source changed to:", source)
+        //     onLoaded: {
+        //         if (item) {
+        //             item.smartThingsClient = smartThingsClient // Pass smartThingsClient
+        //             console.log("Passed smartThingsClient to viewLoader item")
+        //         }
+        //     }
+        // }
 
         LocalsView {
             id: locals
+            appWindow: appWindow
             enabled: appWindow.selectedView === 0 && showMain
             visible: opacity > 0.01
             anchors.fill: parent

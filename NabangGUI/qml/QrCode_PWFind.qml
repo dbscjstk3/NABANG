@@ -36,7 +36,7 @@ Item {
         y: 185
         width: 280
         height: 280
-        source: "images/qr-code.png"
+        source: "qrc:/images/qr-code.png"
         fillMode: Image.PreserveAspectFit
     }
 

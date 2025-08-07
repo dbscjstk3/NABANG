@@ -26,15 +26,21 @@ MenuView {
     id: root
 
     property bool showMain
+    property Item appWindow
     property Device currentDevice: Devices.livingRoom
     property int cardSizeWithSpacing: 334
     property int pageCount: 6
+
+    SmartThingsController{
+        id: smartThingsController
+        anchors.fill: parent
+        visible: showMain
+    }
 
     Flickable {
         id: swipeView
         interactive: root.showMain
         anchors.fill: parent
-
         contentWidth: root.pageCount * root.cardSizeWithSpacing + 2 * 20
         contentHeight: swipeView.height
 

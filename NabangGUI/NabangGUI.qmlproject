@@ -7,6 +7,8 @@ Project {
         directory: "qml"
     }
     ImageFiles {
-        directory: "qml/images"
+        directory: "images"
     }
+
+    mainUiFile: "qml/qmldir"
 }

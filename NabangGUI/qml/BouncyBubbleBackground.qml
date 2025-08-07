@@ -9,7 +9,7 @@ Item {
     Image {
         id: background
         anchors.fill: parent
-        source: "images/배경.png"
+        source: "qrc:/images/Nbackground.png"
         fillMode: Image.PreserveAspectFit
         z: 0
         onStatusChanged: {

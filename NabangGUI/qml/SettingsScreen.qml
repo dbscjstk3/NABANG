@@ -21,12 +21,9 @@ Item {
             anchors.fill: parent
             model: ListModel {
                 ListElement { name: qsTr("계정 설정"); index: 0 }
-                ListElement { name: qsTr("화면 설정"); index: 1 }
-                ListElement { name: qsTr("타이머 설정"); index: 2 }
-                ListElement { name: qsTr("카메라 설정"); index: 3 }
-                ListElement { name: qsTr("기기 정보"); index: 4 }
-                ListElement { name: qsTr("About 나방"); index: 5 }
-                ListElement { name: qsTr("닫기"); index: 6 }
+                ListElement { name: qsTr("스마트싱스 연동"); index: 1 }
+                ListElement { name: qsTr("기기 정보"); index: 2 }
+                ListElement { name: qsTr("닫기"); index: 3 }
             }
             delegate: MouseArea {
                 id: delegate
@@ -34,7 +31,7 @@ Item {
                 height: 60
                 required property int index
                 required property string name
-                property bool selected: root.selectedTab === index && index !== 6
+                property bool selected: root.selectedTab === index && index !== 3
 
                 Rectangle {
                     anchors.fill: parent
@@ -52,13 +49,13 @@ Item {
                     }
 
                     Image {
-                        visible: index === 6
+                        visible: index === 3
                         anchors.right: parent.right
                         anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
                         width: 24
                         height: 24
-                        source: "images/back.png"
+                        source: "qrc:/images/back.png"
                         fillMode: Image.PreserveAspectFit
                         onStatusChanged: {
                             if (status === Image.Error) {
@@ -80,7 +77,7 @@ Item {
 
                 onClicked: {
                     console.log("Settings tab clicked:", name)
-                    if (index === 6) {
+                    if (index === 3) {
                         root.state = "closing"
                     } else {
                         root.selectedTab = index
@@ -108,24 +105,38 @@ Item {
         opacity: 1
         visible: true
 
-        Text {
-            id: contentText
-            anchors.centerIn: parent
-            font.pixelSize: 40
-            color: "#000000"
-            text: {
-                switch (root.selectedTab) {
-                    case 0: return qsTr("계정 설정 내용")
-                    case 1: return qsTr("화면 설정 내용")
-                    case 2: return qsTr("타이머 설정 내용")
-                    case 3: return qsTr("카메라 설정 내용")
-                    case 4: return qsTr("기기 정보 내용")
-                    case 5: return qsTr("About 나방 내용")
-                    default: return ""
+        Loader {
+            id: contentLoader
+            anchors.fill: parent
+            sourceComponent: contentComponent
+        }
+
+        Component {
+            id: contentComponent
+            Item {
+                id: contentItem
+                property int selectedTab: root.selectedTab
+
+                Text {
+                    visible: selectedTab === 0
+                    anchors.centerIn: parent
+                    font.pixelSize: 40 * scaleFactor
+                    color: "#000000"
+                    text: qsTr("계정 설정 내용")
                 }
-            }
-            onTextChanged: function(text) {
-                console.log("Content text:", text)
+
+                SmartThingsSettings {
+                    visible: selectedTab === 1
+                    anchors.fill: parent
+                }
+
+                Text {
+                    visible: selectedTab === 2
+                    anchors.centerIn: parent
+                    font.pixelSize: 40 * scaleFactor
+                    color: "#000000"
+                    text: qsTr("기기 정보 내용")
+                }
             }
         }
     }

@@ -1,15 +1,31 @@
 # This Python file uses the following encoding: utf-8
 import sys
+import resources_rc
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
+from PySide6.QtCore import QUrl
+from script.smart_things_client import SmartThingsClient
 
 if __name__ == "__main__":
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
-    engine.addImportPath("qml")
-    engine.addImportPath("C:/Qt/6.9.1/msvc2022_64/qml")
 
-    engine.load("qml/App.qml")
+    if sys.platform.startswith("win"):
+        engine.addImportPath("C:/Qt/6.9.1/msvc2022_64/qml")
+    else:  # Jetson (Linux)
+        engine.addImportPath("/opt/Qt/6.9.1/gcc_64/qml")
+
+    qmlRegisterSingletonType(QUrl("qrc:/Constants.qml"), "Constants", 1, 0, "Constants")
+
+    smart_things_client = SmartThingsClient()
+    engine.rootContext().setContextProperty("smartThingsClient", smart_things_client)
+
+    engine.load("qrc:/qml/App.qml")
     if not engine.rootObjects():
+        print("Error: Failed to load QML file")
         sys.exit(-1)
+
+    window = engine.rootObjects()[0]
+    window.setWidth(1024)
+    window.setHeight(600)
     sys.exit(app.exec())

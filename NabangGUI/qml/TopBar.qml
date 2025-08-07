@@ -31,7 +31,7 @@ Item {
             id: backImage
             color: "#fe7709"
             anchors.verticalCenter: parent.verticalCenter
-            source: "images/back.png"
+            source: "qrc:/images/back.png"
             width: 64
             height: 64
         }
@@ -72,7 +72,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 32
         width: 84
-        source: "images/setting.png"
+        source: "qrc:/images/setting.png"
         fillMode: Image.PreserveAspectFit
 
         MouseArea {
@@ -93,7 +93,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 140
         width: 72
-        source: "images/sun.png"
+        source: "qrc:/images/sun.png"
         fillMode: Image.PreserveAspectFit
 
         MouseArea {
@@ -114,7 +114,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 248
         width: 64
-        source: "images/bluelight.png"
+        source: "qrc:/images/bluelight.png"
         fillMode: Image.PreserveAspectFit
 
         MouseArea {
@@ -134,7 +134,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         width: 96
-        source: "images/nabang-logo.png"
+        source: "qrc:/images/nabang-logo.png"
         fillMode: Image.PreserveAspectFit
     }
 
@@ -144,7 +144,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: 32
         width: 72
-        source: "images/guest.png"
+        source: "qrc:/images/guest.png"
         fillMode: Image.PreserveAspectFit
 
         MouseArea {

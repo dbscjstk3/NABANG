@@ -17,7 +17,7 @@ Item {
         height: 250
 
         Image {
-            source: "images/card-back-topleft.png"
+            source: "qrc:/images/card-back-topleft.png"
         }
 
         Rectangle {
@@ -29,7 +29,7 @@ Item {
 
         Image {
             x: 313
-            source: "images/card-back-topright.png"
+            source: "qrc:/images/card-back-topright.png"
         }
 
         Rectangle {
@@ -42,7 +42,7 @@ Item {
 
         Image {
             y: 238
-            source: "images/card-back-bottomleft.png"
+            source: "qrc:/images/card-back-bottomleft.png"
         }
 
         Rectangle {
@@ -56,14 +56,14 @@ Item {
         Image {
             x: 313
             y: 238
-            source: "images/card-back-bottomright.png"
+            source: "qrc:/images/card-back-bottomright.png"
         }
 
         Image {
             x: 25
             y: 178
             width: 275
-            source: "images/separator-line.png"
+            source: "qrc:/images/separator-line.png"
         }
 
         Image {
@@ -73,7 +73,7 @@ Item {
             anchors.bottomMargin: 25
             anchors.left: parent.left
             anchors.leftMargin: 22
-            source: "images/auto-card.png"
+            source: "qrc:/images/auto-card.png"
         }
 
         Row {
@@ -116,7 +116,7 @@ Item {
 
             ColorizedImage {
                 y: 3
-                source: "images/status-small.png"
+                source: "qrc:/images/status-small.png"
                 color: ((root.device.status === Device.nowifi) ? ColorStyle.greyMedium3 : ColorStyle.blue)
             }
         }
