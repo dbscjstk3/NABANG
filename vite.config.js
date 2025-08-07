@@ -12,9 +12,6 @@ export default defineConfig({
       "@": "/src",
     },
   },
-  server: {
-    port: 5173
-  },
   // sockjs-client 오류 해결을 위한 설정 추가
   define: {
     global: "globalThis",
