@@ -3,23 +3,7 @@
     <h1 class="text-3xl font-bold text-gray-800 mb-8">🏆 랭킹</h1>
 
     <!-- Weekly Challenges -->
-    <div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
-      <h2 class="text-2xl font-bold text-gray-800 mb-6">🎯 이번주 도전과제</h2>
-      <div class="grid md:grid-cols-3 gap-6">
-        <div v-for="challenge in weeklyChallenge" :key="challenge.id" class="text-center">
-          <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3" :class="challenge.completed ? 'bg-green-100' : 'bg-orange-100'">
-            <span class="text-2xl">{{ challenge.completed ? '✅' : challenge.icon }}</span>
-          </div>
-          <h3 class="font-bold text-gray-800 mb-2">{{ challenge.title }}</h3>
-          <p class="text-sm text-gray-600">{{ challenge.description }}</p>
-          <div class="mt-2">
-            <span class="text-sm font-medium" :class="challenge.completed ? 'text-green-600' : 'text-orange-600'">
-              {{ challenge.completed ? '완료!' : `${challenge.progress}/${challenge.target}` }}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ChallengeProgress class="mb-8" />
 
     <!-- Real-time Ranking -->
     <div class="bg-white rounded-2xl shadow-lg p-6">
@@ -29,8 +13,13 @@
           총 {{ totalUsers }}명 중 {{ startRank }}-{{ endRank }}위
         </div>
       </div>
+
+      <!-- 로딩 상태-->
+       <div v-if="loading" class="text-center py-10 text-gray-500">
+        랭킹을 불러오는 중...
+       </div>
       
-      <div class="overflow-x-auto">
+      <div v-else class="overflow-x-auto">
         <table class="w-full">
           <thead>
             <tr class="border-b border-gray-200">
@@ -41,7 +30,12 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(rank, index) in paginatedRanking" :key="rank.id" class="border-b border-gray-100 hover:bg-orange-50 transition-colors">
+            <tr 
+              v-for="(rank, index) in paginatedRanking" 
+              :key="rank.id" 
+              class="border-b border-gray-100 hover:bg-orange-50 transition-colors"
+            >
+              <!--등수-->
               <td class="py-4 px-4">
                 <div class="flex items-center">
                   <span v-if="getRealIndex(index) < 3" class="text-2xl mr-2">{{ ['🥇', '🥈', '🥉'][getRealIndex(index)] }}</span>
@@ -50,6 +44,7 @@
                   </span>
                 </div>
               </td>
+              <!--사용자-->
               <td class="py-4 px-4">
                 <span class="font-medium text-gray-800">{{ rank.username }}</span>
               </td>
@@ -59,6 +54,7 @@
                   <span class="font-medium text-gray-700">{{ rank.tier }}</span>
                 </div>
               </td>
+              <!--집중시간-->
               <td class="py-4 px-4">
                 <span class="font-bold text-purple-600">{{ rank.dailyFocusTime }}시간</span>
               </td>
@@ -69,6 +65,7 @@
 
       <!-- Pagination -->
       <div class="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
+        <!--이전/처음-->
         <div class="flex items-center space-x-2">
           <button 
             @click="goToPage(1)"
@@ -86,6 +83,7 @@
           </button>
         </div>
 
+        <!--페이지 번호-->
         <div class="flex items-center space-x-1">
           <button 
             v-for="page in visiblePages" 
@@ -100,6 +98,7 @@
           </button>
         </div>
 
+        <!-- 다음/ 마지막 -->
         <div class="flex items-center space-x-2">
           <button 
             @click="nextPage"
@@ -127,7 +126,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import api from '../services/api.js'
+import ChallengeProgress from '../components/ChallengeProgress.vue'
 
 // props 제거 - 더 이상 필요 없음
 // defineProps({ user: Object })
@@ -164,33 +165,9 @@ const weeklyChallenge = ref([
 
 // 더 많은 랭킹 데이터 생성
 const allRanking = ref([
-  { id: 1, username: '공부신', tier: '팅커벨', dailyFocusTime: 8.5 },
-  { id: 2, username: '집중왕', tier: '나방', dailyFocusTime: 7.2 },
-  { id: 3, username: '열공러', tier: '나방', dailyFocusTime: 6.8 },
-  { id: 4, username: '스터디킹', tier: '번데기', dailyFocusTime: 6.1 },
-  { id: 5, username: '공부벌레', tier: '번데기', dailyFocusTime: 5.9 },
-  { id: 6, username: '나방이', tier: '번데기', dailyFocusTime: 4.5 },
-  { id: 7, username: '애벌레짱', tier: '애벌레', dailyFocusTime: 4.2 },
-  { id: 8, username: '새싹이', tier: '애벌레', dailyFocusTime: 3.8 },
-  { id: 9, username: '초보자', tier: '알', dailyFocusTime: 2.1 },
-  { id: 10, username: '시작이', tier: '알', dailyFocusTime: 1.5 },
-  // 추가 데이터
-  { id: 11, username: '도전자', tier: '애벌레', dailyFocusTime: 3.7 },
-  { id: 12, username: '열심이', tier: '번데기', dailyFocusTime: 5.2 },
-  { id: 13, username: '꾸준이', tier: '나방', dailyFocusTime: 6.3 },
-  { id: 14, username: '집중러', tier: '애벌레', dailyFocusTime: 4.1 },
-  { id: 15, username: '노력왕', tier: '번데기', dailyFocusTime: 5.8 },
-  { id: 16, username: '성실이', tier: '알', dailyFocusTime: 2.8 },
-  { id: 17, username: '끈기왕', tier: '애벌레', dailyFocusTime: 3.9 },
-  { id: 18, username: '목표달성', tier: '나방', dailyFocusTime: 6.7 },
-  { id: 19, username: '최선이', tier: '번데기', dailyFocusTime: 5.1 },
-  { id: 20, username: '파이팅', tier: '알', dailyFocusTime: 2.3 },
-  { id: 21, username: '학습왕', tier: '팅커벨', dailyFocusTime: 8.1 },
-  { id: 22, username: '집중력', tier: '나방', dailyFocusTime: 6.9 },
-  { id: 23, username: '꿈나무', tier: '애벌레', dailyFocusTime: 4.0 },
-  { id: 24, username: '희망이', tier: '번데기', dailyFocusTime: 5.4 },
-  { id: 25, username: '미래왕', tier: '알', dailyFocusTime: 2.7 }
+  
 ])
+const loading = ref(false)
 
 // 페이지네이션 관련 변수
 const currentPage = ref(1)
@@ -204,8 +181,7 @@ const endRank = computed(() => Math.min(currentPage.value * itemsPerPage, totalU
 
 const paginatedRanking = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage
-  const end = start + itemsPerPage
-  return allRanking.value.slice(start, end)
+  return allRanking.value.slice(start, start + itemsPerPage)
 })
 
 const visiblePages = computed(() => {
@@ -224,6 +200,25 @@ const visiblePages = computed(() => {
   
   return pages
 })
+
+// 실제 API에서 랭킹 불러오기
+async function loadRanking() {
+  loading.value = true
+  try {
+    const res = await api.get('/ranking/study-time', {params: {top_n: 1000}})
+    console.log('랭킹 API 응답 데이터:', res.data)
+    allRanking.value = res.data.map(item => ({
+      id: item.user_id ?? item.deviceId ?? item.userId,
+      username: `사용자 ${item.user_id ?? item.deviceId ?? item.userId}`,  
+      tier: item.tier ?? '알',
+      dailyFocusTime: item.study_time ?? item.studyTime
+    }))
+  } catch (e) {
+    console.error('랭킹 조회 실패', e)
+  } finally {
+    loading.value = false
+  }
+}
 
 // 페이지네이션 함수들
 const goToPage = (page) => {
@@ -258,4 +253,6 @@ const getTierEmoji = (tier) => {
   }
   return tierEmojis[tier] || '🥚'
 }
+
+onMounted(loadRanking)
 </script>

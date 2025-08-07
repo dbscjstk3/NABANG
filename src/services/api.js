@@ -42,3 +42,7 @@ api.interceptors.response.use(
 )
 
 export default api 
+
+export function fetchProgress() {
+  return api.get('/challenges/progress')
+}

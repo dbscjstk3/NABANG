@@ -1,0 +1,10 @@
+services:
+  frontend:
+    build:
+      context: .              # FE_dev 폴더 기준
+      dockerfile: Dockerfile
+    image: nabang-fe:dev
+    container_name: frontend
+    ports:
+      - "3000:80"             # 원하는 외부포트:내부(nginx) 포트
+    restart: unless-stopped
