@@ -38,8 +38,13 @@ public class AuthController {
     @PostMapping("/verify-signup")
     public ResponseEntity<ApiResponse<SignupCompleteResponse>> completeSignup(
             @Valid @RequestBody VerifyEmailRequest request) {
-        authService.completeSignup(request.getEmail(), request.getCode());
-        SignupCompleteResponse data = new SignupCompleteResponse(request.getEmail(), true);
+        TokenDto tokenDto = authService.completeSignup(request.getEmail(), request.getCode());
+        SignupCompleteResponse data = new SignupCompleteResponse(
+                request.getEmail(),
+                true,
+                tokenDto.getAccessToken(),
+                tokenDto.getRefreshToken()
+        );
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("회원가입이 완료되었습니다.", data));
     }

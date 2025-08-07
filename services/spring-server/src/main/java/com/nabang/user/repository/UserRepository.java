@@ -13,6 +13,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByNickname(String nickname);
 
+    Optional<User> findByUserId(Long userId);
+
     @Query("SELECT u.nickname FROM User u WHERE u.userId = :userId")
     String findNicknameByUserId(@Param("userId") Long userId);
 }
