@@ -31,7 +31,7 @@ class MQTTHandler:
         self.client.on_connect = self._on_connect
         self.client.on_message = self._on_message
 
-        # 외부에서 메시지를 처리할 콜백 함수 (예: controller에서 등록)
+        # 외부에서 메시지를 처리할 콜백 함수, controller에서 등록
         self.on_command_callback = on_command_callback
 
         # 브로커 연결 및 루프 시작
@@ -40,6 +40,7 @@ class MQTTHandler:
         self.client.loop_start()
 
     def _on_connect(self, client, userdata, flags, rc):
+        self.status = rc
         print(f"[✔] Connected with result code {rc}")
         client.subscribe(self.sub_topic)
 
@@ -49,13 +50,13 @@ class MQTTHandler:
         if self.on_command_callback:
             self.on_command_callback(msg.topic, msg.payload.decode())
 
-    # === 외부에서 호출할 퍼블리시 함수 ===
+    # === 외부에서 호출할 퍼블리시 함수 ==
+    # 5초 주기로 데이터 전달, 집중도, 센서값, 목표한 시간, 경과 시간, 유효 시간 세트로 보내기
     def publish_data(self, payload: dict):
-        """센싱 데이터 송신: 5초 주기 또는 on_demand"""
         self._publish(self.pub_topic_data, payload)
 
+    # 학습 시작, IoT 제어 등 이벤트를 서버에 전달
     def publish_decision(self, payload: dict):
-        """집중도 등 판단 기반 제어 결과 송신"""
         self._publish(self.pub_topic_deci, payload)
 
     def _publish(self, topic: str, payload: dict):

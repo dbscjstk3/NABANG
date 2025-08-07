@@ -122,7 +122,7 @@ class AIEngine:
         )
         self.drawing = mp.solutions.drawing_utils
 
-    # 랜드마크 추출 함수, 단독으로 호출 가능
+    # 랜드마크 추출 함수, 단독으로 호출 가능, 직접 호출하는 경우 디버깅 용도
     def process_frame(self, frame, draw=False):
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.face_mesh.process(rgb)
@@ -145,16 +145,11 @@ class AIEngine:
         return None, frame
 
     # 프레임의 랜드마크 기반으로 스코어 리턴
-    def predict_current_frame(self, capture):
-        ret, frame = capture.read()
-        if not ret:
-            return None, None
-
-        features, frame = self.process_frame(frame)
+    def predict_current_frame(self, frame):
+        features, _ = self.process_frame(frame)
         if features is None:
-            return None, frame
+            return None
 
-        # === 가중치 기반 점수 계산 ===
         w_eye = 0.35
         w_mouth = 0.175
         w_head_rot = 0.275
@@ -182,15 +177,11 @@ class AIEngine:
             w_iris * iris_score
         )
 
-        return engagement_score, frame
+        return engagement_score
     
-    # 주요 feature 리턴
-    def get_featrues(self, capture):
-        ret, frame = capture.read()
-        if not ret:
-            return None, None
-
-        features, frame = self.process_frame(frame)
+    # 직접 feature 리턴, 좀 더 장기적인 evaluate를 위해 사용
+    def get_featrues(self, frame):
+        features, _ = self.process_frame(frame)
         if features is None:
             return None, frame
         
