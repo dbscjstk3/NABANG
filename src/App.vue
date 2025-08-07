@@ -1,18 +1,18 @@
 <template>
   <div class="min-h-screen bg-gradient-to-br from-orange-50 to-purple-50">
-    <AppHeader 
-      :current-page="$route.name"
-      :is-logged-in="isLoggedIn"
-      :user="user"
-      @logout="handleLogout"
-    />
-    
-    <main class="flex-1">
-      <router-view 
+    <AppHeader
+        :current-page="$route.name"
+        :is-logged-in="isLoggedIn"
         :user="user"
-        @login="handleLogin"
-        @signup="handleSignup"
-        @join-study="joinStudy"
+        @logout="handleLogout"
+    />
+
+    <main class="flex-1">
+      <router-view
+          :user="user"
+          @login="handleLogin"
+          @signup="handleSignup"
+          @join-study="joinStudy"
       />
     </main>
   </div>
@@ -50,21 +50,21 @@ onMounted(() => {
   const savedLoginState = localStorage.getItem('isLoggedIn')
   if (savedLoginState === 'true') {
     isLoggedIn.value = true
-    
+
     // 저장된 사용자 정보 불러오기
     const savedUser = localStorage.getItem('user')
     if (savedUser) {
       Object.assign(user, JSON.parse(savedUser))
     }
   }
-  
+
   // 임시: 기본 사용자 정보 설정 (테스트용)
   if (!user.nickname) {
     console.log('🔧 닉네임이 없어서 테스트용 닉네임 설정')
     user.nickname = '테스트사용자'
     localStorage.setItem('userNickname', '테스트사용자')
   }
-  
+
   console.log('🔧 개발 모드: 로그인 없이 모든 페이지 접근 가능')
   console.log('🔍 onMounted 후 user.nickname:', user.nickname)
 })
@@ -90,23 +90,23 @@ const handleLogin = (loginData) => {
   console.log('🔍 받은 닉네임:', loginData.nickname)
   console.log('🔍 받은 사용자 ID:', loginData.userId)
   console.log('🔍 받은 역할:', loginData.role)
-  
+
   // 사용자 정보 업데이트
   user.nickname = loginData.nickname
   user.userId = loginData.userId
   user.email = loginData.email
   user.role = loginData.role
-  
+
   // localStorage에 사용자 정보 저장
   localStorage.setItem('userNickname', loginData.nickname)
   localStorage.setItem('userId', loginData.userId)
   localStorage.setItem('userEmail', loginData.email)
   localStorage.setItem('userRole', loginData.role)
   localStorage.setItem('user', JSON.stringify(user))
-  
+
   console.log('🔍 업데이트 후 user.nickname:', user.nickname)
   console.log('🔍 저장된 localStorage:', localStorage.getItem('userNickname'))
-  
+
   isLoggedIn.value = true
   router.push('/study-room')
 }
@@ -128,8 +128,23 @@ const handleLogout = async () => {
   } finally {
     // 로컬 상태 정리
     isLoggedIn.value = false
-    localStorage.removeItem('isLoggedIn')
-    localStorage.removeItem('user')
+    
+    // 사용자 객체 초기화
+    Object.assign(user, {
+      nickname: null,
+      userId: null,
+      email: null,
+      role: null,
+      tier: '번데기',
+      exp: 750,
+      maxExp: 1000,
+      expPercent: 75
+    })
+    
+    // localStorage는 AuthService에서 이미 정리했으므로 중복 제거
+    // localStorage.removeItem('isLoggedIn')
+    // localStorage.removeItem('user')
+    
     router.push('/')
   }
 }
