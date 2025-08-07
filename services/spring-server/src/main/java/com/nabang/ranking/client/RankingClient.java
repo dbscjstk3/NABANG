@@ -8,11 +8,7 @@ import java.util.List;
 
 @FeignClient(name = "fastapi-ranking")
 public interface RankingClient {
-    /**
-     * fastapi : /api/fastapi/ranking/study_time?top_n={topN}
-     * 반환 JSON: [{"user_id":"1001","study_time":75.0},…]
-     * 여기서 userId가 deviceId가 됨
-     */
+
     @GetMapping("/api/fastapi/ranking/study_time")
     List<DeviceRankingDto> getStudyTimeRanking(@RequestParam("top_n") int topN);
 }
