@@ -60,6 +60,10 @@ spring:
           fastapi-summary:
             url: http://fastapi-server:8000
 
+  sql:
+    init:
+      mode: always
+
 debug: true
 
 server:

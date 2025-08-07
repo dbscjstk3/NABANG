@@ -13,7 +13,7 @@ public class DeviceMappingServiceImpl implements DeviceMappingService {
     private final UserDeviceRepository userDeviceRepository;
 
     @Override
-    public Long getDeviceIdForUser(Long userId) {
+    public String getDeviceIdForUser(Long userId) {
         UserDevice ud =  userDeviceRepository
                 .findByUserId(userId)
                 .orElseThrow(() -> new EntityNotFoundException("userId로 deviceId 찾기 실패:" + userId));
@@ -21,7 +21,7 @@ public class DeviceMappingServiceImpl implements DeviceMappingService {
     }
 
     @Override
-    public Long getUserIdForDevice(Long deviceId) {
+    public Long getUserIdForDevice(String deviceId) {
         UserDevice ud = userDeviceRepository
                 .findByDeviceId(deviceId)
                 .orElseThrow(() -> new EntityNotFoundException("deviceId로 userId 찾기 실패: " + deviceId));

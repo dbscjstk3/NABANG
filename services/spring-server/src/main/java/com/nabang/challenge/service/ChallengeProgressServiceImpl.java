@@ -24,7 +24,7 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
 
     @Override
     public List<ChallengeProgressDto> getTodayProgress(Long userId) {
-        Long deviceId = deviceMappingService.getDeviceIdForUser(userId);
+        String deviceId = deviceMappingService.getDeviceIdForUser(userId);
 
         List<ChallengeResponseDto> challenges = challengeService.getActiveChallenges();
 

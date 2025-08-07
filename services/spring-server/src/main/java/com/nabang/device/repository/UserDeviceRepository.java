@@ -8,7 +8,7 @@ import java.util.Optional;
 
 @Repository
 public interface UserDeviceRepository extends JpaRepository<UserDevice, Long> {
-    Optional<UserDevice> findByDeviceId(Long deviceId);
+    Optional<UserDevice> findByDeviceId(String deviceId);
 
     Optional<UserDevice> findByUserId(Long userId);
 }

@@ -8,10 +8,10 @@ import lombok.Setter;
 @Setter
 public class DeviceRankingDto {
 
-    @JsonProperty("user_id")
+    @JsonProperty("device_id")
     private String deviceIdStr;
 
-    @JsonProperty("study_time")
-    private double studyTime;
+    @JsonProperty("pure_study_time")
+    private double pureStudyTime;
 
 }

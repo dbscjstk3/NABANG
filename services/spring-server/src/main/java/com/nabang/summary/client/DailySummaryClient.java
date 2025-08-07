@@ -8,5 +8,5 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface DailySummaryClient {
 
     @GetMapping("/api/fastapi/summary/daily/{deviceId}")
-    DailySummaryDto getDailySummary(@PathVariable("deviceId") Long deviceId);
+    DailySummaryDto getDailySummary(@PathVariable("deviceId") String deviceId);
 }

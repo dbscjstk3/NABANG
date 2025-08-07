@@ -1,4 +1,4 @@
-package com.nabang.tier.constant;
+package com.nabang.userTier.constant;
 
 public enum Tier {
     EGG,

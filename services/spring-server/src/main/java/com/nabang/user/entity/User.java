@@ -31,7 +31,7 @@ public class User {
     private String nickname;
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime regDate;
+    private LocalDateTime createdAt;
 
     @Enumerated(EnumType.STRING)
     private Role role;

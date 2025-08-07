@@ -20,7 +20,7 @@ public class UserDevice {
 
     @Id
     @Column(name = "device_id", nullable = false)
-    private Long deviceId;
+    private String deviceId;
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
