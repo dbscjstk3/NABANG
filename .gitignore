@@ -1,9 +1,11 @@
-# ================================
-# 종합 .gitignore for 마이크로서비스 프로젝트
-# (IntelliJ, VSCode, Node.js, Vue.js, Python, Java, Docker)
-# ================================
+# ========================================
+# 🌐 통합 .gitignore for Microservice Project
+# Supports: IntelliJ, VSCode, Java, Spring, Node.js, Vue.js, Python, Docker, MQTT, etc.
+# ========================================
 
-# OS 관련
+# ------------------------------
+# ✅ OS 시스템 파일
+# ------------------------------
 .DS_Store
 .DS_Store?
 ._*
@@ -12,14 +14,19 @@
 ehthumbs.db
 Thumbs.db
 Desktop.ini
+.directory
+.Trash-*
+.nfs*
+.fuse_hidden*
 
-# IDEs 및 에디터
-## IntelliJ IDEA
+# ------------------------------
+# ✅ IDEs & Editors
+# ------------------------------
+## IntelliJ
 .idea/
 *.iws
 *.iml
 *.ipr
-out/
 .idea_modules/
 
 ## VSCode
@@ -28,16 +35,7 @@ out/
 
 ## Eclipse
 .metadata
-bin/
-tmp/
-*.tmp
-*.bak
-*.swp
-*~.nib
-local.properties
 .settings/
-.loadpath
-.recommenders
 .project
 .classpath
 
@@ -46,11 +44,11 @@ local.properties
 *.sublime-workspace
 *~
 
-# Java 관련
+# ------------------------------
+# ✅ Java & Spring Boot
+# ------------------------------
 *.class
 *.log
-*.ctxt
-.mtj.tmp/
 *.jar
 *.war
 *.nar
@@ -60,6 +58,8 @@ local.properties
 *.rar
 hs_err_pid*
 replay_pid*
+spring-*.log
+.attach_pid*
 
 ## Maven
 target/
@@ -74,58 +74,42 @@ buildNumber.properties
 .mvn/wrapper/maven-wrapper.jar
 
 ## Gradle
-.gradle
+.gradle/
 **/build/
 !src/**/build/
 gradle-app.setting
 !gradle-wrapper.jar
 
-# Spring Boot
-spring-*.log
-.attach_pid*
-
-# Python 관련
+# ------------------------------
+# ✅ Python & 환경 설정
+# ------------------------------
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
+.python-version
 *.egg-info/
-.installed.cfg
+.eggs/
 *.egg
 MANIFEST
+.installed.cfg
 
 ## 가상환경
 .env
-.venv
-env/
+.env.*
+.venv/
 venv/
 ENV/
+env/
 env.bak/
 venv.bak/
-.python-version
 
 ## PyCharm
 .idea/
 
-## Jupyter Notebook
+## Jupyter
 .ipynb_checkpoints
-
-## pyenv
-.python-version
 
 ## pipenv
 Pipfile.lock
@@ -133,133 +117,71 @@ Pipfile.lock
 ## poetry
 poetry.lock
 
-# Node.js 관련
+# ------------------------------
+# ✅ Node.js / Vue.js
+# ------------------------------
+## 의존성 디렉토리
 node_modules/
+jspm_packages/
+
+## 로그 및 캐시
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
 .pnpm-debug.log*
-
-## Dependency directories
-jspm_packages/
-
-## npm
-package-lock.json
-
-## Yarn
-yarn.lock
 .yarn-integrity
-.yarn/cache
-.yarn/unplugged
-.yarn/build-state.yml
-.yarn/install-state.gz
-.pnp.*
-
-## Optional npm cache directory
-.npm
-
-## Optional eslint cache
 .eslintcache
-
-## Optional stylelint cache
 .stylelintcache
-
-## Microbundle cache
+.yarn/
+.pnp.*
 .rpt2_cache/
-.rts2_cache_cjs/
-.rts2_cache_es/
-.rts2_cache_umd/
+.rts2_cache_*/
 
-## Optional REPL history
-.node_repl_history
+## 패키지 매니저
+package-lock.json
+yarn.lock
 
-## Coverage directory used by tools like istanbul
-coverage/
-*.lcov
-
-## nyc test coverage
-.nyc_output
-
-# Vue.js 관련
+## 빌드 결과물
 dist/
-.nuxt
-.vuepress/dist
+build/
+.out/
+.nuxt/
+.vuepress/dist/
 .serverless/
 .fusebox/
-
-## Vue CLI 관련
-.env.local
-.env.*.local
-
-# 환경변수 파일
-.env
-.env.local
-.env.development
-.env.test
-.env.production
-.env.staging
-.env.dev
-.env.prod
-
-# 로그 파일
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
-
-# Docker 관련
-.dockerignore
-
-# 데이터베이스 관련
-*.db
-*.sqlite
-*.sqlite3
-mosquitto.db
-
-# MQTT Broker 데이터
-infrastructure/mosquitto/data/
-infrastructure/mosquitto/logs/
-
-# 임시 파일
-*.tmp
-*.temp
+.vite/
 .cache/
 .parcel-cache/
+.awcache/
+.tscache
 
-# 테스트 관련
+## 테스트 및 커버리지
 coverage/
 .nyc_output/
 test-results/
 junit.xml
 
-# 빌드 관련
-build/
-dist/
-out/
-target/
+# ------------------------------
+# ✅ Docker / MQTT
+# ------------------------------
+.dockerignore
+docker-compose.override.yml
+*.pid
 
-# 백업 파일
+## Mosquitto (MQTT 브로커)
+infrastructure/mosquitto/data/
+infrastructure/mosquitto/logs/
+
+# ------------------------------
+# ✅ 기타 / 백업 / 임시 파일
+# ------------------------------
+*.tmp
+*.temp
 *.bak
 *.backup
-*~
-
-# 시스템 파일
-.fuse_hidden*
-.directory
-.Trash-*
-.nfs*
-
-# 기타
-*.pid
+*.swp
 *.seed
-*.tgz
 .lock-wscript
 .grunt
 bower_components
-.tscache
-.awcache
-.rpt2_cache
-.eslintignore

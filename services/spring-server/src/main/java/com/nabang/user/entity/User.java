@@ -22,6 +22,9 @@ public class User {
     private Long userId;
 
     @Column(nullable = false, unique = true, updatable = false)
+    private String deviceId;
+
+    @Column(nullable = false, unique = true, updatable = false)
     private String email;
 
     @Column(nullable = false)
@@ -31,7 +34,7 @@ public class User {
     private String nickname;
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime regDate;
+    private LocalDateTime createdAt;
 
     @Enumerated(EnumType.STRING)
     private Role role;

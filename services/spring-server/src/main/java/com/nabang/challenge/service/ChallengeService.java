@@ -6,12 +6,11 @@ import com.nabang.challenge.dto.ChallengeResponseDto;
 import java.util.List;
 
 public interface ChallengeService {
-    // Challenge 생성
-    ChallengeResponseDto createChallenge(ChallengeRequestDto challengeRequestDto);
+    ChallengeResponseDto createChallenge(ChallengeRequestDto dto);
 
-    // 현재 진행중인 챌린지 모두 조회
-    List<ChallengeResponseDto> getAliveAllChallenges();
+    // 진행 중인 오늘 챌린지 목록 조회
+    List<ChallengeResponseDto> getActiveChallenges();
 
-    // 현재 만료된 챌린지 모두 조회
-    List<ChallengeResponseDto> getExpiredAllChallenges();
+    // 오늘 3시 기준에 이미 생성됐는지 여부
+    boolean hasTodayChallenges();
 }

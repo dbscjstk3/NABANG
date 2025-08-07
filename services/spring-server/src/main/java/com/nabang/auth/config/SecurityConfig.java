@@ -39,14 +39,15 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/spring/auth/**").permitAll()
-                        .requestMatchers("/spring/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-                        .requestMatchers("/spring/auth/validate-token").permitAll() // 토큰 검증용
-                        .requestMatchers("/spring/test/**").hasRole("USER")
-                        .requestMatchers("/spring/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/spring/user/**").hasRole("USER")
-                        .requestMatchers("/spring/challenges/**").hasRole("USER")
-                        .requestMatchers("/spring/studyroom/**").hasRole("USER")
+                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
+                        .requestMatchers("/auth/validate-token").permitAll() // 토큰 검증용
+                        .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
+                        .requestMatchers("/test/**").hasRole("USER")
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/user/**").hasRole("USER")
+                        .requestMatchers("/challenges/**").hasRole("USER")
+                        .requestMatchers("/studyroom/**").hasRole("USER")
                         .anyRequest().authenticated())
                 .userDetailsService(customUserDetailsService)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
@@ -59,7 +60,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.addAllowedOrigin("http://localhost:5173"); // 기존 프론트엔드
+        configuration.addAllowedOrigin("http://localhost:5173");
+        configuration.addAllowedOrigin("http://localhost:5174");// 기존 프론트엔드
         configuration.addAllowedOrigin("http://localhost:8000"); // FastAPI 서버
         configuration.addAllowedOrigin("http://localhost:3000"); // 추가 클라이언트
         configuration.addAllowedMethod("*");

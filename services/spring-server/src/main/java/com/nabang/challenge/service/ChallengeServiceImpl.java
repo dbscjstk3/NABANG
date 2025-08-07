@@ -6,41 +6,42 @@ import com.nabang.challenge.entity.Challenge;
 import com.nabang.challenge.repository.ChallengeRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChallengeServiceImpl implements ChallengeService {
 
-    private final ChallengeRepository challengeRepository;
+    private final ChallengeRepository repo;
 
     @Transactional
     @Override
-    public ChallengeResponseDto createChallenge(ChallengeRequestDto challengeRequestDto) {
-        Challenge challenge = challengeRequestDto.toEntity(challengeRequestDto);
-        challengeRepository.save(challenge);
-        return new ChallengeResponseDto(challenge);
+    public ChallengeResponseDto createChallenge(ChallengeRequestDto dto) {
+        Challenge saved = repo.save(dto.toEntity());
+        return new ChallengeResponseDto(saved);
     }
 
     @Override
-    public List<ChallengeResponseDto> getAliveAllChallenges() {
-        List<Challenge> challenges = challengeRepository.findByFinishedAtAfter(LocalDateTime.now());
-        return challenges.stream()
+    public List<ChallengeResponseDto> getActiveChallenges() {
+        LocalDateTime now = LocalDateTime.now();
+        return repo.findByStartedAtLessThanEqualAndFinishedAtGreaterThanEqual(now, now)
+                .stream()
                 .map(ChallengeResponseDto::new)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<ChallengeResponseDto> getExpiredAllChallenges() {
-        List<Challenge> challenges = challengeRepository.findByFinishedAtBefore(LocalDateTime.now());
-        return challenges.stream()
-                .map(ChallengeResponseDto::new)
-                .collect(Collectors.toList());
+    public boolean hasTodayChallenges() {
+        // 오늘 03:00
+        LocalDate today = LocalDate.now();
+        LocalDateTime start = LocalDateTime.of(today, LocalTime.of(3, 0));
+        LocalDateTime end   = start.plusDays(1);
+        return repo.existsByStartedAtBetween(start, end);
     }
 }

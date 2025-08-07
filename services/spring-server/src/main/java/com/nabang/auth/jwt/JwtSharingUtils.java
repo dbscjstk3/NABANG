@@ -1,5 +1,6 @@
 package com.nabang.auth.jwt;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -12,20 +13,18 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class JwtSharingUtils {
 
+    /**
+     * -- GETTER --
+     *  외부 서버와 공유할 JWT Secret Key 반환
+     *  주의: 이 메서드는 보안이 중요한 환경에서는 사용하지 말 것
+     *
+     * @return JWT Secret Key
+     */
+    @Getter
     @Value("${spring.jwt.secret}")
     private String secretKey;
 
     private final JwtProvider jwtProvider;
-
-    /**
-     * 외부 서버와 공유할 JWT Secret Key 반환
-     * 주의: 이 메서드는 보안이 중요한 환경에서는 사용하지 말 것
-     *
-     * @return JWT Secret Key
-     */
-    public String getSecretKey() {
-        return secretKey;
-    }
 
     /**
      * JWT 토큰의 유효성을 검증
@@ -75,7 +74,7 @@ public class JwtSharingUtils {
     public String getJwtConfigForExternalServer() {
         return String.format("""
             {
-                "algorithm": "HS256",
+                "algorithm": "HS512",
                 "secret_key": "%s",
                 "access_token_expiration": %d,
                 "token_type": "Bearer",

@@ -19,16 +19,19 @@ from app_config import settings
 from redis_stream_consumer import RedisStreamReader
 from websocket_manager import manager
 from mqtt_listener_manager import mqtt_manager
-from redis_publisher import publish_to_redis
+from mongo_transfer import mongo_transfer
+from aggregator import aggregator
+from realtime_api import router as realtime_router
+from ranking_api import router as ranking_router
 
+from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("fastapi-server")
 
 # FastAPI 앱 생성
-api_router = APIRouter(prefix="/api/fastapi") # 루트 프리픽스
 app = FastAPI(title="FastAPI Server", version="1.0.0")
-app.include_router(api_router)
+api_router = APIRouter(prefix="/api/fastapi") # 루트 프리픽스
 
 # CORS 설정 (Spring Boot 서버와 클라이언트 허용)
 app.add_middleware(
@@ -108,6 +111,16 @@ stream_reader = RedisStreamReader(
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
 
+# ------------시작 이벤트--------------------
+@app.on_event("startup")
+async def start_mongo_transfer():
+    # 백그라운드에서 Redis -> MongoDB 이관 루프 실행
+    asyncio.create_task(mongo_transfer.transfer_loop())
+    # 시간별/일별 집계 루프 실행
+    asyncio.create_task(aggregator.start())
+    logger.info("✅ Background tasks started")
+
+
 # Shutdown cleanup
 @app.on_event("shutdown")
 async def on_shutdown():
@@ -116,19 +129,78 @@ async def on_shutdown():
         await mqtt_manager.stop()
 
 # ---------- 엔드포인트 ----------
-
-# 기본 엔드포인트
-@app.get("/")
-async def root():
-    return {"message": "FastAPI Server is running!", "status": "healthy"}
-
-@app.get("/api/health")
-def global_health_check():
-    return JSONResponse(content={"status": "ok"})
-
 @api_router.get("/health")
 def health_check():
     return JSONResponse(content={"status": "ok"})
+
+class MessageRequest(BaseModel):
+    message: str
+
+# OpenAI Responses API 테스트 엔드포인트
+@api_router.post("/test/openai")
+async def test_openai_responses(request: MessageRequest):
+    """
+    OpenAI Responses API 호출 (새로운 형식)
+    """
+    import httpx
+
+    if not settings.GMS_KEY:
+        return {"success": False, "error": "GMS_KEY not configured"}
+
+    url = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions"
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {settings.GMS_KEY}"
+    }
+
+    payload = {
+        "model": "gpt-4o",
+        "max_tokens": 1000,  # 응답 길이 제한
+        "messages": [
+            {
+                "role": "system",
+                "content": f"Today is {datetime.now().strftime('%Y-%m-%d')}."
+            },
+            {
+                "role": "user",
+                "content": request.message
+            }
+        ]
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+
+            result = response.json()
+
+            # Chat Completions API 응답 구조에 맞게 파싱
+            response_text = ""
+            if result.get("choices") and len(result["choices"]) > 0:
+                choice = result["choices"][0]
+                if choice.get("message") and choice["message"].get("content"):
+                    response_text = choice["message"]["content"]
+
+            return {
+                "success": True,
+                "method": "OpenAI Chat Completions API",
+                "input": request.message,
+                "response": response_text,
+                "model": result.get("model", ""),
+                "usage": result.get("usage", {}),
+                "raw_response": result
+            }
+
+    except Exception as e:
+        logger.error(f"OpenAI API 호출 에러: {str(e)}")
+        return {
+            "success": False,
+            "method": "OpenAI Chat Completions API",
+            "error": str(e),
+            "input": request.message,
+            "error_type": type(e).__name__
+        }
 
 # JWT 토큰 검증 테스트 엔드포인트
 @api_router.get("/auth/verify")
@@ -136,37 +208,6 @@ async def verify_token(current_user: dict = Depends(get_current_user)):
     return {
         "message": "Token is valid",
         "user": current_user
-    }
-
-# 사용자 전용 엔드포인트 예시
-@api_router.get("/user/profile")
-async def get_user_profile(current_user: dict = Depends(get_current_user)):
-    return {
-        "message": "User profile from FastAPI",
-        "email": current_user["email"],
-        "role": current_user["role"]
-    }
-
-# 관리자 전용 엔드포인트 예시
-@api_router.get("/admin/stats")
-async def get_admin_stats(admin_user: dict = Depends(get_admin_user)):
-    return {
-        "message": "Admin stats from FastAPI",
-        "admin": admin_user["email"],
-        "data": "Sensitive admin statistics"
-    }
-
-# AI 분석 예시 엔드포인트
-@api_router.post("/ai/analyze")
-async def analyze_data(
-    data: Dict[str, Any],
-    current_user: dict = Depends(get_current_user)
-):
-    return {
-        "message": "AI analysis complete",
-        "user": current_user["email"],
-        "result": f"Analyzed data for user: {current_user['email']}",
-        "input_data": data
     }
 
 # WebSocket (no auth)
@@ -269,6 +310,10 @@ async def stop_mqtt():
 def mqtt_status():
     return {"running": getattr(mqtt_manager, "is_running", False)}
 
+app.include_router(api_router)
+app.include_router(realtime_router)
+app.include_router(ranking_router)
+
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":
-    uvicorn.run("app.main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)
+    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.RELOAD)

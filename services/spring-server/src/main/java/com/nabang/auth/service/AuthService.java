@@ -88,7 +88,7 @@ public class AuthService {
             throw new BadCredentialsException("비밀번호가 일치하지 않습니다.");
         }
 
-        TokenDto tokenDto = jwtProvider.generateTokens(email, user.getRole());
+        TokenDto tokenDto = jwtProvider.generateTokens(email, user.getUserId(), user.getRole());
         saveOrUpdateRefreshToken(user.getUserId(), tokenDto.getRefreshToken());
 
         log.info("로그인 성공: {}", email);
@@ -129,7 +129,7 @@ public class AuthService {
         User user = userRepository.findById(savedRefreshToken.getUserId())
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
-        TokenDto tokenDto = jwtProvider.generateTokens(user.getEmail(), user.getRole());
+        TokenDto tokenDto = jwtProvider.generateTokens(user.getEmail(), user.getUserId(), user.getRole());
 
         savedRefreshToken.updateToken(tokenDto.getRefreshToken());
         refreshTokenRepository.save(savedRefreshToken);
@@ -157,8 +157,9 @@ public class AuthService {
                 .email(signupRequest.getEmail())
                 .password(passwordEncoder.encode(signupRequest.getPassword()))
                 .nickname(signupRequest.getNickname())
+                .deviceId(signupRequest.getDeviceId())
                 .role(Role.USER)
-                .regDate(LocalDateTime.now())
+                .createdAt(LocalDateTime.now())
                 .build();
     }
 

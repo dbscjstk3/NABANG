@@ -31,7 +31,10 @@ class MQTTListenerManager:
             try:
                 payload = msg.payload.decode()
                 data = json.loads(payload)
-                data["_received_at"] = datetime.utcnow().isoformat()
+
+                # 서버 수신 시각을 timestamp로 추가
+                data["timestamp"] = datetime.now().isoformat()
+
                 # 스레드에서 실행되므로 안전하게 메인 루프에 던짐
                 asyncio.run_coroutine_threadsafe(publish_to_redis(data), loop)
             except Exception as e:
@@ -42,28 +45,23 @@ class MQTTListenerManager:
         async with self._lock:
             if self.started:
                 return
+
             loop = asyncio.get_running_loop()
             self.client = mqtt_client.Client()
             self.client.on_connect = self._on_connect
             self.client.on_message = self._make_on_message(loop)
-            try:
-                self.client.connect(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, keepalive=60)
-            except Exception as e:
-                logger.error(f"[MQTT] 브로커 연결 실패: {e}")
-                raise
+            self.client.connect(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, keepalive=60)
             self.client.loop_start()  # 논블로킹
             self.started = True
             logger.info("[MQTT] Listener 시작 via API")
 
     async def stop(self):
         async with self._lock:
-            if not self.started or not self.client:
+            if not self.started:
                 return
+
             self.client.loop_stop()
-            try:
-                self.client.disconnect()
-            except Exception as e:
-                logger.warning(f"[MQTT] disconnect 중 에러: {e}")
+            self.client.disconnect()
             self.started = False
             logger.info("[MQTT] Listener 정지 via API")
 
