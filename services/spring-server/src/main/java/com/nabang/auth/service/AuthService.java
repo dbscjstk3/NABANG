@@ -158,7 +158,7 @@ public class AuthService {
                 .password(passwordEncoder.encode(signupRequest.getPassword()))
                 .nickname(signupRequest.getNickname())
                 .role(Role.USER)
-                .regDate(LocalDateTime.now())
+                .createdAt(LocalDateTime.now())
                 .build();
     }
 
