@@ -3,6 +3,7 @@ package com.nabang.auth.config;
 import com.nabang.auth.jwt.JwtAuthenticationFilter;
 import com.nabang.auth.jwt.JwtProvider;
 import com.nabang.auth.service.CustomUserDetailsService;
+import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +26,7 @@ public class SecurityConfig {
 
     private final JwtProvider jwtProvider;
     private final CustomUserDetailsService customUserDetailsService;
+    private final UserRepository userRepository;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -50,7 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/studyroom/**").hasRole("USER")
                         .anyRequest().authenticated())
                 .userDetailsService(customUserDetailsService)
-                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, userRepository),
                         UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

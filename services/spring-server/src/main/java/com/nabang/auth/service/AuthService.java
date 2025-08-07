@@ -1,6 +1,7 @@
 package com.nabang.auth.service;
 
 import com.nabang.auth.dto.LoginRequest;
+import com.nabang.auth.dto.LoginResponse;
 import com.nabang.auth.dto.SignupRequest;
 import com.nabang.auth.dto.TokenDto;
 import com.nabang.auth.entity.RefreshToken;
@@ -76,7 +77,7 @@ public class AuthService {
      * 로그인
      */
     @Transactional
-    public TokenDto login(LoginRequest loginRequest) {
+    public LoginResponse login(LoginRequest loginRequest) {
         String email = loginRequest.getEmail();
         log.info("로그인 시도: {}", email);
 
@@ -91,8 +92,14 @@ public class AuthService {
         TokenDto tokenDto = jwtProvider.generateTokens(email, user.getUserId(), user.getRole());
         saveOrUpdateRefreshToken(user.getUserId(), tokenDto.getRefreshToken());
 
-        log.info("로그인 성공: {}", email);
-        return tokenDto;
+        return LoginResponse.builder()
+                .accessToken(tokenDto.getAccessToken())
+                .refreshToken(tokenDto.getRefreshToken())
+                .userId(user.getUserId())
+                .email(user.getEmail())
+                .nickname(user.getNickname())
+                .role(user.getRole())
+                .build();
     }
 
     /**

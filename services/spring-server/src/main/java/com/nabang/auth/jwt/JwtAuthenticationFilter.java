@@ -2,6 +2,8 @@ package com.nabang.auth.jwt;
 
 import com.nabang.auth.dto.CustomUserPrincipal;
 import com.nabang.user.entity.Role;
+import com.nabang.user.entity.User;
+import com.nabang.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +22,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
@@ -49,7 +52,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Role role = jwtProvider.extractRole(token);
         Long userId = jwtProvider.extractUserId(token);
 
-        CustomUserPrincipal userPrincipal = new CustomUserPrincipal(userId, "", email, "", "", role);
+        // 데이터베이스에서 사용자 정보 조회
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalStateException("사용자를 찾을 수 없습니다."));
+
+        CustomUserPrincipal userPrincipal = new CustomUserPrincipal(
+                userId,
+                user.getDeviceId(),
+                email,
+                "",
+                user.getNickname(),
+                role
+        );
         return new UsernamePasswordAuthenticationToken(userPrincipal, "", userPrincipal.getAuthorities());
     }
 }

@@ -59,9 +59,9 @@ public class AuthController {
      * 로그인
      */
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<TokenDto>> login(@Valid @RequestBody LoginRequest loginRequest) {
-        TokenDto tokenDto = authService.login(loginRequest);
-        return ResponseEntity.ok(ApiResponse.success("로그인 성공", tokenDto));
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest loginRequest) {
+        LoginResponse loginResponse = authService.login(loginRequest);
+        return ResponseEntity.ok(ApiResponse.success("로그인 성공", loginResponse));
     }
 
     /**
