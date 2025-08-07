@@ -1,7 +1,11 @@
+// src/main/java/com/nabang/challenge/controller/ChallengeController.java
 package com.nabang.challenge.controller;
 
+import com.nabang.challenge.dto.ChallengeProgressDto;
 import com.nabang.challenge.dto.ChallengeResponseDto;
+import com.nabang.challenge.service.ChallengeProgressService;
 import com.nabang.challenge.service.ChallengeService;
+import com.nabang.common.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,14 +17,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ChallengeController {
 
-    private final ChallengeService service;
+    private final ChallengeProgressService progressService;
 
     /**
-     * 오늘 생성된(진행 중) 챌린지 전체 조회
+     * 오늘 챌린지 진행률 조회
+     * @return
      */
-    @GetMapping("/today")
-    public ResponseEntity<List<ChallengeResponseDto>> getToday() {
-        List<ChallengeResponseDto> list = service.getTodayChallenges();
-        return ResponseEntity.ok(list);
+    @GetMapping("/progress")
+    public ResponseEntity<List<ChallengeProgressDto>> getProgress() {
+        Long userId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(progressService.getTodayProgress(userId));
     }
 }

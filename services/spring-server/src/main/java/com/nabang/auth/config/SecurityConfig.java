@@ -60,7 +60,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.addAllowedOrigin("http://localhost:5173"); // 기존 프론트엔드
+        configuration.addAllowedOrigin("http://localhost:5173");
+        configuration.addAllowedOrigin("http://localhost:5174");// 기존 프론트엔드
         configuration.addAllowedOrigin("http://localhost:8000"); // FastAPI 서버
         configuration.addAllowedOrigin("http://localhost:3000"); // 추가 클라이언트
         configuration.addAllowedMethod("*");

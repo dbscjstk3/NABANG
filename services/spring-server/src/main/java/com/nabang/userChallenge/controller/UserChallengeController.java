@@ -1,11 +1,15 @@
 package com.nabang.userChallenge.controller;
 
+import com.nabang.common.util.SecurityUtils;
+import com.nabang.userChallenge.dto.UserChallengeDto;
+import com.nabang.userChallenge.entity.UserChallenge;
 import com.nabang.userChallenge.service.UserChallengeServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/user-challenges")
@@ -14,6 +18,23 @@ public class UserChallengeController {
 
     private final UserChallengeServiceImpl userChallengeService;
 
-//    @PostMapping("/complete/{challengeId}")
-//    public ResponseEntity<>
+    @PostMapping("/complete/{challengeId}")
+    public ResponseEntity<Void> complete(
+            @PathVariable Long challengeId
+    ){
+        Long userId = SecurityUtils.getCurrentUserId();
+        userChallengeService.completeChallenge(userId, challengeId);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/list")
+    public ResponseEntity<List<UserChallengeDto>> list() {
+        Long userId = SecurityUtils.getCurrentUserId();
+        List<UserChallenge> list = userChallengeService.getCompletedByUser(userId);
+        List<UserChallengeDto> dto = list.stream()
+                .map(uc -> new UserChallengeDto(uc.getChallengeId(), uc.getCompletedAt()))
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(dto);
+    }
+
 }

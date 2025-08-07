@@ -2,8 +2,13 @@ package com.nabang;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
-@SpringBootApplication
+@SpringBootApplication(
+		exclude = RedisRepositoriesAutoConfiguration.class
+)
+@EnableFeignClients(basePackages = "com.nabang")
 public class NabangApplication {
 
 	public static void main(String[] args) {
