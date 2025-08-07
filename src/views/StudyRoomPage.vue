@@ -173,49 +173,6 @@
             </div>
           </div>
         </div>
-
-         <!-- 집중도 그래프 -->
-         <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-3xl shadow-lg p-6 border border-blue-200">
-          <div class="mb-6">
-            <h3 class="text-xl font-bold text-gray-800">📊 집중도 그래프</h3>
-          </div>
-          
-          <div class="text-center mb-6">
-            <div class="w-20 h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <span class="text-white text-2xl font-bold">📈</span>
-            </div>
-            <p class="text-gray-700 text-sm leading-relaxed">
-              오늘의 집중도 변화를 확인해보세요
-            </p>
-          </div>
-
-          <!-- 집중도 미니 그래프 -->
-          <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-sm font-medium text-gray-700">오늘의 집중도</span>
-              <span class="text-sm text-blue-600 font-bold">{{ averageFocus }}%</span>
-            </div>
-            <svg viewBox="0 0 120 32" class="w-full h-8">
-              <polyline
-                :points="miniFocusPoints"
-                fill="none"
-                stroke="#3b82f6"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <circle
-                v-for="(y, i) in miniFocusY"
-                :key="i"
-                :cx="i * 13 + 5"
-                :cy="y"
-                r="2"
-                fill="#3b82f6"
-                opacity="0.7"
-              />
-            </svg>
-          </div>
-        </div>
       </div>
 
       <!-- Right Column - Statistics & Calendar -->
@@ -286,7 +243,10 @@
         <!-- Study Calendar - Large Size -->
         <div class="bg-white rounded-3xl shadow-lg p-8 mb-8 border border-gray-100 hover:shadow-xl transition-shadow">
           <div class="flex items-center justify-between mb-8">
-            <h3 class="text-2xl font-bold text-gray-800">학습 캘린더</h3>
+            <div>
+              <h3 class="text-2xl font-bold text-gray-800">학습 캘린더</h3>
+              <p class="text-gray-500 mt-1">{{ getCurrentMonthYear() }}</p>
+            </div>
             <div class="flex items-center space-x-4 text-sm">
               <div class="flex items-center space-x-2">
                 <div class="w-4 h-4 bg-orange-400 rounded-full shadow-sm"></div>
@@ -312,12 +272,22 @@
             <!-- Calendar dates -->
             <div class="grid grid-cols-7 gap-3">
               <div v-for="date in calendarDates" :key="date.date" class="aspect-square">
-                <div class="h-full rounded-2xl p-3 hover:shadow-lg transition-all cursor-pointer border-2 flex flex-col justify-between transform hover:scale-105"
-                     :class="date.hasStudy ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:border-orange-300' : 'bg-gray-50 border-gray-200 hover:border-gray-300 hover:bg-gray-100'">
+                <div @click="openDateDetail(date)" class="h-full rounded-2xl p-3 hover:shadow-lg transition-all cursor-pointer border-2 flex flex-col justify-between transform hover:scale-105"
+                     :class="[
+                       date.isToday ? 'bg-gradient-to-br from-blue-100 to-blue-200 border-blue-400 ring-2 ring-blue-300' : 
+                       date.isFutureDate ? 'bg-gray-50 border-gray-200 opacity-50' :
+                       date.hasStudy ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:border-orange-300' : 
+                       'bg-gray-50 border-gray-200 hover:border-gray-300 hover:bg-gray-100',
+                       !date.isCurrentMonth ? 'opacity-40' : ''
+                     ]">
                   
                   <!-- Date number -->
                   <div class="text-right">
-                    <span class="font-bold text-lg" :class="date.hasStudy ? 'text-orange-700' : 'text-gray-500'">
+                    <span class="font-bold text-lg" :class="[
+                      date.isToday ? 'text-blue-700' : 
+                      date.isFutureDate ? 'text-gray-400' :
+                      date.hasStudy ? 'text-orange-700' : 'text-gray-500'
+                    ]">
                       {{ date.day }}
                     </span>
                   </div>
@@ -332,12 +302,155 @@
                     </div>
                   </div>
                   
+                  <!-- Future date -->
+                  <div v-else-if="date.isFutureDate" class="text-xs text-gray-300 text-center font-medium">
+                    예정
+                  </div>
+                  
                   <!-- Empty state -->
                   <div v-else class="text-xs text-gray-400 text-center font-medium">
                     휴식
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date Detail Popup Modal -->
+        <div v-if="showDateDetail" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" @click.self="closeDateDetail">
+          <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto transform transition-all duration-300 scale-100">
+            <!-- Modal Header -->
+            <div class="sticky top-0 bg-white rounded-t-3xl border-b border-gray-100 p-6 flex items-center justify-between">
+              <div>
+                <h3 class="text-2xl font-bold text-gray-900">
+                  {{ selectedDate?.date }} 학습 상세
+                </h3>
+                <p class="text-gray-500 mt-1">
+                  {{ selectedDate?.isCurrentMonth ? '현재 달' : '다른 달' }} · 
+                  {{ selectedDate?.hasStudy ? '학습 완료' : '휴식일' }}
+                </p>
+              </div>
+              <button @click="closeDateDetail" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="p-6 space-y-6">
+              <!-- 미래 날짜 -->
+              <div v-if="selectedDate?.isFutureDate" class="text-center py-8">
+                <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span class="text-3xl">🔮</span>
+                </div>
+                <h4 class="text-xl font-semibold text-gray-700 mb-2">미래 날짜</h4>
+                <p class="text-gray-500">아직 도래하지 않은 날짜입니다.</p>
+              </div>
+              
+              <!-- 학습이 없는 날 -->
+              <div v-else-if="!selectedDate?.hasStudy" class="text-center py-8">
+                <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span class="text-3xl">😴</span>
+                </div>
+                <h4 class="text-xl font-semibold text-gray-700 mb-2">휴식일</h4>
+                <p class="text-gray-500">이 날은 학습 기록이 없습니다.</p>
+              </div>
+
+              <!-- 학습이 있는 날 -->
+              <div v-else class="space-y-6">
+                <!-- 기본 통계 -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div class="bg-orange-50 rounded-2xl p-4 text-center border border-orange-100">
+                    <div class="text-2xl font-bold text-orange-600">{{ selectedDate?.studyTime }}h</div>
+                    <div class="text-sm text-orange-500 font-medium">총 학습시간</div>
+                  </div>
+                  <div class="bg-blue-50 rounded-2xl p-4 text-center border border-blue-100">
+                    <div class="text-2xl font-bold text-blue-600">{{ selectedDate?.focus }}%</div>
+                    <div class="text-sm text-blue-500 font-medium">평균 집중도</div>
+                  </div>
+                  <div class="bg-green-50 rounded-2xl p-4 text-center border border-green-100">
+                    <div class="text-2xl font-bold text-green-600">{{ selectedDate?.detailedStats?.sessionCount }}</div>
+                    <div class="text-sm text-green-500 font-medium">학습 세션</div>
+                  </div>
+                  <div class="bg-purple-50 rounded-2xl p-4 text-center border border-purple-100">
+                    <div class="text-2xl font-bold text-purple-600">{{ selectedDate?.detailedStats?.breakTime }}h</div>
+                    <div class="text-sm text-purple-500 font-medium">휴식시간</div>
+                  </div>
+                </div>
+
+                <!-- 추가 정보 -->
+                <div class="grid md:grid-cols-2 gap-6">
+                  <div class="bg-gray-50 rounded-2xl p-5">
+                    <h5 class="font-semibold text-gray-800 mb-3 flex items-center">
+                      <span class="w-2 h-2 bg-orange-400 rounded-full mr-2"></span>
+                      학습 세부 정보
+                    </h5>
+                    <div class="space-y-2 text-sm">
+                      <div class="flex justify-between">
+                        <span class="text-gray-600">평균 세션 시간</span>
+                        <span class="font-medium">{{ selectedDate?.detailedStats?.avgSessionTime }}h</span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-gray-600">최고 집중 시간</span>
+                        <span class="font-medium">{{ selectedDate?.detailedStats?.peakFocusTime }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 과목별 학습 시간 -->
+                  <div class="bg-gray-50 rounded-2xl p-5">
+                    <h5 class="font-semibold text-gray-800 mb-3 flex items-center">
+                      <span class="w-2 h-2 bg-blue-400 rounded-full mr-2"></span>
+                      과목별 학습시간
+                    </h5>
+                    <div class="space-y-2">
+                      <div v-for="subject in selectedDate?.detailedStats?.subjects" :key="subject.name" 
+                           class="flex items-center justify-between">
+                        <div class="flex items-center">
+                          <span class="inline-block w-3 h-3 rounded-full mr-2" :class="subject.color.split(' ')[0]"></span>
+                          <span class="text-sm font-medium">{{ subject.name }}</span>
+                        </div>
+                        <span class="text-sm font-bold">{{ subject.time }}h</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 시간대별 집중도 -->
+                <div class="bg-gray-50 rounded-2xl p-5">
+                  <h5 class="font-semibold text-gray-800 mb-4 flex items-center">
+                    <span class="w-2 h-2 bg-green-400 rounded-full mr-2"></span>
+                    시간대별 집중도
+                  </h5>
+                  <div class="grid grid-cols-12 gap-1">
+                    <div v-for="hour in Array.from({length: 24}, (_, i) => i)" :key="hour" 
+                         class="text-center">
+                      <div class="h-16 bg-gray-200 rounded-lg mb-1 relative overflow-hidden">
+                        <div v-if="selectedDate?.detailedStats?.hourlyFocus?.find(h => h.hour === hour)" 
+                             class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-green-400 to-green-300 rounded-lg transition-all duration-500"
+                             :style="{ height: `${(selectedDate.detailedStats.hourlyFocus.find(h => h.hour === hour)?.focus || 0)}%` }">
+                        </div>
+                      </div>
+                      <div class="text-xs text-gray-500 font-medium">{{ hour }}</div>
+                    </div>
+                  </div>
+                  <div class="flex justify-between items-center mt-3 text-xs text-gray-500">
+                    <span>0시</span>
+                    <span>집중도 (%)</span>
+                    <span>23시</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="sticky bottom-0 bg-white rounded-b-3xl border-t border-gray-100 p-6">
+              <button @click="closeDateDetail" 
+                      class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-2xl transition-colors">
+                닫기
+              </button>
             </div>
           </div>
         </div>
@@ -542,16 +655,106 @@ const goalSettings = reactive({
   weekly: 35
 })
 
+// 현재 날짜 기준 캘린더 생성 함수
+const generateCalendarDates = () => {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = now.getMonth() // 0부터 시작 (0 = 1월)
+  
+  // 해당 월의 마지막 날짜 구하기
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  
+  // 해당 월의 첫 번째 날이 무슨 요일인지 구하기 (0 = 일요일)
+  const firstDayOfWeek = new Date(year, month, 1).getDay()
+  
+  const dates = []
+  
+  // 이전 달의 마지막 날들로 빈 칸 채우기
+  const prevMonth = month === 0 ? 11 : month - 1
+  const prevYear = month === 0 ? year - 1 : year
+  const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate()
+  
+  for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+    const day = daysInPrevMonth - i
+    dates.push({
+      date: `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      day: day,
+      hasStudy: Math.random() > 0.7, // 이전 달은 학습 빈도 낮게
+      studyTime: Math.random() > 0.7 ? (Math.random() * 4 + 1).toFixed(1) : 0,
+      focus: Math.random() > 0.7 ? Math.floor(Math.random() * 30) + 50 : 0,
+      isCurrentMonth: false
+    })
+  }
+  
+  // 현재 달의 날짜들
+  const today = now.getDate()
+  for (let day = 1; day <= daysInMonth; day++) {
+    const isFutureDate = day > today
+    const isToday = day === today
+    
+    // 오늘 날짜는 dailyStats 값을 사용, 나머지는 랜덤 생성
+    let hasStudy, studyTime, focus
+    
+    if (isFutureDate) {
+      hasStudy = false
+      studyTime = 0
+      focus = 0
+    } else if (isToday) {
+      // 오늘 날짜는 dailyStats 값 사용
+      hasStudy = true // dailyStats가 있다는 것은 학습이 있다는 의미
+      studyTime = dailyStats.studyTime.toString()
+      focus = Math.floor(dailyStats.achievement * 0.8 + 20) // achievement를 기반으로 집중도 계산 (20-100%)
+    } else {
+      // 과거 날짜는 랜덤 생성
+      hasStudy = Math.random() > 0.3
+      studyTime = hasStudy ? (Math.random() * 6 + 1).toFixed(1) : 0
+      focus = hasStudy ? Math.floor(Math.random() * 40) + 60 : 0
+    }
+    
+    dates.push({
+      date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      day: day,
+      hasStudy: hasStudy,
+      studyTime: studyTime,
+      focus: focus,
+      isCurrentMonth: true,
+      isToday: isToday,
+      isFutureDate: isFutureDate
+    })
+  }
+  
+  // 다음 달의 첫 번째 날들로 나머지 칸 채우기 (총 42칸이 되도록)
+  const totalCells = 42 // 6주 * 7일
+  const remainingCells = totalCells - dates.length
+  const nextMonth = month === 11 ? 0 : month + 1
+  const nextYear = month === 11 ? year + 1 : year
+  
+  for (let day = 1; day <= remainingCells; day++) {
+    dates.push({
+      date: `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      day: day,
+      hasStudy: false, // 다음 달은 미래이므로 학습 데이터 없음
+      studyTime: 0,
+      focus: 0,
+      isCurrentMonth: false,
+      isFutureDate: true
+    })
+  }
+  
+  return dates
+}
+
 // Large calendar with study time and focus data
-const calendarDates = ref([
-  ...Array.from({ length: 35 }, (_, i) => ({
-    date: `2024-01-${i + 1}`,
-    day: i + 1,
-    hasStudy: Math.random() > 0.3,
-    studyTime: Math.random() > 0.3 ? (Math.random() * 6 + 1).toFixed(1) : 0,
-    focus: Math.random() > 0.3 ? Math.floor(Math.random() * 40) + 60 : 0
-  }))
-])
+const calendarDates = ref(generateCalendarDates())
+
+// 현재 월과 연도 표시 함수
+const getCurrentMonthYear = () => {
+  const now = new Date()
+  return now.toLocaleDateString('ko-KR', { 
+    year: 'numeric', 
+    month: 'long' 
+  })
+}
 
 // 공부 상태 관련 변수
 const isStudying = ref(false)
@@ -559,6 +762,46 @@ const showNotification = ref(false)
 const notificationMessage = ref('')
 const notificationEnter = ref(false)
 let notificationTimer = null
+
+// 날짜 상세 팝업 관련 변수
+const showDateDetail = ref(false)
+const selectedDate = ref(null)
+
+// 날짜 클릭 핸들러
+const openDateDetail = (date) => {
+  // 미래 날짜이거나 학습이 없는 날은 상세 데이터 생성하지 않음
+  if (date.isFutureDate || !date.hasStudy) {
+    selectedDate.value = { ...date }
+  } else {
+    // 더 상세한 데이터 생성 (실제로는 API에서 가져올 데이터)
+    selectedDate.value = {
+      ...date,
+      detailedStats: {
+        totalStudyTime: date.studyTime,
+        breakTime: (Math.random() * 2).toFixed(1),
+        sessionCount: Math.floor(Math.random() * 4) + 1,
+        avgSessionTime: (parseFloat(date.studyTime) / (Math.floor(Math.random() * 4) + 1)).toFixed(1),
+        peakFocusTime: `${Math.floor(Math.random() * 12) + 9}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
+        subjects: [
+          { name: '수학', time: (Math.random() * 2 + 1).toFixed(1), color: 'bg-blue-100 text-blue-700' },
+          { name: '영어', time: (Math.random() * 2 + 1).toFixed(1), color: 'bg-green-100 text-green-700' },
+          { name: '국어', time: (Math.random() * 1.5 + 0.5).toFixed(1), color: 'bg-purple-100 text-purple-700' }
+        ].slice(0, Math.floor(Math.random() * 3) + 1),
+        hourlyFocus: Array.from({ length: 24 }, (_, i) => ({
+          hour: i,
+          focus: Math.random() > 0.7 ? Math.floor(Math.random() * 40) + 60 : 0
+        })).filter(h => h.focus > 0)
+      }
+    }
+  }
+  showDateDetail.value = true
+}
+
+// 팝업 닫기
+const closeDateDetail = () => {
+  showDateDetail.value = false
+  selectedDate.value = null
+}
 
 // 공부 상태 토글 함수
 const toggleStudy = () => {
