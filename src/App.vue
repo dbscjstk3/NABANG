@@ -28,18 +28,25 @@ const router = useRouter()
 const isLoggedIn = ref(true) // 임시로 로그인 상태로 설정
 
 const user = reactive({
-  nickname: '나방이',
+  nickname: localStorage.getItem('userNickname'),
+  userId: localStorage.getItem('userId'),
+  email: localStorage.getItem('userEmail'),
+  role: localStorage.getItem('userRole'),
   tier: '번데기',
   exp: 750,
   maxExp: 1000,
   expPercent: 75
 })
 
+console.log('🔍 초기 사용자 정보:', user.nickname)
+console.log('🔍 localStorage userNickname:', localStorage.getItem('userNickname'))
+console.log('🔍 localStorage user:', localStorage.getItem('user'))
+console.log('🔍 isLoggedIn:', isLoggedIn.value)
+
 // 로그인 상태를 localStorage에서 불러오기 (임시로 비활성화)
 onMounted(() => {
   // 임시로 인증 가드 비활성화 (개발 편의를 위해)
   // TODO: 실제 서비스 배포 시에는 아래 주석을 해제하고 활성화
-  /*
   const savedLoginState = localStorage.getItem('isLoggedIn')
   if (savedLoginState === 'true') {
     isLoggedIn.value = true
@@ -50,10 +57,16 @@ onMounted(() => {
       Object.assign(user, JSON.parse(savedUser))
     }
   }
-  */
   
-  // 임시: 기본 사용자 정보 설정
+  // 임시: 기본 사용자 정보 설정 (테스트용)
+  if (!user.nickname) {
+    console.log('🔧 닉네임이 없어서 테스트용 닉네임 설정')
+    user.nickname = '테스트사용자'
+    localStorage.setItem('userNickname', '테스트사용자')
+  }
+  
   console.log('🔧 개발 모드: 로그인 없이 모든 페이지 접근 가능')
+  console.log('🔍 onMounted 후 user.nickname:', user.nickname)
 })
 
 // 로그인 상태 변경 시 localStorage에 저장
@@ -66,8 +79,34 @@ watch(isLoggedIn, (newValue) => {
   }
 })
 
+// user 객체 변경 감지
+watch(user, (newUser) => {
+  console.log('🔍 user 객체 변경됨:', newUser)
+  console.log('🔍 새로운 닉네임:', newUser.nickname)
+}, { deep: true })
+
 const handleLogin = (loginData) => {
-  console.log('로그인 시도:', loginData)
+  console.log('🔍 로그인 시도:', loginData)
+  console.log('🔍 받은 닉네임:', loginData.nickname)
+  console.log('🔍 받은 사용자 ID:', loginData.userId)
+  console.log('🔍 받은 역할:', loginData.role)
+  
+  // 사용자 정보 업데이트
+  user.nickname = loginData.nickname
+  user.userId = loginData.userId
+  user.email = loginData.email
+  user.role = loginData.role
+  
+  // localStorage에 사용자 정보 저장
+  localStorage.setItem('userNickname', loginData.nickname)
+  localStorage.setItem('userId', loginData.userId)
+  localStorage.setItem('userEmail', loginData.email)
+  localStorage.setItem('userRole', loginData.role)
+  localStorage.setItem('user', JSON.stringify(user))
+  
+  console.log('🔍 업데이트 후 user.nickname:', user.nickname)
+  console.log('🔍 저장된 localStorage:', localStorage.getItem('userNickname'))
+  
   isLoggedIn.value = true
   router.push('/study-room')
 }

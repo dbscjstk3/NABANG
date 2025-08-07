@@ -28,7 +28,7 @@
               class="text-gray-700 hover:text-orange-500 font-medium transition-colors whitespace-nowrap text-sm"
               :class="{ 'text-orange-500 font-semibold': currentPage === 'Study' }"
             >
-              스터디룸
+              스터디
             </router-link>
             <router-link 
               to="/ranking"
@@ -106,7 +106,7 @@
             class="text-gray-700 hover:text-orange-500 font-medium transition-colors px-4 py-2 rounded-lg hover:bg-gray-50"
             :class="{ 'text-orange-500 font-semibold bg-orange-50': currentPage === 'Study' }"
           >
-            스터디룸
+            스터디
           </router-link>
           <router-link 
             to="/ranking"
@@ -141,12 +141,22 @@
 </template>
 
 <script setup>
-import { defineProps, defineEmits, ref } from 'vue'
+import { ref, watchEffect } from 'vue'
 
-defineProps({
+const props = defineProps({
   currentPage: String,
   isLoggedIn: Boolean,
   user: Object
+})
+
+// props 변경 감지
+watchEffect(() => {
+  console.log('🔍 AppHeader props:', {
+    currentPage: props.currentPage,
+    isLoggedIn: props.isLoggedIn,
+    user: props.user,
+    userNickname: props.user?.nickname
+  })
 })
 
 const emit = defineEmits(['logout'])
