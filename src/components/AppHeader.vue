@@ -7,7 +7,7 @@
             <img 
               src="/images/nabang-logo.png" 
               alt="나방 로고" 
-              class="w-7 h-7 object-contain shadow-sm"
+              class="w-7 h-7 object-contain"
             />
             <router-link to="/" class="text-xl font-bold text-gray-900 hover:text-orange-500 transition-colors">
               나방
