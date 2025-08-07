@@ -166,7 +166,7 @@ public class AuthService {
                 .nickname(signupRequest.getNickname())
                 .deviceId(signupRequest.getDeviceId())
                 .role(Role.USER)
-                .regDate(LocalDateTime.now())
+                .createdAt(LocalDateTime.now())
                 .build();
     }
 

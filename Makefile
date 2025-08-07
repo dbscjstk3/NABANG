@@ -18,7 +18,7 @@ help:
 # Docker에서 실행 (기본)
 run:
 	@echo "Starting application in Docker..."
-	docker-compose up --build
+	docker-compose up --build -d
 
 # Docker 서비스 시작 (백그라운드)
 docker-up:
@@ -40,7 +40,7 @@ restart:
 	@echo "1. Stopping Docker containers..."
 	docker-compose down
 	@echo "2. Rebuilding and starting..."
-	docker-compose up --build
+	docker-compose up --build -d
 	@echo "Quick restart finished!"
 
 # 완전 재시작: Docker 완전 정리 → 다시 빌드 및 실행 (캐시 정리 제외)
@@ -51,7 +51,7 @@ re:
 	@echo "2. Removing Docker images..."
 	docker-compose down --rmi all
 	@echo "3. Rebuilding and starting all services..."
-	docker-compose up --build
+	docker-compose up --build -d
 	@echo "Complete restart finished!"
 
 # Docker에서 테스트 실행
