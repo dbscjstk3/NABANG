@@ -22,6 +22,9 @@ public class User {
     private Long userId;
 
     @Column(nullable = false, unique = true, updatable = false)
+    private String deviceId;
+
+    @Column(nullable = false, unique = true, updatable = false)
     private String email;
 
     @Column(nullable = false)
