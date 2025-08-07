@@ -148,7 +148,13 @@ class AIEngine:
     def predict_current_frame(self, frame):
         features, _ = self.process_frame(frame)
         if features is None:
-            return None
+            features = {}
+            features["Left Eye Open"] = 1
+            features["Right Eye Open"] = 1
+            features["Mouth Closed"] = 1
+            features["Head Rotation (LR)"] = 1
+            features["Head Tilt (Up/Down)"] = 1
+            features["Iris Centering"] = 1
 
         w_eye = 0.35
         w_mouth = 0.175
@@ -183,6 +189,31 @@ class AIEngine:
     def get_featrues(self, frame):
         features, _ = self.process_frame(frame)
         if features is None:
-            return None, frame
+            features = {}
+            features["Left Eye Open"] = 1
+            features["Right Eye Open"] = 1
+            features["Mouth Closed"] = 1
+            features["Head Rotation (LR)"] = 1
+            features["Head Tilt (Up/Down)"] = 1
+            features["Iris Centering"] = 1
         
         return features
+    
+
+if __name__ == '__main__':
+    capture = cv2.VideoCapture(0)
+    ai = AIEngine()
+
+    cam_check = 0
+    while True:
+        ret, frame = capture.read()
+        if not ret:
+            cam_check += 1
+            if cam_check > 100:
+                break
+            continue
+        else :
+            cam_check = 0
+
+        features = ai.get_featrues(frame)
+        print(features)

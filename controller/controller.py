@@ -1,5 +1,7 @@
 from edge_ai.ai_engine import AIEngine
 from mqtt.mqtt_client import MQTTHandler
+from evaluate.evaluator import Evaluator
+from sensor.sensor import SensorReader
 import time
 import cv2
 import os
@@ -11,6 +13,8 @@ class IoTController:
     def __init__(self):
         self.capture = cv2.VideoCapture(0)
         self.ai = AIEngine()
+        self.eval = Evaluator()
+        self.sensor = SensorReader(port='COM4') # 젯슨에 올릴때 변경 바람
         
         self.running = False
         self.ready = False
@@ -22,8 +26,7 @@ class IoTController:
         # 환경변수로부터 디바이스 id 불러옴
         self.username = os.getenv("DEVICE_ID", "default_device")
         self.passwd = passwd
-        self.mqtt = MQTTHandler(self.username, self.passwd, on_command_callback=self.mqtt_callback) # 서버에서 요청 시에 작동할 콜백 함수 등록 필수
-        self.loop_count = 0
+        self.mqtt = MQTTHandler(self.username, self.passwd)
         
         # mqtt 서버에서 기다림 동기적
         # 연결 완료될 때까지 대기 (최대 5초)
@@ -44,7 +47,7 @@ class IoTController:
 
     # qt에서 목표 시간 입력받도록 설정
     # target_time이 지나고 valid_time이 target_time의 90% 이상일 경우 종료
-    # target_time은 실수인 초 단위로 입력, ui에서 입력과 출력 떄 주의
+    # target_time은 실수인 초 단위로 입력, ui에서 입력과 출력 때 주의
     def main_loop(self, target_time):
         if self.ready != True:
             return "error"
@@ -52,24 +55,51 @@ class IoTController:
         self.elapsed_time = 0
         self.valid_time = 0
         self.global_last_time = time.time()
-        self.last_mqtt_send_time = time.time()
+        self.last_mqtt_time = time.time()
+        self.last_smartthings_time = time.time()
 
         self.running = True
+        cam_check = 0
         while self.running:
             ret, frame = self.capture.read()
             if not ret:
+                cam_check += 1
+                if cam_check > 100:
+                    return "failed get image"
                 continue
+            else :
+                cam_check = 0
 
             # cv2에서의 read는 스레드 세이프하지 않아 현재 루프의 프레임을 복사해 전달
             frame_copy = frame.copy()
+            sensor_value = self.sensor.get_average()
 
             # AI 추론
             engagement_score = self.ai.predict_current_frame(frame_copy)
+            features = self.ai.get_featrues(frame_copy)
+
+            # 상태 업데이트
+            self.eval.update(engagement_score, features)
 
             # MQTT 전송 조건 확인
-            if self.loop_count % 500 == 0:
-                self.mqtt.publish_data({"pure_study_time": self.valid_time})
+            if time.time() - self.last_mqtt_time > 5.0:
+                self.last_mqtt_time = time.time()
+                self.mqtt.publish_data({
+                    "device_id": self.username,
+                    "concentration": self.formatted_float(self.eval.get_status()["engagement_average"]),
+                    "sensor": {"tmp": f"{sensor_value['TEMP']:.2f}",
+                               "humidity": f"{sensor_value['HUMID']:.2f}",
+                               "illuminance": f"{sensor_value['LIGHT']:.2f}",
+                               "co2": f"{sensor_value['CO2']:.2f}"},
+                    "pure_study_time": int(self.valid_time / 60)}) #분 단위 정수
             
+            # 5분마다 환경 제어 결정
+            # 추후 구현
+            if time.time() - self.last_smartthings_time > 300.0:
+                self.last_smartthings_time = time.time()
+
+                context = self.eval.get_status()
+
             time_gap = time.time() - self.global_last_time
             self.global_last_time = time.time()
             self.elapsed_time += time_gap
@@ -82,23 +112,29 @@ class IoTController:
                 if self.valid_time >= target_time * 0.9:
                     self.stop()
 
-            self.loop_count += 1
-            time.sleep(0.01)
-
     def stop(self):
         self.running = False
         self.capture.release()
         self.mqtt.client.loop_stop()
         self.mqtt.client.disconnect()
-        self.loop_count = 0
+        self.sensor.stop()
 
     def mqtt_callback(self, message):
-        # 메시지 파스
+        # 메시지 파스, rtc 빠져서 현재 쓸데 없음
         if message == "start_something":
             pass
         elif message == "stop_something":
             pass
 
+    def formatted_float(x):
+        if x <= 0:
+            return "0.00"
+        else:
+            return f"{x:.2f}"
+        
+
+if __name__ == "__main__":
+    controller = IoTController()
 
 
 
