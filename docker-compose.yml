@@ -1,3 +1,5 @@
+version: '3.8'
+
 services:
   mysql:
     container_name: mysql
@@ -42,7 +44,6 @@ services:
       retries: 3
       start_period: 10s
 
-
   mongo:
     container_name: mongo
     image: mongo:7.0.14
@@ -70,8 +71,8 @@ services:
     image: eclipse-mosquitto:2
     container_name: mosquitto
     ports:
-      - "1883:1883"    # MQTT 포트
-      - "9001:9001"    # WebSocket 포트 (선택사항)
+      - "1883:1883"
+      - "9001:9001"
     volumes:
       - ./infrastructure/mosquitto/config:/mosquitto/config
       - ./infrastructure/mosquitto/data:/mosquitto/data
@@ -85,28 +86,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 15s
-
-  jenkins:
-    image: jenkins/jenkins:lts-jdk17
-    container_name: jenkins
-    restart: unless-stopped
-    user: root
-    ports:
-      - "8081:8080"  # Spring Boot와 포트 충돌 방지
-      - "50000:50000"
-    volumes:
-      - jenkins_data:/var/jenkins_home
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /usr/local/bin/docker:/usr/local/bin/docker
-    environment:
-      - JENKINS_OPTS=--httpPort=8080
-    networks:
-      - app-network
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   app:
     build: 
@@ -122,16 +101,13 @@ services:
       redis:
         condition: service_healthy
     environment:
-      # MySQL 연결
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
-      # Redis 연결 - DB 0번
       SPRING_REDIS_HOST: redis
       SPRING_REDIS_PORT: 6379
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_REDIS_DATABASE: 0
-      # 기타 설정
       SPRING_JWT_SECRET: ${SPRING_JWT_SECRET}
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
@@ -143,7 +119,7 @@ services:
       - app-network
 
   fastapi-server:
-    working_dir: /app/app           # <-- app/ 폴더를 포함하는 경로
+    working_dir: /app/app
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     build: 
       context: ./services/fastapi-server
@@ -161,7 +137,6 @@ services:
       - "8000:8000"
     environment:
       SECRET_KEY: ${SECRET_KEY}
-      # Redis 연결 - DB 1번
       REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -170,7 +145,6 @@ services:
       MQTT_BROKER: ${MQTT_BROKER}
       MQTT_CLIENT: ${MQTT_CLIENT}
       MQTT_TOPICS: sensor/+/data
-      # GMS API KEY
       GMS_KEY: ${GMS_KEY}
     volumes:
       - ./services/fastapi-server:/app
@@ -191,8 +165,4 @@ volumes:
 
 networks:
   app-network:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.20.0.0/16
-
+    external: true
