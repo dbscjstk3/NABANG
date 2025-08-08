@@ -161,7 +161,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 // API 기본 URL
-const API_BASE_URL = 'http://localhost:8080/api/spring/studyroom'
+const API_BASE_URL = 'http://i13a101.p.ssafy.io/api/spring/studyroom'
 
 // 상태 관리
 const searchKeyword = ref('')
