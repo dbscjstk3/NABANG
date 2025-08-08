@@ -6,6 +6,7 @@ import com.nabang.auth.service.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -16,6 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
@@ -40,15 +42,16 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
 			.requestMatchers(HttpMethod.OPTIONS).permitAll()
+                        .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers("/api/spring/auth/**").permitAll()
-                        .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-                        .requestMatchers("/auth/validate-token").permitAll() // 토큰 검증용
-                        .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
-                        .requestMatchers("/test/**").hasRole("USER")
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/user/**").hasRole("USER")
-                        .requestMatchers("/challenges/**").hasRole("USER")
-                        .requestMatchers("/studyroom/**").hasRole("USER")
+                        .requestMatchers("/api/spring/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
+                        .requestMatchers("/api/spring/auth/validate-token").permitAll() // 토큰 검증용
+                        .requestMatchers("/api/spring/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
+                        .requestMatchers("/api/spring/test/**").hasRole("USER")
+                        .requestMatchers("/api/spring/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/spring/user/**").hasRole("USER")
+                        .requestMatchers("/api/spring/challenges/**").hasRole("USER")
+                        .requestMatchers("/api/spring/studyroom/**").hasRole("USER")
                         .anyRequest().authenticated())
                 .userDetailsService(customUserDetailsService)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
@@ -61,7 +64,19 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-// nginx를 통해 오는 요청들만 허용
+
+        // 헤더 허용
+        configuration.addAllowedHeader("*");
+        configuration.setAllowCredentials(true);
+
+        // 노출 헤더
+        configuration.addExposedHeader("Authorization");
+        configuration.addExposedHeader("Content-Type");
+
+        // Preflight 캐시 시간
+        configuration.setMaxAge(3600L);
+
+        // nginx를 통해 오는 요청들만 허용
         configuration.addAllowedOrigin("http://i13a101.p.ssafy.io"); // 메인 도메인
         configuration.addAllowedOrigin("https://i13a101.p.ssafy.io"); // HTTPS도 대비
         // 로컬 개발환경 (필요한 경우만)
@@ -75,17 +90,6 @@ public class SecurityConfig {
         configuration.addAllowedMethod("DELETE");
         configuration.addAllowedMethod("OPTIONS");
         configuration.addAllowedMethod("PATCH");
-
-        // 헤더 허용
-        configuration.addAllowedHeader("*");
-        configuration.setAllowCredentials(true);
-
-        // 노출 헤더
-        configuration.addExposedHeader("Authorization");
-        configuration.addExposedHeader("Content-Type");
-
-        // Preflight 캐시 시간
-        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
