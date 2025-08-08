@@ -6,6 +6,8 @@ const api = axios.create({
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-Requested-With': "XMLHttpRequest"
   },
   withCredentials: true // CORS credentials 설정
 })
@@ -14,7 +16,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('accessToken')
-    if (token) {
+    if (token && token !== 'null' && token !== 'undefined') {
       config.headers.Authorization = `Bearer ${token}`
     }
     return config
@@ -30,6 +32,11 @@ api.interceptors.response.use(
     return response
   },
   (error) => {
+    if (error.code === 'ERR_NETWORK') {
+      console.error('네트워크 에러 또는 CORS 문제:', error.message)
+      // 사용자에게 네트워크 문제 알림
+    }
+    
     if (error.response?.status === 401) {
       // 토큰 만료 시 로그아웃 처리
       localStorage.removeItem('accessToken')

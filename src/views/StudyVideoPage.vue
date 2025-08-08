@@ -159,6 +159,7 @@ import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
+import api from '../services/api.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -229,8 +230,7 @@ const loadStudyInfo = async (roomId) => {
     console.log('스터디 정보 로드 시도:', roomId)
     
     // 백엔드 API 호출
-    const response = await fetch(`http://i13a101.p.ssafy.io/api/spring/studyroom/${roomId}`, {
-      method: 'GET',
+    const response = await api.get(`/studyroom/${roomId}`, {
       headers: getAuthHeaders()
     })
     
@@ -311,8 +311,7 @@ const leaveStudyRoom = async () => {
     console.log('스터디룸 나가기 시도:', studyInfo.value.id)
     
     // 스터디룸 나가기 API 호출
-    const response = await fetch(`http://i13a101.p.ssafy.io/api/spring/${studyInfo.value.id}/leave`, {
-      method: 'DELETE',
+    const response = await api.delete(`/${studyInfo.value.id}/leave`, {
       headers: getAuthHeaders()
     })
     
@@ -382,8 +381,7 @@ let focusUpdateInterval = null
 const loadParticipants = async () => {
   try {
     const roomId = studyInfo.value.id || route.params.id
-    const response = await fetch(`http://localhost:8080/api/spring/studyroom/${roomId}/participants`, {
-      method: 'GET',
+    const response = await api.get(`/studyroom/${roomId}/participants`, {
       headers: getAuthHeaders()
     })
     
@@ -447,8 +445,7 @@ const sendParticipantIds = async () => {
     const roomId = studyInfo.value.id || route.params.id
     const participantIds = [currentUser.value.id, ...participants.value.map(p => p.id)]
     
-    const response = await fetch(`http://localhost:8080/api/spring/studyroom/${roomId}/participants/focus`, {
-      method: 'POST',
+    const response = await api.post(`/studyroom/${roomId}/participants/focus`, {
       headers: getAuthHeaders(),
       body: JSON.stringify({
         roomId: Number(roomId),
