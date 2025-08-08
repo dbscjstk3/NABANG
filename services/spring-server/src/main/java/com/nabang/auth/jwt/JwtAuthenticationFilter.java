@@ -24,16 +24,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
 
+        String requestURI = request.getRequestURI();
+        System.out.println("=== JWT Filter processing: " + requestURI + " ===");
+
+        // 인증이 필요없는 public 엔드포인트는 JWT 필터 건너뛰기
+        if (isPublicEndpoint(requestURI)) {
+            System.out.println("=== Skipping JWT filter for public endpoint ===");
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         String token = extractToken(request);
 
         if (token != null && jwtProvider.validateToken(token)) {
             String email = jwtProvider.validateAndGetEmail(token);
             Authentication authentication = createAuthentication(email, request);
-            // Set the authentication in the security context
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isPublicEndpoint(String requestURI) {
+        return requestURI.startsWith("/auth/") ||
+                requestURI.startsWith("/jwt-config") ||
+                requestURI.startsWith("/validate-token") ||
+                requestURI.equals("/") ||
+                requestURI.startsWith("/actuator/");
     }
 
     private String extractToken(HttpServletRequest request) {
