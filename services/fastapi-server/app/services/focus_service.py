@@ -2,7 +2,7 @@ import logging
 import redis.asyncio as redis
 from typing import List
 from app_config import settings
-from app.models.focus import FocusRequest, FocusResponse
+from models.focus import FocusRequest, FocusResponse
 
 logger = logging.getLogger("focus-service")
 

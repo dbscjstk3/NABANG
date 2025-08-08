@@ -2,8 +2,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import List
 import logging
 
-from app.models.focus import FocusRequest, FocusResponse
-from app.services.focus_service import FocusService
+from models.focus import FocusRequest, FocusResponse
+from services.focus_service import FocusService
 
 logger = logging.getLogger("focus-router")
 
