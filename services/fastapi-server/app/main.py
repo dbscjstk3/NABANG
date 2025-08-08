@@ -5,7 +5,7 @@ import json
 import logging
 from datetime import datetime
 import uvicorn
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from enum import Enum
 
 import redis.asyncio as redis 
@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import JSONResponse
 import jwt
+from pydantic import BaseModel
 
 from app_config import settings
 from redis_stream_consumer import RedisStreamReader
@@ -23,8 +24,8 @@ from mongo_transfer import mongo_transfer
 from aggregator import aggregator
 from realtime_api import router as realtime_router
 from ranking_api import router as ranking_router
+from routers.focus import router as focus_router
 
-from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("fastapi-server")
@@ -49,6 +50,7 @@ class Role(Enum):
     USER = "USER"
     ADMIN = "ADMIN"
 
+# ---------- 기존 코드 ----------
 class JWTValidator:
     def __init__(self, secret_key: str):
         self.secret_key = secret_key
@@ -313,6 +315,7 @@ def mqtt_status():
 app.include_router(api_router)
 app.include_router(realtime_router)
 app.include_router(ranking_router)
+app.include_router(focus_router)
 
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":
