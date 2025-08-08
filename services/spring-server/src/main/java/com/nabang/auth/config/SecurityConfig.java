@@ -43,15 +43,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
 			.requestMatchers(HttpMethod.OPTIONS).permitAll()
                         .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
-                        .requestMatchers("/api/spring/auth/**").permitAll()
-                        .requestMatchers("/api/spring/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-                        .requestMatchers("/api/spring/auth/validate-token").permitAll() // 토큰 검증용
-                        .requestMatchers("/api/spring/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
-                        .requestMatchers("/api/spring/test/**").hasRole("USER")
-                        .requestMatchers("/api/spring/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/spring/user/**").hasRole("USER")
-                        .requestMatchers("/api/spring/challenges/**").hasRole("USER")
-                        .requestMatchers("/api/spring/studyroom/**").hasRole("USER")
+                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
+                        .requestMatchers("/auth/validate-token").permitAll() // 토큰 검증용
+                        .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
+                        .requestMatchers("/test/**").hasRole("USER")
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/user/**").hasRole("USER")
+                        .requestMatchers("/challenges/**").hasRole("USER")
+                        .requestMatchers("/studyroom/**").hasRole("USER")
                         .anyRequest().authenticated())
                 .userDetailsService(customUserDetailsService)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
