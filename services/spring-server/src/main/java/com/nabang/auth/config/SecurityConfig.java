@@ -14,6 +14,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -35,34 +36,42 @@ public class SecurityConfig {
     }
 
     @Bean
+    public AuthenticationEntryPoint customAuthenticationEntryPoint() {
+        return new CustomAuthenticationEntryPoint();
+    }
+
+    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())    // ← 이 한 줄이 POST 403을 막아 주는 핵심
+                .csrf(AbstractHttpConfigurer::disable)    // ← 이 한 줄이 POST 403을 막아 주는 핵심
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .cors(Customizer.withDefaults())
-                .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // 프리플라이트
                         .requestMatchers(HttpMethod.POST,
-                        "/auth/login",
-                        "/auth/signup"
+                        "/api/spring/auth/login",
+                        "/api/spring/auth/signup"
                         ).permitAll()
 //                    .requestMatchers(HttpMethod.OPTIONS).permitAll()
 //                    .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
 //                    .requestMatchers("/auth/**").permitAll()
 //                    .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-                        .requestMatchers(HttpMethod.GET,"/auth/validate-token").permitAll() // 토큰 검증용
+                        .requestMatchers(HttpMethod.GET,"/api/spring/auth/validate-token").permitAll() // 토큰 검증용
 //                    .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
 //                    .requestMatchers("/test/**").hasRole("USER")
 //                    .requestMatchers("/admin/**").hasRole("ADMIN")
 //                    .requestMatchers("/user/**").hasRole("USER")
 //                    .requestMatchers("/challenges/**").hasRole("USER")
 //                    .requestMatchers("/studyroom/**").hasRole("USER")
+                    .requestMatchers("/error", "/error/**").permitAll()
                     .anyRequest().authenticated()
                 )
-            .userDetailsService(customUserDetailsService)
-            .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
-                    UsernamePasswordAuthenticationFilter.class);
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(customAuthenticationEntryPoint())
+                )
+                .userDetailsService(customUserDetailsService)
+                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
 
