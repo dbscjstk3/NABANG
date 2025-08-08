@@ -1,14 +1,17 @@
 package com.nabang.studyroom.controller;
 
 import com.nabang.common.util.SecurityUtils;
-import com.nabang.studyroom.model.dto.StudyCreateRequestDto;
-import com.nabang.studyroom.model.dto.StudyResponseDto;
+import com.nabang.device.service.DeviceMappingServiceImpl;
+import com.nabang.studyroom.model.dto.*;
 import com.nabang.studyroom.model.service.StudyServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -79,6 +82,25 @@ public class StudyRoomController {
         Long userId = SecurityUtils.getCurrentUserId();
         studyServiceImpl.leaveStudyRoom(roomId, userId);
         return ResponseEntity.ok("스터디룸에서 성공적으로 나갔습니다.");
+    }
+
+    // 집중도 기능
+    @PostMapping("/{roomId}/participants/focus")
+    public ResponseEntity<FocusResponseDto> getFocusScores(
+            @PathVariable Long roomId,
+            @RequestBody FocusRequestDto request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = SecurityUtils.getCurrentUserId();
+        FocusResponseDto response = studyServiceImpl.getFocusScores(roomId, userId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    // 스터디룸 참여자 목록 조회
+    @GetMapping("/{roomId}/participants")
+    public ResponseEntity<List<ParticipantDto>> getStudyRoomParticipants(@PathVariable Long roomId) {
+        List<ParticipantDto> participants = studyServiceImpl.getStudyRoomParticipants(roomId);
+        return ResponseEntity.ok(participants);
     }
 
 }

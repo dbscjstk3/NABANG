@@ -1,7 +1,7 @@
 package com.nabang.studyroom.model.service;
 
-import com.nabang.studyroom.model.dto.StudyCreateRequestDto;
-import com.nabang.studyroom.model.dto.StudyResponseDto;
+import com.nabang.device.service.DeviceMappingServiceImpl;
+import com.nabang.studyroom.model.dto.*;
 import com.nabang.studyroom.model.entity.Study;
 import com.nabang.studyroom.model.entity.StudyParticipant;
 import com.nabang.studyroom.model.entity.StudyParticipantId;
@@ -9,9 +9,13 @@ import com.nabang.studyroom.model.repository.StudyParticipantRepository;
 import com.nabang.studyroom.model.repository.StudyRepository;
 import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -21,6 +25,8 @@ public class StudyServiceImpl implements  StudyService {
     private final StudyRepository studyRepository;
     private final StudyParticipantRepository studyParticipantRepository;
     private final UserRepository userRepository;
+    private final DeviceMappingServiceImpl deviceMappingServiceImpl;
+    private final RestTemplate restTemplate;
 
     public StudyResponseDto createStudyRoom(StudyCreateRequestDto requestDto) {
         Study study = requestDto.toEntity();
@@ -110,6 +116,103 @@ public class StudyServiceImpl implements  StudyService {
                 .getNickname();
 
         return StudyResponseDto.fromEntity(study, nickname);
+    }
+
+    public FocusResponseDto getFocusScores(Long roomId, Long myUserId, FocusRequestDto request) {
+        if (!roomId.equals(request.getRoomId())) {
+            throw new IllegalArgumentException("요청의 roomId가 URL과 일치하지 않습니다.");
+        }
+
+        try {
+            // 1. userId → deviceId 변환
+            List<String> deviceIds = request.getParticipantIds().stream()
+                    .map(userId -> {
+                        try {
+                            return deviceMappingServiceImpl.getDeviceIdForUser(userId);
+                        } catch (Exception e) {
+                            // 매핑되지 않은 사용자는 건너뛰기
+                            return null;
+                        }
+                    })
+                    .filter(deviceId -> deviceId != null) // null 값 제거
+                    .collect(Collectors.toList());
+
+            if (deviceIds.isEmpty()) {
+                // deviceId가 없으면 기본값 반환
+                return FocusResponseDto.builder()
+                        .myFocusScore(0)
+                        .participantFocusScores(new HashMap<>())
+                        .build();
+            }
+
+            // 2. FastAPI 서버에 요청
+            FastApiFocusRequestDto fastApiRequest = new FastApiFocusRequestDto(deviceIds);
+            ResponseEntity<FastApiFocusResponseDto[]> fastApiResponse = restTemplate.postForEntity(
+                    "http://localhost:8000/api/fastapi/focus",
+                    fastApiRequest,
+                    FastApiFocusResponseDto[].class
+            );
+
+            // 3. 응답 처리
+            String myDeviceId = null;
+            try {
+                myDeviceId = deviceMappingServiceImpl.getDeviceIdForUser(myUserId);
+            } catch (Exception e) {
+                // 현재 사용자의 deviceId를 찾을 수 없는 경우
+            }
+
+            Integer myFocusScore = null;
+            Map<String, Integer> participantFocusScores = new HashMap<>();
+
+            if (fastApiResponse.getBody() != null) {
+                for (FastApiFocusResponseDto res : fastApiResponse.getBody()) {
+                    participantFocusScores.put(res.getDeviceId(), res.getFocusScore());
+                    if (myDeviceId != null && res.getDeviceId().equals(myDeviceId)) {
+                        myFocusScore = res.getFocusScore();
+                    }
+                }
+            }
+
+            return FocusResponseDto.builder()
+                    .myFocusScore(myFocusScore != null ? myFocusScore : 0)
+                    .participantFocusScores(participantFocusScores)
+                    .build();
+
+        } catch (Exception e) {
+            // API 호출 실패 시 기본값 반환
+            return FocusResponseDto.builder()
+                    .myFocusScore(0)
+                    .participantFocusScores(new HashMap<>())
+                    .build();
+        }
+    }
+
+    // 스터디룸 참여자 목록 조회
+    @Override
+    public List<ParticipantDto> getStudyRoomParticipants(Long roomId) {
+        List<StudyParticipant> participants = studyParticipantRepository.findByRoomId(roomId);
+        
+        return participants.stream()
+                .map(participant -> {
+                    try {
+                        String nickname = userRepository.findById(participant.getUserId())
+                                .map(user -> user.getNickname())
+                                .orElse("알 수 없음");
+                        
+                        return ParticipantDto.builder()
+                                .userId(participant.getUserId())
+                                .nickname(nickname)
+                                .focusScore(0) // 기본값, 실제 집중도는 별도 API로 조회
+                                .build();
+                    } catch (Exception e) {
+                        return ParticipantDto.builder()
+                                .userId(participant.getUserId())
+                                .nickname("알 수 없음")
+                                .focusScore(0)
+                                .build();
+                    }
+                })
+                .collect(Collectors.toList());
     }
 
 
