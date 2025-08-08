@@ -60,16 +60,31 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.addAllowedOrigin("http://localhost:8080");
-        configuration.addAllowedOrigin("http://localhost:5173/");
-        configuration.addAllowedOrigin("http://localhost:8000/api"); // FastAPI 서버
-        configuration.addAllowedOrigin("http://i13a101.p.ssafy.io:80/");
-        configuration.addAllowedOrigin("http://i13a101.p.ssafy.io/");
-        configuration.addAllowedMethod("*");
+// nginx를 통해 오는 요청들만 허용
+        configuration.addAllowedOrigin("http://i13a101.p.ssafy.io"); // 메인 도메인
+        configuration.addAllowedOrigin("https://i13a101.p.ssafy.io"); // HTTPS도 대비
+        // 로컬 개발환경 (필요한 경우만)
+        configuration.addAllowedOrigin("http://localhost:5173"); // 프론트엔드 dev server
+        configuration.addAllowedOrigin("http://localhost:3000"); // 추가 dev server
+
+        // HTTP 메서드 허용
+        configuration.addAllowedMethod("GET");
+        configuration.addAllowedMethod("POST");
+        configuration.addAllowedMethod("PUT");
+        configuration.addAllowedMethod("DELETE");
+        configuration.addAllowedMethod("OPTIONS");
+        configuration.addAllowedMethod("PATCH");
+
+        // 헤더 허용
         configuration.addAllowedHeader("*");
         configuration.setAllowCredentials(true);
-        // Authorization 헤더 노출 설정 추가
+
+        // 노출 헤더
         configuration.addExposedHeader("Authorization");
+        configuration.addExposedHeader("Content-Type");
+
+        // Preflight 캐시 시간
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
