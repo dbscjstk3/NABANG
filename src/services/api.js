@@ -2,7 +2,7 @@ import axios from 'axios'
 
 // API 기본 설정
 const api = axios.create({
-  baseURL: 'http://i13a101.p.ssafy.io/api/spring', // Spring Boot 기본 포트
+  baseURL: '/api/spring', // Spring Boot 기본 포트
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -36,7 +36,7 @@ api.interceptors.response.use(
       console.error('네트워크 에러 또는 CORS 문제:', error.message)
       // 사용자에게 네트워크 문제 알림
     }
-    
+
     if (error.response?.status === 401) {
       // 토큰 만료 시 로그아웃 처리
       localStorage.removeItem('accessToken')
