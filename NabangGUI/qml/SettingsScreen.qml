@@ -5,15 +5,16 @@ import QtQuick.Timeline
 Item {
     id: root
     width: Constants.width
-    height: Constants.height - 100
-
+    height: Constants.height - 100    
     state: "closed"
+
+    property real scaleFactor: 1.0
 
     Rectangle {
         id: sidebar
         width: Constants.width / 3
         height: parent.height
-        color: "#f8f098"
+        color: "#fe7709"
         anchors.left: parent.left
 
         ListView {
@@ -57,13 +58,6 @@ Item {
                         height: 24
                         source: "qrc:/images/back.png"
                         fillMode: Image.PreserveAspectFit
-                        onStatusChanged: {
-                            if (status === Image.Error) {
-                                console.log("Error loading close icon:", source)
-                            } else if (status === Image.Ready) {
-                                console.log("Loaded close icon:", source)
-                            }
-                        }
                     }
 
                     Rectangle {
@@ -76,16 +70,11 @@ Item {
                 }
 
                 onClicked: {
-                    console.log("Settings tab clicked:", name)
                     if (index === 3) {
                         root.state = "closing"
                     } else {
                         root.selectedTab = index
                     }
-                }
-
-                Component.onCompleted: {
-                    console.log("Sidebar delegate loaded, text:", name, "index:", index)
                 }
             }
             spacing: 0
@@ -120,7 +109,7 @@ Item {
                 Text {
                     visible: selectedTab === 0
                     anchors.centerIn: parent
-                    font.pixelSize: 40 * scaleFactor
+                    font.pixelSize: 40 * Constants.scaleFactor
                     color: "#000000"
                     text: qsTr("계정 설정 내용")
                 }
@@ -133,7 +122,7 @@ Item {
                 Text {
                     visible: selectedTab === 2
                     anchors.centerIn: parent
-                    font.pixelSize: 40 * scaleFactor
+                    font.pixelSize: 40 * Constants.scaleFactor
                     color: "#000000"
                     text: qsTr("기기 정보 내용")
                 }
@@ -210,33 +199,10 @@ Item {
         ]
 
     function showSettings() {
-        console.log("showSettings called, current state:", state)
         state = "opening"
     }
 
     function hideSettings() {
-        console.log("hideSettings called, current state:", state)
         state = "closing"
     }
-
-    Component.onCompleted: {
-        console.log("SettingsScreen loaded, initial x:", x, "state:", state, "visible:", visible)
-    }
-
-    // function showSettings() {
-    //     console.log("showSettings called, initial x:", x)
-    //     root.x = Constants.width
-    //     slideInAnimation.start()
-    // }
-
-    // function hideSettings() {
-    //     console.log("hideSettings called, initial x:", x)
-    //     slideOutAnimation.start()
-    // }
-
-    // Component.onCompleted: {
-    //     console.log("SettingsScreen loaded, initial x:", x, "visible:", visible)
-    //     root.x = Constants.width
-    //     root.visible = false
-    // }
 }

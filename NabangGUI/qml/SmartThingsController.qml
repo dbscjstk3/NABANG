@@ -1,43 +1,19 @@
-import QtQuick
-import QtQuick.Controls
+import QtQuick 2.15
+import QtQuick.Controls 2.15
 
 Item {
     id: root
     anchors.fill: parent
+    property real scaleFactor: Math.min(parent.width / Constants.width, parent.height / Constants.height)
 
-    property string currentHouse: "Home"
-    property string currentRoom: "All"
-
-    property var houseData: [
-        { name: "Home", locationId: "loc-home", rooms: ["Living Room", "Bedroom", "Kitchen", "All"] },
-        { name: "Vacation House", locationId: "loc-vacation", rooms: ["Main Room", "Guest Room", "All"] }
-    ]
+    signal deviceSelected(var device)
 
     ListModel {
         id: houseModel
-        Component.onCompleted: {
-            for (var i = 0; i < houseData.length; i++) {
-                append({ name: houseData[i].name, locationId: houseData[i].locationId })
-            }
-            console.log("houseModel populated with", count, "houses")
-        }
     }
 
     ListModel {
         id: roomModel
-    }
-
-    function updateRoomModel(houseIndex) {
-        if (houseIndex < 0 || houseIndex >= houseModel.count) {
-            console.log("Invalid houseIndex:", houseIndex, "houseModel.count:", houseModel.count)
-            return
-        }
-        roomModel.clear()
-        var rooms = houseData[houseIndex].rooms
-        for (var i = 0; i < rooms.length; i++) {
-            roomModel.append({ name: rooms[i] })
-        }
-        console.log("Updated roomModel for house:", houseModel.get(houseIndex).name)
     }
 
     Timer {
@@ -46,78 +22,76 @@ Item {
         running: true
         repeat: false
         onTriggered: {
-            updateRoomModel(0)
-            currentHouse = houseModel.get(0).name
-            currentRoom = "All"
-            SmartThingsClient.setHouseId(houseModel.get(0).locationId)
-            SmartThingsClient.fetchDevices()
-            console.log("Initial fetchDevices called for house:", currentHouse, "room:", currentRoom)
+            SmartThingsClient.fetchLocations()
         }
     }
 
     Timer {
         id: refreshTimer
-        interval: 30000 // Refresh every 30 seconds
+        interval: 30000
         running: true
         repeat: true
         onTriggered: {
-            console.log("Periodic refresh triggered for house:", currentHouse, "room:", currentRoom)
-            SmartThingsClient.fetchDevices()
+            if (houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count) {
+                var locationId = houseModel.get(houseComboBox.currentIndex).locationId
+                var roomId = roomListView.currentIndex >= 0 && roomListView.currentIndex < roomModel.count ? roomModel.get(roomListView.currentIndex).roomId : "All"
+                console.log("Periodic refresh for location:", locationId, "room:", roomId)
+                SmartThingsClient.fetchDevices(locationId, roomId)
+            } else {
+                console.log("No valid location selected for refresh")
+            }
         }
     }
 
     ComboBox {
         id: houseComboBox
         width: parent.width * 0.5
-        height: 60
+        height: 50 * scaleFactor
         anchors.top: parent.top
-        anchors.topMargin: 20
+        anchors.topMargin: 10 * scaleFactor
         anchors.horizontalCenter: parent.horizontalCenter
         model: houseModel
         textRole: "name"
-        currentIndex: 0
-        onCurrentIndexChanged: {
-            console.log("Selected house:", currentText)
-            updateRoomModel(currentIndex)
-            currentHouse = currentText
-            currentRoom = roomModel.get(0) ? roomModel.get(0).name : "All"
-            SmartThingsClient.setHouseId(houseModel.get(currentIndex).locationId)
-            SmartThingsClient.setRoomId("All")
-            console.log("fetchDevices called for house change:", currentHouse, "room:", currentRoom)
+        valueRole: "locationId"
+        currentIndex: -1
+        onCurrentValueChanged: {
+            if (currentIndex >= 0 && currentIndex < houseModel.count) {
+                var locationId = houseModel.get(currentIndex).locationId
+                console.log("Selected location:", currentText, "ID:", locationId)
+                SmartThingsClient.fetchRooms(locationId)
+            } else {
+                console.log("Invalid houseComboBox.currentIndex:", currentIndex, "houseModel.count:", houseModel.count)
+            }
         }
-
         contentItem: Text {
-            text: houseComboBox.displayText
+            text: houseComboBox.displayText || qsTr("Select Location")
             font.family: "Roboto"
-            font.pixelSize: 20
+            font.pixelSize: 20 * scaleFactor
             font.weight: Font.Bold
-            color: "#fe7709"
+            color: Constants.themeColor
             verticalAlignment: Text.AlignVCenter
-            leftPadding: 16
+            leftPadding: 16 * scaleFactor
         }
-
         background: Rectangle {
             color: "#ffffff"
             border.color: "#d5dbe0"
             border.width: 1
             radius: 5
         }
-
         delegate: ItemDelegate {
             width: houseComboBox.width
             contentItem: Text {
                 text: model.name
                 font.family: "Roboto"
-                font.pixelSize: 18
-                color: houseComboBox.highlightedIndex === index ? "#ffffff" : "#fe7709"
+                font.pixelSize: 18 * scaleFactor
+                color: houseComboBox.highlightedIndex === index ? "#ffffff" : Constants.themeColor
                 verticalAlignment: Text.AlignVCenter
-                leftPadding: 16
+                leftPadding: 16 * scaleFactor
             }
             background: Rectangle {
-                color: houseComboBox.highlightedIndex === index ? "#fe7709" : "#ffffff"
+                color: houseComboBox.highlightedIndex === index ? Constants.themeColor : "#ffffff"
             }
         }
-
         popup: Popup {
             y: houseComboBox.height
             width: houseComboBox.width
@@ -140,22 +114,23 @@ Item {
     ListView {
         id: roomListView
         width: parent.width
-        height: 80
+        height: 50 * scaleFactor
         anchors.top: houseComboBox.bottom
-        anchors.topMargin: 20
+        anchors.topMargin: 10 * scaleFactor
         orientation: ListView.Horizontal
         model: roomModel
         highlightFollowsCurrentItem: true
         highlight: Rectangle {
-            color: "#fe7709"
+            color: Constants.themeColor
             radius: 15
         }
         delegate: Item {
-            width: 120
-            height: 60
+            width: 120 * scaleFactor
+            height: 40 * scaleFactor
+            property string roomId: model.roomId
             Rectangle {
                 anchors.fill: parent
-                color: roomListView.currentIndex === index ? "#fe7709" : "#ffffff"
+                color: roomListView.currentIndex === index ? Constants.themeColor : "#ffffff"
                 border.color: "#d5dbe0"
                 border.width: 1
                 radius: 15
@@ -163,115 +138,133 @@ Item {
                     anchors.centerIn: parent
                     text: model.name
                     font.family: "Roboto"
-                    font.pixelSize: 18
-                    color: roomListView.currentIndex === index ? "#ffffff" : "#fe7709"
+                    font.pixelSize: 18 * scaleFactor
+                    color: roomListView.currentIndex === index ? "#ffffff" : Constants.themeColor
                 }
             }
             MouseArea {
                 anchors.fill: parent
                 onClicked: {
-                    roomListView.currentIndex = index
-                    console.log("Selected room:", model.name)
-                    currentRoom = model.name
-                    SmartThingsClient.setRoomId(model.name)
-                    console.log("fetchDevices called for room change:", currentHouse, "room:", currentRoom)
+                    if (index >= 0 && index < roomModel.count) {
+                        roomListView.currentIndex = index
+                        var locationId = houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count ? houseModel.get(houseComboBox.currentIndex).locationId : ""
+                        console.log("Selected room:", model.name, "ID:", model.roomId)
+                        if (locationId) {
+                            SmartThingsClient.fetchDevices(locationId, model.roomId)
+                        }
+                    } else {
+                        console.log("Invalid roomListView.currentIndex:", index, "roomModel.count:", roomModel.count)
+                    }
                 }
             }
         }
-        spacing: 10
+        spacing: 10 * scaleFactor
         anchors.horizontalCenter: parent.horizontalCenter
         clip: true
         boundsBehavior: Flickable.OvershootBounds
-        Component.onCompleted: {
-            console.log("roomListView loaded, initial room:", currentRoom)
-        }
+        Component.onCompleted: console.log("roomListView loaded")
     }
 
-    Button {
+    NabangRoundButton {
         id: refreshButton
-        text: "Refresh Devices"
-        width: 150
-        height: 40
-        anchors.top: roomListView.bottom
-        anchors.topMargin: 10
+        width: 50 * scaleFactor
+        height: 50 * scaleFactor
+        anchors.top: root.top
+        anchors.topMargin: 10 * scaleFactor
         anchors.right: parent.right
-        anchors.rightMargin: 16
-        font.family: "Roboto"
-        font.pixelSize: 16
-        font.weight: Font.Bold
-        background: Rectangle {
-            color: "#fe7709"
-            radius: 5
-            border.color: "#d5dbe0"
-            border.width: 1
-        }
-        contentItem: Text {
-            text: refreshButton.text
-            font: refreshButton.font
-            color: "#ffffff"
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
+        anchors.rightMargin: 82 * scaleFactor
+        buttonColor: "#fe7709"
+        iconColor: "#ffffff"
+        iconSource: "qrc:/images/refresh.png"
+        enabled: true
         onClicked: {
-            console.log("Manual refresh triggered for house:", currentHouse, "room:", currentRoom)
-            SmartThingsClient.fetchDevices()
+            if (houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count) {
+                var locationId = houseModel.get(houseComboBox.currentIndex).locationId
+                var roomId = roomListView.currentIndex >= 0 && roomListView.currentIndex < roomModel.count ? roomModel.get(roomListView.currentIndex).roomId : "All"
+                console.log("Manual refresh for location:", locationId, "room:", roomId)
+                SmartThingsClient.fetchDevices(locationId, roomId)
+            } else {
+                console.log("No valid location selected for refresh")
+            }
         }
     }
 
     ListView {
         id: deviceListView
-        anchors.top: refreshButton.bottom
-        anchors.topMargin: 10
+        anchors.top: roomListView.bottom
+        anchors.topMargin: 10 * scaleFactor
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         model: SmartThingsClient
         delegate: Rectangle {
             width: deviceListView.width
-            height: 120
+            height: 120 * scaleFactor
             color: "#ffffff"
             border.color: "#d5dbe0"
             border.width: 1
             radius: 5
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 16
+                anchors.leftMargin: 16 * scaleFactor
                 anchors.top: parent.top
-                anchors.topMargin: 10
-                text: name
+                anchors.topMargin: 10 * scaleFactor
+                text: model.label
                 font.family: "Roboto"
-                font.pixelSize: 20
+                font.pixelSize: 20 * scaleFactor
                 font.weight: Font.Bold
-                color: "#fe7709"
+                color: Constants.themeColor
             }
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 16
+                anchors.leftMargin: 16 * scaleFactor
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 10
-                text: capabilities.join(", ")
+                anchors.bottomMargin: 10 * scaleFactor
+                text: model.capabilities.join(", ")
                 font.family: "Roboto"
-                font.pixelSize: 16
+                font.pixelSize: 16 * scaleFactor
                 color: "#000000"
             }
             Switch {
-                visible: capabilities.includes("switch")
+                visible: model.capabilities.includes("switch")
                 anchors.right: parent.right
-                anchors.rightMargin: 16
+                anchors.rightMargin: 16 * scaleFactor
                 anchors.verticalCenter: parent.verticalCenter
-                onClicked: console.log("Toggled switch for device:", name, deviceId)
+                checked: model.attributes.switch === "on"
+                enabled: model.status === "online"
+                onCheckedChanged: {
+                    console.log("Toggled switch for device:", model.label, model.deviceId, "to:", checked ? "on" : "off")
+                    SmartThingsClient.sendCommand(model.deviceId, "switch", checked ? "on" : "off")
+                }
             }
             Slider {
-                visible: capabilities.includes("fanSpeed")
+                visible: model.capabilities.includes("switchLevel")
                 anchors.right: parent.right
-                anchors.rightMargin: 16
+                anchors.rightMargin: 16 * scaleFactor
                 anchors.top: parent.top
-                anchors.topMargin: 10
-                width: 100
+                anchors.topMargin: 10 * scaleFactor
+                width: 100 * scaleFactor
                 from: 0
                 to: 100
-                value: 50
-                onValueChanged: console.log("Adjusted fan speed for device:", name, deviceId, "to:", value)
+                value: model.attributes.level || 0
+                enabled: model.status === "online" && model.attributes.switch === "on"
+                onValueChanged: {
+                    console.log("Adjusted switch level for device:", model.label, model.deviceId, "to:", value)
+                    SmartThingsClient.sendCommand(model.deviceId, "switchLevel", Math.round(value))
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    console.log("Device selected:", model.label, "ID:", model.deviceId)
+                    root.deviceSelected({
+                        deviceId: model.deviceId,
+                        label: model.label,
+                        capabilities: model.capabilities,
+                        status: model.status,
+                        attributes: model.attributes
+                    })
+                }
             }
         }
         clip: true
@@ -281,6 +274,34 @@ Item {
 
     Connections {
         target: SmartThingsClient
+        function onLocationsFetched() {
+            console.log("Locations fetched in QML:", JSON.stringify(SmartThingsClient.locations))
+            houseModel.clear()
+            for (var i = 0; i < SmartThingsClient.locations.length; i++) {
+                houseModel.append({ name: SmartThingsClient.locations[i].name, locationId: SmartThingsClient.locations[i].locationId })
+            }
+            console.log("houseModel populated with", houseModel.count, "houses")
+            if (houseModel.count > 0) {
+                houseComboBox.currentIndex = 0
+                SmartThingsClient.fetchRooms(houseModel.get(0).locationId)
+            }
+        }
+        function onRoomsFetched() {
+            console.log("Rooms fetched in QML:", JSON.stringify(SmartThingsClient.rooms))
+            roomModel.clear()
+            roomModel.append({ name: "All", roomId: "All" })
+            for (var i = 0; i < SmartThingsClient.rooms.length; i++) {
+                roomModel.append({ name: SmartThingsClient.rooms[i].name, roomId: SmartThingsClient.rooms[i].roomId })
+            }
+            console.log("roomModel populated with", roomModel.count, "rooms")
+            if (roomModel.count > 0) {
+                roomListView.currentIndex = 0
+                var locationId = houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count ? houseModel.get(houseComboBox.currentIndex).locationId : ""
+                if (locationId) {
+                    SmartThingsClient.fetchDevices(locationId, "All")
+                }
+            }
+        }
         function onDevicesFetched() {
             console.log("Devices fetched, count:", SmartThingsClient.rowCount())
         }

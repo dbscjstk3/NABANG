@@ -1,26 +1,25 @@
-import QtQuick
+import QtQuick 2.15
 
-Row {
-    id: root;
-    signal selected
-    spacing: 10
-    property Device selectedDevice
-    property int pageCount: 6
-
-    // TODO
-    Card {
-        id: livingCard
-        anchors.verticalCenter: parent.verticalCenter
-        enabled: root.enabled
-
-        device: Devices.livingRoom
-
-        Connections {
-            target: livingCard
-            onSelected: {
-                root.selectedRoom = livingCard.room
-                root.selected()
+ListView {
+    id: cardRow
+    orientation: ListView.Horizontal
+    model: SmartThingsClient
+    delegate: Card {
+        device: model
+        width: 325 * scaleFactor
+        height: 250 * scaleFactor
+        scaleFactor: root.scaleFactor
+        onClicked: {
+            if (model.status === "online") {
+                console.log("Card selected, loading DeviceView for:", model.label)
+                smartThingsController.deviceSelected(model)
+            } else {
+                console.log("Cannot select offline device:", model.label)
             }
         }
     }
+    spacing: 10 * scaleFactor
+    property real scaleFactor: 1.0
+
+    signal cardSelected(var device)
 }

@@ -12,13 +12,6 @@ Item {
         source: "qrc:/images/Nbackground.png"
         fillMode: Image.PreserveAspectFit
         z: 0
-        onStatusChanged: {
-            if (status === Image.Error) {
-                console.log("Error loading background image:", source)
-            } else if (status === Image.Ready) {
-                console.log("Loaded background image:", source)
-            }
-        }
     }
 
     Rectangle {

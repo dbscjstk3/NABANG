@@ -40,7 +40,9 @@ Rectangle {
 
     Connections {
         target: root
-        onSelectedChanged: viewSwitched(selected)
+        function onSelectedChanged(){
+            viewSwitched(selected)
+        }
     }
 
     Row {
@@ -57,7 +59,9 @@ Rectangle {
 
             Connections {
                 target: devicesButton
-                onClicked: root.selected = 0
+                function onClicked(){
+                    root.selected = 0
+                }
             }
         }
 
@@ -71,7 +75,9 @@ Rectangle {
 
             Connections {
                 target: scheduleButton
-                onClicked: root.selected = 1
+                function onClicked(){
+                    root.selected = 1
+                }
             }
         }
 
@@ -85,7 +91,9 @@ Rectangle {
 
             Connections {
                 target: infoButton
-                onClicked: root.selected = 2
+                function onClicked(){
+                    root.selected = 2
+                }
             }
         }
     }

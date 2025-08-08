@@ -1,161 +1,79 @@
-import QtQuick
+import QtQuick 2.15
+import QtQuick.Controls 2.15
 import QtQuickUltralite.Extras
 
 Item {
     id: root
+    property var device
+    property real scaleFactor: 1.0
+    width: 325 * scaleFactor
+    height: 250 * scaleFactor
 
-    property Device device
+    signal clicked
 
-    width: 325
-    height: 250
+    Rectangle {
+        anchors.fill: parent
+        color: "#ffffff"
+        border.color: "#d5dbe0"
+        border.width: 1
+        radius: 10
 
-    signal selected
-
-    Item {
-        id: item1
-        width: 325
-        height: 250
-
-        Image {
-            source: "qrc:/images/card-back-topleft.png"
-        }
-
-        Rectangle {
-            x: 12
-            width: 301
-            height: 12
-            color: ColorStyle.greyLight1
-        }
-
-        Image {
-            x: 313
-            source: "qrc:/images/card-back-topright.png"
-        }
-
-        Rectangle {
-            x: 0
-            y: 12
-            width: 325
-            height: 226
-            color: ColorStyle.greyLight1
-        }
-
-        Image {
-            y: 238
-            source: "qrc:/images/card-back-bottomleft.png"
-        }
-
-        Rectangle {
-            x: 12
-            y: 238
-            width: 301
-            height: 12
-            color: ColorStyle.greyLight1
-        }
-
-        Image {
-            x: 313
-            y: 238
-            source: "qrc:/images/card-back-bottomright.png"
-        }
-
-        Image {
-            x: 25
-            y: 178
-            width: 275
-            source: "qrc:/images/separator-line.png"
-        }
-
-        Image {
-            id: autoIndicator
-            visible: root.device.status !== Device.Off && root.device.auto_
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 25
-            anchors.left: parent.left
-            anchors.leftMargin: 22
-            source: "qrc:/images/auto-card.png"
-        }
-
-        Row {
-            id: deviceText
+        Text {
             anchors.top: parent.top
-            anchors.leftMargin: 23
             anchors.left: parent.left
-            anchors.topMargin: 22
-            anchors.right: parent.right
-
-            height: 48
-            width: device.text.length !== 0 ? 92 : 0
-            visible: device.text.length !== 0
-
-            Text {
-                id: device
-                text: root.device.power ? root.device.name : ""
-                font.pixelSize: 60
-                font.weight: Font.Medium
-                color: ColorStyle.greyDark4
-                visible: text.length !== 0
-                height: parent.height
-                anchors.topMargin: -8
-                anchors.top: parent.top
-            }
+            anchors.margins: 10 * scaleFactor
+            text: device ? device.label : "No Device"
+            font.family: "Roboto"
+            font.pixelSize: 20 * scaleFactor
+            color: Constants.textColor
         }
 
         Row {
-            anchors.bottom: parent.bottom
-            anchors.leftMargin: -470
-            anchors.bottomMargin: 23
-            anchors.left: parent.right
-
-            spacing: 3
-
-            Text {
-                text: ((root.device.status === Device.nowifi) ? qsTr("연결 안 됨") : qsTr("연결됨"))
-                color: ColorStyle.greyDark1
-            }
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 10 * scaleFactor
+            spacing: 5 * scaleFactor
 
             ColorizedImage {
-                y: 3
-                source: "qrc:/images/status-small.png"
-                color: ((root.device.status === Device.nowifi) ? ColorStyle.greyMedium3 : ColorStyle.blue)
+                source: device && device.status === "online" ? "qrc:/images/wifi.png" : "qrc:/images/no-wifi.png"
+                width: 20 * scaleFactor
+                height: 20 * scaleFactor
+                fillMode: Image.PreserveAspectFit
+                color: device && device.status === "online" ? "#ffffff" : "#808080"
             }
+
+            Rectangle {
+                width: 10 * scaleFactor
+                height: 10 * scaleFactor
+                radius: 5 * scaleFactor
+                color: device && device.attributes && device.attributes.switch === "on" ? "green" : "red"
+            }
+        }
+
+        Text {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.margins: 10 * scaleFactor
+            text: {
+                if (!device || !device.capabilities) return ""
+                if (device.capabilities.includes("switchLevel")) {
+                    return "Brightness: " + (device.attributes.level || 0) + "%"
+                } else if (device.capabilities.includes("airConditionerFanMode")) {
+                    return "Fan Mode: " + (device.attributes.fanMode || "unknown")
+                } else if (device.capabilities.includes("samsungce.airQualityHealthConcern")) {
+                    return "Air Quality: " + (device.attributes.value || "unknown")
+                }
+                return ""
+            }
+            font.family: "Roboto"
+            font.pixelSize: 16 * scaleFactor
+            color: Constants.textColor
         }
 
         MouseArea {
-            id: ta
-            enabled: root.enabled
             anchors.fill: parent
-            z: 1
-
-            Connections {
-                target: ta
-                onClicked: root.selected()
-            }
-
-        }
-    }
-
-    PowerSwitch {
-        id: enabledSwitch
-        y: 100
-        enabled: root.enabled
-
-        width: 128
-        height: 70
-
-        anchors.right: parent.right
-        anchors.rightMargin: 30
-        checked: root.device.status !== device.Off
-
-        Connections {
-            target: enabledSwitch
-
-            onEnabledChanged: {
-                enabledSwitch.checked = (root.device.status !== device.Off)
-            }
-
-            onCheckedChanged: {
-                root.device.power = enabledSwitch.checked
+            onClicked: {
+                root.clicked()
             }
         }
     }

@@ -1,145 +1,186 @@
-/******************************************************************************
-**
-** Copyright (C) 2020 The Qt Company Ltd.
-** Contact: https://www.qt.io/licensing/
-**
-** This file is part of the Qt Quick Ultralite module.
-**
-** $QT_BEGIN_LICENSE:COMM$
-**
-** Commercial License Usage
-** Licensees holding valid commercial Qt licenses may use this file in
-** accordance with the commercial license agreement provided with the
-** Software or, alternatively, in accordance with the terms contained in
-** a written agreement between you and The Qt Company. For licensing terms
-** and conditions see http://www.qt.io/terms-conditions. For further
-** information use the contact form at http://www.qt.io/contact-us.
-**
-** $QT_END_LICENSE$
-**
-******************************************************************************/
-
-import QtQuick
+import QtQuick 2.15
+import QtQuick.Controls 2.15
 
 Item {
-    enum Status {
-        Heating, Cooling, Off
-    }
-
-    enum FanLevel {
-        FanOff, FanQuarter, FanHalf, FanThreeQuarters, FanFull
-    }
-
     id: root
-    property string name
-    property string floor
-    property int temperature : 69
-    property bool auto_
-    property bool power: true
-    property bool dryer
-    property int fan
-    property bool eco
-    property bool streamer
-    property int status
+    property var device: null // SmartThings device object from SmartThingsClient
+    property real scaleFactor: Math.min(parent.width / Constants.width, parent.height / Constants.height)
 
-    property int startHour: 12
-    property int startMinute: 30
-    property int endHour: 18
-    property int endMinute: 30
+    // Capabilities
+    property bool hasSwitch: device && device.capabilities && device.capabilities.includes("switch")
+    property bool hasSwitchLevel: device && device.capabilities && device.capabilities.includes("switchLevel")
+    property bool hasFanMode: device && device.capabilities && device.capabilities.includes("airConditionerFanMode")
+    property bool hasUpperFan: device && device.components && device.components["upperFan"] && device.components["upperFan"].capabilities && device.components["upperFan"].capabilities.includes("fanControl")
+    property bool hasLowerFan: device && device.components && device.components["lowerFan"] && device.components["lowerFan"].capabilities && device.components["lowerFan"].capabilities.includes("fanControl")
+    property bool hasAirQuality: device && device.capabilities && device.capabilities.includes("samsungce.airQualityHealthConcern")
 
-    property string fanImage: "assets/fan-off.png"
-    property string smallFanImage: "assets/fan-off-small.png"
-    readonly property string fanOffImage: "assets/fan-off.png"
+    // Device status and attributes
+    property string deviceStatus: device && device.status ? device.status : "offline"
+    property string switchState: hasSwitch ? device.switch : "off"
+    property int switchLevel: hasSwitchLevel ? device.switchLevel : 0
+    property string fanMode: hasFanMode ? device.airConditionerFanMode : ""
+    property string upperFanState: hasUpperFan ? device.components["upperFan"].fanControl : ""
+    property string lowerFanState: hasLowerFan ? device.components["lowerFan"].fanControl : ""
+    property string airQualityLevel: hasAirQuality ? device.airQualityHealthConcern : "unknown"
 
+    // Enable controls only if device is online and powered on
+    property bool isEnabled: deviceStatus === "online" && (hasSwitch ? switchState === "on" : true)
+
+    // Enums for status
+    enum Status {
+        Off,
+        Online,
+        Offline
+    }
+
+    // Enums for fan levels (for fanControl)
+    enum FanLevel {
+        Off,
+        Low,
+        Medium,
+        High
+    }
+
+    // UI layout
+    Column {
+        anchors.fill: parent
+        spacing: 10 * scaleFactor
+        visible: device !== null
+
+        // Device Name
+        Text {
+            text: device ? device.label : "No Device"
+            font.family: "Roboto"
+            font.pixelSize: 20 * scaleFactor
+            color: Constants.textColor
+        }
+
+        // Switch Control
+        Switch {
+            visible: hasSwitch
+            checked: switchState === "on"
+            enabled: deviceStatus === "online"
+            onCheckedChanged: {
+                if (checked) {
+                    SmartThingsClient.sendCommand(device.deviceId, "switch", "on")
+                } else {
+                    SmartThingsClient.sendCommand(device.deviceId, "switch", "off")
+                }
+            }
+        }
+
+        // Switch Level Control
+        Slider {
+            visible: hasSwitchLevel
+            value: switchLevel
+            from: 0
+            to: 100
+            enabled: isEnabled
+            onValueChanged: {
+                if (hasSwitchLevel) {
+                    SmartThingsClient.sendCommand(device.deviceId, "switchLevel", value)
+                }
+            }
+        }
+
+        // Fan Mode Control
+        ComboBox {
+            visible: hasFanMode
+            model: ["auto", "low", "medium", "high"]
+            currentIndex: fanMode === "auto" ? 0 : fanMode === "low" ? 1 : fanMode === "medium" ? 2 : fanMode === "high" ? 3 : -1
+            enabled: isEnabled
+            onCurrentIndexChanged: {
+                if (hasFanMode && currentIndex >= 0) {
+                    var modes = ["auto", "low", "medium", "high"]
+                    SmartThingsClient.sendCommand(device.deviceId, "airConditionerFanMode", modes[currentIndex])
+                }
+            }
+        }
+
+        // Upper Fan Control
+        Column {
+            visible: hasUpperFan
+            spacing: 5 * scaleFactor
+            Text {
+                text: "Upper Fan"
+                font.family: "Roboto"
+                font.pixelSize: 16 * scaleFactor
+                color: Constants.textColor
+            }
+            ComboBox {
+                model: ["off", "low", "medium", "high"]
+                currentIndex: upperFanState === "off" ? 0 : upperFanState === "low" ? 1 : upperFanState === "medium" ? 2 : upperFanState === "high" ? 3 : -1
+                enabled: isEnabled
+                onCurrentIndexChanged: {
+                    if (hasUpperFan && currentIndex >= 0) {
+                        var states = ["off", "low", "medium", "high"]
+                        SmartThingsClient.sendComponentCommand(device.deviceId, "upperFan", "fanControl", states[currentIndex])
+                    }
+                }
+            }
+        }
+
+        // Lower Fan Control
+        Column {
+            visible: hasLowerFan
+            spacing: 5 * scaleFactor
+            Text {
+                text: "Lower Fan"
+                font.family: "Roboto"
+                font.pixelSize: 16 * scaleFactor
+                color: Constants.textColor
+            }
+            ComboBox {
+                model: ["off", "low", "medium", "high"]
+                currentIndex: lowerFanState === "off" ? 0 : lowerFanState === "low" ? 1 : lowerFanState === "medium" ? 2 : lowerFanState === "high" ? 3 : -1
+                enabled: isEnabled
+                onCurrentIndexChanged: {
+                    if (hasLowerFan && currentIndex >= 0) {
+                        var states = ["off", "low", "medium", "high"]
+                        SmartThingsClient.sendComponentCommand(device.deviceId, "lowerFan", "fanControl", states[currentIndex])
+                    }
+                }
+            }
+        }
+
+        // Air Quality Indicator
+        Rectangle {
+            visible: hasAirQuality
+            width: 100 * scaleFactor
+            height: 50 * scaleFactor
+            color: airQualityLevel === "good" ? "#00FF00" :
+                   airQualityLevel === "moderate" ? "#FFFF00" :
+                   airQualityLevel === "slightlyUnhealthy" ? "#FFA500" :
+                   airQualityLevel === "unhealthy" ? "#FF0000" :
+                   airQualityLevel === "veryUnhealthy" ? "#800080" :
+                   airQualityLevel === "hazardous" ? "#8B0000" : "#808080"
+            Text {
+                anchors.centerIn: parent
+                text: airQualityLevel
+                font.family: "Roboto"
+                font.pixelSize: 16 * scaleFactor
+                color: "white"
+            }
+        }
+    }
+
+    // Update status on changes
     Connections {
-        target: root
-
-        onPowerChanged: {
-            if (!root.power) {
-                root.status = Room.Off
-            } else {
-                root.status = Room.Heating
-            }
-        }
-
-        onStatusChanged: {
-            root.power = (root.status !== Room.Off)
-        }
-    }
-
-    property Timer statusChanger: Timer {
-        running: true
-        repeat: true
-        interval: 5000
-        onTriggered: {
-            if (root.status === Room.Off)
-                return;
-
-            if (Math.random() < 0.3)
-                root.status = (root.status === Room.Heating ? Room.Cooling : Room.Heating)
-        }
-    }
-
-    property Timer tempChanger: Timer {
-        running: true
-        repeat: true
-        interval: 3000
-        onTriggered: {
-            if (Math.random() < 0.3) {
-                var min = Units.fahrenheitToTemperatureUnit(50);
-                var max = Units.fahrenheitToTemperatureUnit(90);
-                root.temperature += Math.random() < 0.5 ? -1 : 1
-                if (root.temperature < min) { root.temperature = min }
-                else if (root.temperature > max) { root.temperature = max }
+        target: SmartThingsClient
+        function onDeviceStatusChanged(deviceId, status, attributes) {
+            if (deviceId === device.deviceId) {
+                deviceStatus = status
+                if (attributes.switch) switchState = attributes.switch
+                if (attributes.switchLevel) switchLevel = attributes.switchLevel
+                if (attributes.airConditionerFanMode) fanMode = attributes.airConditionerFanMode
+                if (attributes["upperFan.fanControl"]) upperFanState = attributes["upperFan.fanControl"]
+                if (attributes["lowerFan.fanControl"]) lowerFanState = attributes["lowerFan.fanControl"]
+                if (attributes["samsungce.airQualityHealthConcern"]) airQualityLevel = attributes["samsungce.airQualityHealthConcern"]
             }
         }
     }
 
-    states: [
-        State {
-            name: "FanOff"
-            when: root.fan === Room.FanLevel.FanOff
-            PropertyChanges {
-                target: root
-                fanImage: "assets/fan-off.png"
-                smallFanImage: "assets/fan-off-small.png"
-            }
-        },
-        State {
-            name: "FanQuarter"
-            when: root.fan === Room.FanLevel.FanQuarter
-            PropertyChanges {
-                target: root
-                fanImage: "assets/fan-1-on.png"
-                smallFanImage: "assets/fan-1-on-small.png"
-            }
-        },
-        State {
-            name: "FanHalf"
-            when: root.fan === Room.FanLevel.FanHalf
-            PropertyChanges {
-                target: root
-                fanImage: "assets/fan-2-on.png"
-                smallFanImage: "assets/fan-2-on-small.png"
-            }
-        },
-        State {
-            name: "FanThreeQuarters"
-            when: root.fan === Room.FanLevel.FanThreeQuarters
-            PropertyChanges {
-                target: root
-                fanImage: "assets/fan-3-on.png"
-                smallFanImage: "assets/fan-3-on-small.png"
-            }
-        },
-        State {
-            name: "FanFull"
-            when: root.fan === Room.FanLevel.FanFull
-            PropertyChanges {
-                target: root
-                fanImage: "assets/fan-4-on.png"
-                smallFanImage: "assets/fan-4-on-small.png"
-            }
-        }
-    ]
+    Component.onCompleted: {
+        console.log("Device loaded:", device ? device.label : "No device")
+    }
 }

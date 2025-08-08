@@ -61,7 +61,7 @@ Item {
         anchors.top: topBar.bottom
         anchors.bottom: bottomBar.top
         z: 0
-        property int currentViewIndex: 0
+        // property int currentViewIndex: 0
 
         // Loader {
         //     id: viewLoader
@@ -79,17 +79,10 @@ Item {
         LocalsView {
             id: locals
             appWindow: appWindow
-            enabled: appWindow.selectedView === 0 && showMain
+            enabled: appWindow.selectedView === 0
             visible: opacity > 0.01
             anchors.fill: parent
             showMain: true
-            Connections {
-                target: locals
-                onShowMainChanged: {
-                    appWindow.selectedView = !places.showMain ? 5 : 0
-                }
-            }
-
             selectedView: appWindow.selectedView
             index: 0
         }
@@ -127,12 +120,18 @@ Item {
 
     SettingsScreen {
         id: settingScreen
-        width: Constants.width
+        width: parent.width
         anchors.top: topBar.bottom
         anchors.bottom: parent.bottom
-        x: Constants.width
+        x: parent.width
         visible: false
         z: 30
         state: "closed"
+    }
+
+    function showSettings(tabIndex) {
+        console.log("showSettings called with tabIndex:", tabIndex)
+        settingScreen.selectedTab = tabIndex
+        settingScreen.state = "opening"
     }
 }

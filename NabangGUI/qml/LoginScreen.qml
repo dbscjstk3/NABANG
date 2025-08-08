@@ -77,7 +77,7 @@ Item {
         id: button_back
         x: 55
         y: 423
-        icon.source: "qrc:/images/back.png"
+        iconSource: "qrc:/images/back.png"
         enabled: true
         onClicked: loginRegisterButtonClicked()
     }
@@ -110,7 +110,7 @@ Item {
         id: button_pw
         anchors.horizontalCenter: parent.horizontalCenter
         y: 46
-        icon.source: "qrc:/images/password.png"
+        iconSource: "qrc:/images/password.png"
         anchors.horizontalCenterOffset: 417
         enabled: true
         onClicked: pwFindButtonClicked()

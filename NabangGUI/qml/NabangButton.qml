@@ -26,7 +26,6 @@ Rectangle {
         anchors.fill: parent
         enabled: root.enabled
         onClicked: {
-            console.log("NabangButton clicked:", root.text)
             root.clicked()
         }
     }

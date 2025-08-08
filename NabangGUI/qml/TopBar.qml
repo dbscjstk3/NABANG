@@ -81,7 +81,6 @@ Item {
             enabled: settingsEnabled
 
             onClicked: {
-                console.log("Settings button clicked")
                 settingsClicked()
             }
         }
@@ -103,7 +102,9 @@ Item {
 
             Connections {
                 target: ma_light
-                onClicked: lightClicked()
+                function onClicked(){
+                    lightClicked()
+                }
             }
         }
     }
@@ -124,7 +125,9 @@ Item {
 
             Connections {
                 target: ma_blue
-                onClicked: blueClicked()
+                function onClicked(){
+                    blueClicked()
+                }
             }
         }
     }
@@ -154,12 +157,10 @@ Item {
 
             Connections {
                 target: ma_user
-                onClicked: userClicked()
+                function onClicked() {
+                    userClicked()
+                }
             }
         }
-    }
-
-    Component.onCompleted: {
-        console.log("TopBar loaded, settingsClicked signal exists:", settingsClicked !== undefined)
     }
 }

@@ -1,5 +1,5 @@
 # This Python file uses the following encoding: utf-8
-import sys
+import os, sys
 import resources_rc
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
@@ -7,6 +7,7 @@ from PySide6.QtCore import QUrl
 from script.smart_things_client import SmartThingsClient
 
 if __name__ == "__main__":
+    os.environ["QT_QUICK_CONTROLS_STYLE"] = "Fusion"
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
 
@@ -18,9 +19,11 @@ if __name__ == "__main__":
     qmlRegisterSingletonType(QUrl("qrc:/Constants.qml"), "Constants", 1, 0, "Constants")
 
     smart_things_client = SmartThingsClient()
-    engine.rootContext().setContextProperty("smartThingsClient", smart_things_client)
+    engine.rootContext().setContextProperty("SmartThingsClient", smart_things_client)
 
-    engine.load("qrc:/qml/App.qml")
+    # TODO: Maybe change this in the Linux environment
+    # Recompile resources_rc.py by doing `pyside6-rcc resources.qrc -o resources_rc.py`
+    engine.load("qml/App.qml")
     if not engine.rootObjects():
         print("Error: Failed to load QML file")
         sys.exit(-1)

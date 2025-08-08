@@ -38,7 +38,9 @@ Item {
 
         Connections {
             target: delegateMA
-            onClicked: buttonRoot.clicked()
+            function onClicked(){
+                buttonRoot.clicked()
+            }
         }
     }
 

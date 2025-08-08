@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuickUltralite.Extras
 
 Item {
     id: root
@@ -11,8 +12,10 @@ Item {
 
         Text {
             text: qsTr("SmartThings Integration")
+            font.family: "Roboto"
             font.pixelSize: 24 * scaleFactor
             color: Constants.textColor
+            horizontalAlignment: Text.AlignHCenter
         }
 
         Button {
@@ -25,6 +28,7 @@ Item {
             }
             contentItem: Text {
                 text: parent.text
+                font.family: "Roboto"
                 font.pixelSize: 18 * scaleFactor
                 color: "#ffffff"
                 horizontalAlignment: Text.AlignHCenter
@@ -36,10 +40,25 @@ Item {
             }
         }
 
-        Text {
-            text: smartThingsClient.pat ? qsTr("PAT expires approximately on: ") + new Date(smartThingsClient.patEntryTime * 1000 + 24 * 60 * 60 * 1000).toLocaleString() : qsTr("No PAT set")
-            font.pixelSize: 14 * scaleFactor
-            color: Constants.textColor
+        Row {
+            spacing: 10 * scaleFactor
+
+            ColorizedImage {
+                id: smartthingsIcon
+                source: "qrc:/images/smart-things.png"
+                width: 50 * scaleFactor
+                height: 50 * scaleFactor
+                fillMode: Image.PreserveAspectFit
+                color: SmartThingsClient.patValid ? "#ffffff" : "#808080"
+            }
+
+            Text {
+                color: SmartThingsClient.patValid ? "green" : "red"
+                text: SmartThingsClient.pat ? qsTr("PAT is ") + (SmartThingsClient.patValid ? "valid" : "invalid") + ", expires approximately on: " + new Date(SmartThingsClient.patEntryTime * 1000 + 24 * 60 * 60 * 1000).toLocaleString() : qsTr("No PAT set")
+                font.family: "Roboto"
+                font.pixelSize: 14 * scaleFactor
+                horizontalAlignment: Text.AlignLeft
+            }
         }
 
         Dialog {
@@ -49,6 +68,7 @@ Item {
             standardButtons: Dialog.Ok | Dialog.Cancel
             anchors.centerIn: parent
             width: 300 * scaleFactor
+            implicitHeight: 200 * scaleFactor
             contentItem: TextField {
                 id: patField
                 placeholderText: qsTr("Enter PAT")
@@ -57,18 +77,19 @@ Item {
             }
             onAccepted: {
                 console.log("PAT submitted")
-                smartThingsClient.pat = patField.text
-                patField.text = "" // Clear input
+                SmartThingsClient.pat = patField.text
+                patField.text = ""
+                SmartThingsClient.fetchLocations()
             }
             onRejected: {
                 console.log("PAT input cancelled")
-                patField.text = "" // Clear input
+                patField.text = ""
             }
         }
     }
 
     Connections {
-        target: smartThingsClient
+        target: SmartThingsClient
         function onInvalidPat() {
             console.log("PAT is invalid or expired")
             invalidPatDialog.open()
@@ -82,6 +103,7 @@ Item {
         standardButtons: Dialog.Ok
         anchors.centerIn: parent
         width: 300 * scaleFactor
+        implicitHeight: 200 * scaleFactor
         contentItem: Text {
             text: qsTr("Your SmartThings PAT is invalid or has expired. Please update it.")
             font.family: "Roboto"

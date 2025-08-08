@@ -6,7 +6,7 @@ Item {
     property int index: -1
 
     Behavior on opacity {
-        enabled: Configuration.enableFadingAnimations
+        enabled: true
         NumberAnimation {}
     }
     Behavior on x { NumberAnimation {} }

@@ -7,19 +7,24 @@ Button {
     width: 90
     height: 90
 
+    property color buttonColor: "#ffffff"
+    property color iconColor: "#fe7709"
+    property url iconSource: ""
+
     contentItem: Item {
         Rectangle {
-            width: 90
-            height: 90
-            color: "#ffffff"
+            width: root.width
+            height: root.height
+            color: root.buttonColor
             radius: 180
         }
 
         ColorizedImage {
-            source: root.icon.source
+            source: root.iconSource
+            color: root.iconColor
             anchors.centerIn: parent
-            width: 45
-            height: 45
+            width: root.width / 2
+            height: root.height / 2
         }
     }
 }

@@ -1,88 +1,88 @@
-/******************************************************************************
-**
-** Copyright (C) 2020 The Qt Company Ltd.
-** Contact: https://www.qt.io/licensing/
-**
-** This file is part of the Qt Quick Ultralite module.
-**
-** $QT_BEGIN_LICENSE:COMM$
-**
-** Commercial License Usage
-** Licensees holding valid commercial Qt licenses may use this file in
-** accordance with the commercial license agreement provided with the
-** Software or, alternatively, in accordance with the terms contained in
-** a written agreement between you and The Qt Company. For licensing terms
-** and conditions see http://www.qt.io/terms-conditions. For further
-** information use the contact form at http://www.qt.io/contact-us.
-**
-** $QT_END_LICENSE$
-**
-******************************************************************************/
-
-import QtQuick
-import QtQuickUltralite.Extras
+import QtQuick 2.15
+import QtQuick.Controls 2.15
 
 MenuView {
     id: root
-
-    property bool showMain
+    property bool showMain: true
     property Item appWindow
-    property Device currentDevice: Devices.livingRoom
-    property int cardSizeWithSpacing: 334
+    property bool showPatError: false
+    property real scaleFactor: Math.min(parent.width / Constants.width, parent.height / Constants.height)
+    property int cardSizeWithSpacing: 334 * scaleFactor
     property int pageCount: 6
 
-    SmartThingsController{
-        id: smartThingsController
-        anchors.fill: parent
-        visible: showMain
+    Connections {
+        target: SmartThingsClient
+        function onInvalidPat() {
+            console.log("Invalid PAT detected, showing overlay")
+            root.showPatError = true
+        }
+        function onLocationsFetched() {
+            console.log("Locations fetched successfully, hiding overlay")
+            root.showPatError = false
+        }
     }
 
-    Flickable {
-        id: swipeView
-        interactive: root.showMain
+    Rectangle {
+        id: patErrorOverlay
         anchors.fill: parent
-        contentWidth: root.pageCount * root.cardSizeWithSpacing + 2 * 20
-        contentHeight: swipeView.height
+        color: "gray"
+        opacity: 0.75
+        visible: root.showPatError
+        z: 100
 
-        CardRow {
-            id: cardRow
-            enabled: root.enabled
-            x: 20
-            y: 30
-            spacing: 10
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {} // Prevent clicks from passing through
+        }
 
-            Connections {
-                target: cardRow
-                onSelected: {
-                    root.currentDevice = cardRow.selectedDevice
-                    root.showMain = false
-                }
+        Button {
+            anchors.centerIn: parent
+            text: qsTr("Update PAT")
+            width: 200 * scaleFactor
+            height: 50 * scaleFactor
+            contentItem: Text {
+                text: parent.text
+                font.pixelSize: 18 * scaleFactor
+                color: "#ffffff"
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                color: Constants.themeColor
+                radius: 5
+            }
+            onClicked: {
+                console.log("Opening SettingsScreen to SmartThingsSettings tab")
+                appWindow.showSettings(1)
             }
         }
     }
 
-    property real delta: swipeView.contentX / (swipeView.contentWidth - swipeView.width + 0.001) // ensure range is [0..1)
-
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
-        spacing: 5
-
-        LocalsDotIndicator {
-            isCurrent: Math.floor(4 * root.delta) <= 0
+    SmartThingsController {
+        id: smartThingsController
+        anchors.fill: parent
+        visible: showMain
+        onDeviceSelected: function(device) {
+            if (device.status === "online") {
+                console.log("Loading DeviceView for device:", device.label)
+                deviceViewLoader.setSource("qrc:/qml/DeviceView.qml", { device: device })
+                root.showMain = false
+            } else {
+                console.log("Device offline, cannot open DeviceView:", device.label)
+            }
         }
+    }
 
-        LocalsDotIndicator {
-            isCurrent: Math.floor(4 * root.delta) == 1
+    Loader {
+        id: deviceViewLoader
+        anchors.fill: parent
+        visible: !root.showMain
+        onLoaded: {
+            console.log("DeviceView loaded for device:", item.device.label)
         }
+    }
 
-        LocalsDotIndicator {
-            isCurrent: Math.floor(4 * root.delta) == 2
-        }
-
-        LocalsDotIndicator {
-            isCurrent: Math.floor(4 * root.delta) >= 3
-        }
+    Component.onCompleted: {
+        console.log("LocalsView loaded, showMain:", showMain, "SmartThingsClient:", SmartThingsClient ? "defined" : "undefined")
     }
 }
