@@ -44,14 +44,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST,
-                        "/api/spring/auth/login",
-                        "/api/spring/auth/signup"
+                        "/auth/login",
+                        "/auth/signup"
                         ).permitAll()
 //                    .requestMatchers(HttpMethod.OPTIONS).permitAll()
 //                    .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
 //                    .requestMatchers("/auth/**").permitAll()
 //                    .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-                        .requestMatchers(HttpMethod.GET,"/api/spring/auth/validate-token").permitAll() // 토큰 검증용
+                        .requestMatchers(HttpMethod.GET,"/auth/validate-token").permitAll() // 토큰 검증용
 //                    .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
 //                    .requestMatchers("/test/**").hasRole("USER")
 //                    .requestMatchers("/admin/**").hasRole("ADMIN")
