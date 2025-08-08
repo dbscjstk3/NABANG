@@ -72,7 +72,9 @@ class Settings:
     ALLOWED_ORIGINS = [
         "http://localhost:3000",
         "http://localhost:5173",
-        "http://localhost:8080"
+        "http://localhost:8080",
+        "http://i13a101.p.ssafy.io",      # 운영 도메인
+        "https://i13a101.p.ssafy.io",
     ]
 
 settings = Settings()
