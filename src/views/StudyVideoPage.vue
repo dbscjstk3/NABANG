@@ -213,7 +213,7 @@ const loadStudyInfo = async (roomId) => {
     console.log('스터디 정보 로드 시도:', roomId)
     
     // 백엔드 API 호출
-    const response = await fetch(`http://localhost:8080/api/spring/studyroom/${roomId}`, {
+    const response = await fetch(`http://i13a101.p.ssafy.io/api/spring/studyroom/${roomId}`, {
       method: 'GET',
       headers: getAuthHeaders()
     })
@@ -295,7 +295,7 @@ const leaveStudyRoom = async () => {
     console.log('스터디룸 나가기 시도:', studyInfo.value.id)
     
     // 스터디룸 나가기 API 호출
-    const response = await fetch(`http://localhost:8080/api/spring/studyroom/${studyInfo.value.id}/leave`, {
+    const response = await fetch(`http://i13a101.p.ssafy.io/api/spring/${studyInfo.value.id}/leave`, {
       method: 'DELETE',
       headers: getAuthHeaders()
     })
@@ -363,7 +363,7 @@ const participants = ref([])
 const connectWebSocket = () => {
   try {
     // 수정된 WebSocket URL 사용
-    const socket = new SockJS('http://localhost:8080/api/spring/ws-chat')
+    const socket = new SockJS('http://i13a101.p.ssafy.io/api/spring/ws-chat')
     stompClient.value = new Client({
       webSocketFactory: () => socket,
       debug: (str) => {
