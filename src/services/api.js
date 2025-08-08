@@ -2,11 +2,12 @@ import axios from 'axios'
 
 // API 기본 설정
 const api = axios.create({
-  baseURL: 'http://localhost:8080/api/spring', // Spring Boot 기본 포트
+  baseURL: 'http://i13a101.p.ssafy.io/api/spring', // Spring Boot 기본 포트
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
-  }
+  },
+  withCredentials: true // CORS credentials 설정
 })
 
 // 요청 인터셉터 - 토큰 추가
