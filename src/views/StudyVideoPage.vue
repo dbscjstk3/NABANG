@@ -20,55 +20,80 @@
     </div>
 
     <div class="flex-1 flex">
-      <!-- Video Area -->
+      <!-- Main Focus Area -->
       <div class="flex-1 p-4">
-        <!-- Main Video Grid -->
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 h-full">
-          <!-- My Video -->
-          <div class="relative bg-gray-800 rounded-lg overflow-hidden">
-            <div class="absolute inset-0 flex items-center justify-center">
-              <div class="text-center text-white">
-                <div class="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <span class="text-2xl">🦋</span>
-                </div>
-                <p class="font-medium">{{ currentUser.nickname }} (나)</p>
-              </div>
+        <!-- Focus Cards Container -->
+        <div class="h-full flex flex-col">
+          <!-- Current User Focus Card -->
+          <div class="bg-gray-800 rounded-lg shadow-lg p-6 flex items-center justify-center border border-gray-700 mb-4">
+            <div class="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center mr-6">
+              <span class="text-3xl">🦋</span>
             </div>
-            <div class="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-xs">
-              {{ isVideoOff ? '📷 카메라 OFF' : '📹 카메라 ON' }}
+            <div class="flex-1">
+              <h3 class="text-xl font-bold text-white mb-2">{{ currentUser.nickname }} (나)</h3>
+              
+              <!-- Focus Score -->
+              <div class="flex items-center space-x-4">
+                <div class="text-center">
+                  <div class="text-2xl font-bold text-orange-400 mb-1">{{ myFocusScore }}점</div>
+                  <div class="text-sm text-gray-400">집중도</div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="flex-1 bg-gray-700 rounded-full h-4">
+                  <div 
+                    class="bg-orange-500 h-4 rounded-full transition-all duration-500"
+                    :style="{ width: `${myFocusScore}%` }"
+                  ></div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Other Participants -->
-          <div v-for="participant in participants" :key="participant.id" class="relative bg-gray-800 rounded-lg overflow-hidden">
-            <div class="absolute inset-0 flex items-center justify-center">
-              <div class="text-center text-white">
-                <div class="w-20 h-20 bg-purple-500 rounded-full flex items-center justify-center mx-auto mb-2">
+          <!-- Other Participants Focus Cards -->
+          <div class="flex-1">
+            <h4 class="text-lg font-bold text-white mb-4">다른 참여자들</h4>
+            <div class="flex space-x-4 overflow-x-auto pb-4">
+              <div 
+                v-for="participant in participants" 
+                :key="participant.id" 
+                class="bg-gray-800 rounded-lg shadow-lg p-4 flex flex-col items-center justify-center border border-gray-700 min-w-[200px] flex-shrink-0"
+              >
+                <div class="w-16 h-16 bg-purple-500 rounded-full flex items-center justify-center mb-3">
                   <span class="text-2xl">{{ participant.emoji }}</span>
                 </div>
-                <p class="font-medium">{{ participant.name }}</p>
+                <h3 class="text-base font-bold text-white mb-3 text-center">{{ participant.name }}</h3>
+                
+                <!-- Focus Score -->
+                <div class="text-center mb-3">
+                  <div class="text-xl font-bold text-purple-400 mb-1">{{ participant.focusScore || 0 }}점</div>
+                  <div class="text-xs text-gray-400">집중도</div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-700 rounded-full h-2">
+                  <div 
+                    class="bg-purple-500 h-2 rounded-full transition-all duration-500"
+                    :style="{ width: `${participant.focusScore || 0}%` }"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div v-if="participants.length === 0" class="bg-gray-800 rounded-lg shadow-lg p-4 flex flex-col items-center justify-center border border-gray-700 min-w-[200px] flex-shrink-0">
+                <div class="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center mb-3">
+                  <span class="text-2xl text-gray-400">👥</span>
+                </div>
+                <h3 class="text-base font-bold text-gray-400 mb-2 text-center">대기 중</h3>
+                <p class="text-xs text-gray-500 text-center">다른 참여자가 들어올 예정입니다!</p>
               </div>
             </div>
-            <div class="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-xs">
-              {{ participant.cameraOn ? '📹 카메라 ON' : '📷 카메라 OFF' }}
-            </div>
           </div>
-        </div>
-
-        <!-- Control Bar -->
-        <div class="flex justify-center mt-4">
-          <button 
-            @click="toggleVideo"
-            :class="isVideoOff ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'"
-            class="text-white px-4 py-2 rounded-lg transition-colors font-medium text-sm"
-          >
-            {{ isVideoOff ? '📷 카메라 켜기' : '📹 카메라 끄기' }}
-          </button>
         </div>
       </div>
 
-      <!-- Chat Area -->
-      <div class="w-80 bg-white border-l border-gray-200 flex flex-col">
+      <!-- Chat Area (Smaller) -->
+      <div class="w-96 bg-white border-l border-gray-200 flex flex-col">
         <!-- Chat Header -->
         <div class="p-4 border-b border-gray-200">
           <h3 class="font-bold text-gray-800">💬 채팅</h3>
@@ -151,7 +176,7 @@ const getUserInfoFromToken = async () => {
       return { id: 1, nickname: '나방이', email: '' } // 기본값
     }
 
-    // JWT 토큰에서 이메일 추출
+    // JWT 토큰에서 사용자 정보 추출
     const payload = token.split('.')[1]
     if (!payload) {
       return { id: 1, nickname: '나방이', email: '' } // 기본값
@@ -160,17 +185,18 @@ const getUserInfoFromToken = async () => {
     const decodedPayload = JSON.parse(atob(payload))
     const email = decodedPayload.sub || decodedPayload.email || ''
     const userId = decodedPayload.userId || decodedPayload.id || 1
+    const nickname = decodedPayload.nickname || decodedPayload.name || ''
     
     if (!email) {
-      return { id: userId, nickname: '나방이', email: '' } // 기본값
+      return { id: userId, nickname: nickname || '나방이', email: '' } // 기본값
     }
 
-    // 이메일의 @ 앞부분을 닉네임으로 사용
-    const nickname = email.split('@')[0] || '사용자'
+    // JWT에 닉네임이 있으면 사용, 없으면 이메일의 @ 앞부분 사용
+    const finalNickname = nickname || email.split('@')[0] || '사용자'
     
     return {
       id: userId,
-      nickname: nickname,
+      nickname: finalNickname,
       email: email
     }
     
@@ -333,9 +359,6 @@ const leaveStudyRoom = async () => {
   }
 }
 
-// 비디오 관련 상태
-const isVideoOff = ref(false)
-
 // WebSocket 관련 상태
 const stompClient = ref(null)
 const isConnected = ref(false)
@@ -356,8 +379,143 @@ const loadCurrentUser = async () => {
   console.log('닉네임 확인:', userInfo.nickname)
 }
 
-// 참여자 정보 - 더미 데이터 제거
+// 참여자 정보 - 집중도 포함
 const participants = ref([])
+
+// 내 집중도 상태
+const myFocusScore = ref(85) // 기본값
+
+// 집중도 업데이트 인터벌
+let focusUpdateInterval = null
+
+// 참여자 목록 및 집중도 로드 함수
+const loadParticipants = async () => {
+  try {
+    const roomId = studyInfo.value.id || route.params.id
+    const response = await fetch(`http://localhost:8080/api/spring/studyroom/${roomId}/participants`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    })
+    
+    if (response.ok) {
+      const data = await response.json()
+      
+      // 현재 사용자 정보 업데이트 (백엔드에서 받은 실제 닉네임 사용)
+      const currentParticipant = data.find(participant => participant.userId === currentUser.value.id)
+      if (currentParticipant) {
+        currentUser.value.nickname = currentParticipant.nickname
+        console.log('현재 사용자 닉네임 업데이트:', currentParticipant.nickname)
+      }
+      
+      // 현재 사용자를 제외하고 다른 참여자들만 필터링
+      participants.value = data
+        .filter(participant => participant.userId !== currentUser.value.id)
+        .map(participant => ({
+          id: participant.userId,
+          name: participant.nickname,
+          emoji: getRandomEmoji(),
+          focusScore: participant.focusScore || 0
+        }))
+    } else {
+      console.error('참여자 목록 로드 실패:', response.status)
+      // 기본 참여자 데이터 설정
+      setDefaultParticipants()
+    }
+  } catch (error) {
+    console.error('참여자 목록 로드 중 오류:', error)
+    setDefaultParticipants()
+  }
+}
+
+// 기본 참여자 데이터 설정
+const setDefaultParticipants = () => {
+  participants.value = [
+    {
+      id: 2,
+      name: '스터디러1',
+      emoji: '🐝',
+      focusScore: 78
+    },
+    {
+      id: 3,
+      name: '스터디러2',
+      emoji: '🦋',
+      focusScore: 92
+    }
+  ]
+}
+
+// 랜덤 이모지 생성
+const getRandomEmoji = () => {
+  const emojis = ['🐝', '🦋', '🐛', '🦗', '🕷️', '🦂', '🐜', '🦟']
+  return emojis[Math.floor(Math.random() * emojis.length)]
+}
+
+// 백엔드로 참여자 ID 전송 함수
+const sendParticipantIds = async () => {
+  try {
+    const roomId = studyInfo.value.id || route.params.id
+    const participantIds = [currentUser.value.id, ...participants.value.map(p => p.id)]
+    
+    const response = await fetch(`http://localhost:8080/api/spring/studyroom/${roomId}/participants/focus`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        roomId: Number(roomId),
+        participantIds: participantIds
+      })
+    })
+    
+    if (response.ok) {
+      const focusData = await response.json()
+      console.log('집중도 데이터 수신:', focusData)
+      
+      // 집중도 데이터 업데이트
+      updateFocusScores(focusData)
+    } else {
+      console.error('집중도 데이터 요청 실패:', response.status)
+    }
+  } catch (error) {
+    console.error('집중도 데이터 요청 중 오류:', error)
+  }
+}
+
+// 집중도 점수 업데이트
+const updateFocusScores = (focusData) => {
+  // 내 집중도 업데이트
+  if (focusData.myFocusScore !== undefined) {
+    myFocusScore.value = focusData.myFocusScore
+  }
+  
+  // 다른 참여자들의 집중도 업데이트
+  if (focusData.participantFocusScores) {
+    participants.value.forEach(participant => {
+      const focusScore = focusData.participantFocusScores[participant.id]
+      if (focusScore !== undefined) {
+        participant.focusScore = focusScore
+      }
+    })
+  }
+}
+
+// 주기적으로 집중도 업데이트
+const startFocusUpdate = () => {
+  // 초기 집중도 데이터 요청
+  sendParticipantIds()
+  
+  // 30초마다 집중도 업데이트
+  focusUpdateInterval = setInterval(() => {
+    sendParticipantIds()
+  }, 30000) // 30초
+}
+
+// 집중도 업데이트 중지
+const stopFocusUpdate = () => {
+  if (focusUpdateInterval) {
+    clearInterval(focusUpdateInterval)
+    focusUpdateInterval = null
+  }
+}
 
 // STOMP WebSocket 연결 함수
 const connectWebSocket = () => {
@@ -455,7 +613,7 @@ const getCurrentTime = () => {
 const formatTimestamp = (timestamp) => {
   if (!timestamp) return getCurrentTime()
   
-  // 이�� HH:MM 형식이면 그대로 반환
+  // 이미 HH:MM 형식이면 그대로 반환
   if (typeof timestamp === 'string' && timestamp.includes(':')) {
     return timestamp
   }
@@ -483,11 +641,6 @@ const scrollToBottom = () => {
   })
 }
 
-// 비디오 토글
-const toggleVideo = () => {
-  isVideoOff.value = !isVideoOff.value
-}
-
 // WebSocket 연결 해제
 const disconnectWebSocket = () => {
   if (stompClient.value) {
@@ -507,14 +660,21 @@ onMounted(async () => {
   // 스터디 정보를 로드
   await loadStudyInfo(roomId)
   
+  // 참여자 목록 로드
+  await loadParticipants()
+  
+  // 집중도 업데이트 시작
+  startFocusUpdate()
+  
   // WebSocket 연결
   setTimeout(() => {
     connectWebSocket()
   }, 500)
 })
 
-// 컴포넌트 언마운트 시 WebSocket 연결 해제
+// 컴포넌트 언마운트 시 WebSocket 연결 해제 및 집중도 업데이트 중지
 onUnmounted(() => {
   disconnectWebSocket()
+  stopFocusUpdate()
 })
 </script>
