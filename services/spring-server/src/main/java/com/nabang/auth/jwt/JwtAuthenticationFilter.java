@@ -46,9 +46,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private boolean isPublicEndpoint(String requestURI) {
-        return requestURI.startsWith("/auth/") ||
+        return requestURI.startsWith("/api/spring/auth/") ||
                 requestURI.startsWith("/jwt-config") ||
-                requestURI.startsWith("/validate-token") ||
                 requestURI.equals("/") ||
                 requestURI.startsWith("/actuator/");
     }

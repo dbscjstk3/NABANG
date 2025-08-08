@@ -41,19 +41,19 @@ public class SecurityConfig {
             .httpBasic(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/**").permitAll())
+                    .requestMatchers(HttpMethod.POST, "/api/spring/auth/login").permitAll()
 //                    .requestMatchers(HttpMethod.OPTIONS).permitAll()
 //                    .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
 //                    .requestMatchers("/auth/**").permitAll()
 //                    .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-//                    .requestMatchers("/auth/validate-token").permitAll() // 토큰 검증용
+                    .requestMatchers(HttpMethod.GET,"/api/spring/auth/validate-token").permitAll() // 토큰 검증용
 //                    .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
 //                    .requestMatchers("/test/**").hasRole("USER")
 //                    .requestMatchers("/admin/**").hasRole("ADMIN")
 //                    .requestMatchers("/user/**").hasRole("USER")
 //                    .requestMatchers("/challenges/**").hasRole("USER")
 //                    .requestMatchers("/studyroom/**").hasRole("USER")
-//                    .anyRequest().authenticated())
+                    .anyRequest().authenticated())
             .userDetailsService(customUserDetailsService)
             .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
                     UsernamePasswordAuthenticationFilter.class);
