@@ -39,6 +39,7 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+			.requestMatchers(HttpMethod.OPTIONS).permitAll()
                         .requestMatchers("/api/spring/auth/**").permitAll()
                         .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
                         .requestMatchers("/auth/validate-token").permitAll() // 토큰 검증용
