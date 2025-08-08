@@ -15,6 +15,8 @@ class Settings:
     ALGORITHM: str = "HS512"
 
     # MQTT
+    MQTT_USER = os.getenv("MQTT_USER", "")
+    MQTT_PASS = os.getenv("MQTT_PASS", "")
     MQTT_BROKER_HOST: str = os.getenv("MQTT_BROKER_HOST", "mosquitto")
     MQTT_BROKER_PORT: int = int(os.getenv("MQTT_BROKER_PORT", 1883))
     MQTT_TOPIC: str = os.getenv("MQTT_TOPIC", "mqtt/+/data")

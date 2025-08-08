@@ -14,7 +14,7 @@ logger = logging.getLogger("mqtt-listener")
 
 class MQTTListenerManager:
     def __init__(self):
-        self.client = None
+        self.client: mqtt_client.Client | None = None
         self.started = False
         self._lock = asyncio.Lock()
 
@@ -48,8 +48,11 @@ class MQTTListenerManager:
 
             loop = asyncio.get_running_loop()
             self.client = mqtt_client.Client()
+            # 사용자 인증
+            self.client.username_pw_set(settings.MQTT_USER, settings.MQTT_PASS)
             self.client.on_connect = self._on_connect
             self.client.on_message = self._make_on_message(loop)
+            # 브로커 연결
             self.client.connect(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, keepalive=60)
             self.client.loop_start()  # 논블로킹
             self.started = True
