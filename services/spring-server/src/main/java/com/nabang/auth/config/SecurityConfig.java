@@ -60,9 +60,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.addAllowedOrigin("http://localhost:8080/api/spring");
+        configuration.addAllowedOrigin("http://localhost:8080");
         configuration.addAllowedOrigin("http://localhost:5173/");
-        configuration.addAllowedOrigin("http://localhost:8000/api/fastapi"); // FastAPI 서버
+        configuration.addAllowedOrigin("http://localhost:8000/api"); // FastAPI 서버
         configuration.addAllowedOrigin("http://i13a101.p.ssafy.io:80/");
         configuration.addAllowedOrigin("http://i13a101.p.ssafy.io/");
         configuration.addAllowedMethod("*");
