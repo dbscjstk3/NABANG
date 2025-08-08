@@ -43,7 +43,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
 			.requestMatchers(HttpMethod.OPTIONS).permitAll()
                         .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
-                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/api/spring/auth/**").permitAll()
                         .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
                         .requestMatchers("/auth/validate-token").permitAll() // 토큰 검증용
                         .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
