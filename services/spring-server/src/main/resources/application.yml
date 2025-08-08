@@ -77,3 +77,6 @@ logging:
     org.springframework.boot.context.config: DEBUG
     org.springframework.context.annotation.AnnotationConfigApplicationContext: DEBUG
     org.springframework.web: DEBUG  # CORS 디버깅용 (임시)
+    org.springframework.security: DEBUG
+    org.springframework.security.web.access: DEBUG
+    com.nabang: DEBUG
