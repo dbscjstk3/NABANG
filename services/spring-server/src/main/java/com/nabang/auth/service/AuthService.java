@@ -132,8 +132,8 @@ public class AuthService {
 
         // Refresh Token 삭제 - deleteByUserId 사용
         try {
-            int deletedCount = refreshTokenRepository.deleteByUserId(user.getUserId());
-            log.info("Refresh Token 삭제 완료 - userId: {}, 삭제된 토큰 수: {}", user.getUserId(), deletedCount);
+            refreshTokenRepository.deleteByUserId(user.getUserId());
+            log.info("Refresh Token 삭제 완료");
         } catch (Exception e) {
             log.error("Refresh Token 삭제 중 오류 발생: userId={}, error={}", user.getUserId(), e.getMessage(), e);
             throw new RuntimeException("로그아웃 처리 중 오류가 발생했습니다.", e);
