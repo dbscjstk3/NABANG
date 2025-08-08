@@ -9,12 +9,14 @@ import os
 # 구현 편의상 stop 호출 이후에 다시 접속할 경우 IoTController를 새로 할당받도록 한다
 # qt에서 해당 부분 반영 바람
 # 시간 되면 고침
+# callback_from_ui에 콜백 등록 controller에서 집중도 하락시에 이벤트를 전달하기 위해 사용
 class IoTController:
-    def __init__(self):
+    def __init__(self, callback_from_ui=None):
         self.capture = cv2.VideoCapture(0)
         self.ai = AIEngine()
         self.eval = Evaluator()
         self.sensor = SensorReader(port='COM4') # 젯슨에 올릴때 변경 바람
+        self.callback_ui = callback_from_ui
         
         self.running = False
         self.ready = False
@@ -52,7 +54,9 @@ class IoTController:
         if self.ready != True:
             return "error"
 
+        # elapsed_time은 경과한 시간
         self.elapsed_time = 0
+        # valid_time은 집중한 시간
         self.valid_time = 0
         self.global_last_time = time.time()
         self.last_mqtt_time = time.time()
@@ -60,11 +64,14 @@ class IoTController:
 
         self.running = True
         cam_check = 0
+        # 스터디 시작 메시지
+        self.mqtt.publish_decision({"device_id": self.username, "decision": "study_start"})
         while self.running:
             ret, frame = self.capture.read()
             if not ret:
                 cam_check += 1
                 if cam_check > 100:
+                    self.stop()
                     return "failed get image"
                 continue
             else :
@@ -86,7 +93,7 @@ class IoTController:
                 self.last_mqtt_time = time.time()
                 self.mqtt.publish_data({
                     "device_id": self.username,
-                    "concentration": self.formatted_float(self.eval.get_status()["engagement_average"]),
+                    "concentration": formatted_float(self.eval.get_status()["engagement_average"]),
                     "sensor": {"tmp": f"{sensor_value['TEMP']:.2f}",
                                "humidity": f"{sensor_value['HUMID']:.2f}",
                                "illuminance": f"{sensor_value['LIGHT']:.2f}",
@@ -94,11 +101,13 @@ class IoTController:
                     "pure_study_time": int(self.valid_time / 60)}) #분 단위 정수
             
             # 5분마다 환경 제어 결정
-            # 추후 구현
             if time.time() - self.last_smartthings_time > 300.0:
                 self.last_smartthings_time = time.time()
 
                 context = self.eval.get_status()
+                if context["engagement_long_average"] < 6.0 or context["yawn"]: #여기까지함
+                    self.callback_ui(sensor_value)
+                    print("Low")
 
             time_gap = time.time() - self.global_last_time
             self.global_last_time = time.time()
@@ -110,9 +119,16 @@ class IoTController:
             # 정지조건
             if self.elapsed_time >= target_time:
                 if self.valid_time >= target_time * 0.9:
-                    self.stop()
+                    self.stop(legit=True)
 
-    def stop(self):
+    def stop(self, legit=False):
+        #stop이 running인 상황에서 끝나면 메시지를 보낸다
+        if self.running:
+            if legit:
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "study_done"})
+            else:
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "study_interrupted"})
+        
         self.running = False
         self.capture.release()
         self.mqtt.client.loop_stop()
@@ -126,15 +142,19 @@ class IoTController:
         elif message == "stop_something":
             pass
 
-    def formatted_float(x):
-        if x <= 0:
-            return "0.00"
-        else:
-            return f"{x:.2f}"
+@staticmethod
+def formatted_float(x):
+    if x is None or x <= 0:
+        return "0.00"
+    return f"{x:.2f}"
         
 
 if __name__ == "__main__":
     controller = IoTController()
+
+    controller.set_mqtt("my123")
+
+    controller.main_loop(30)
 
 
 

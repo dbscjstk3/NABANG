@@ -8,6 +8,7 @@ class MQTTHandler:
     def __init__(self, username, password, on_command_callback=None):
         self.username = username
         self.password = password
+        self.status = None
         self.client = mqtt.Client()
 
         # 인증 정보
