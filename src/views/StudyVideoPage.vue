@@ -168,41 +168,31 @@ const getAuthToken = () => {
   return localStorage.getItem('accessToken') || localStorage.getItem('token') || localStorage.getItem('jwt')
 }
 
-// JWT 토큰에서 사용자 정보 추출
+// JWT 토큰에서 사용자 ID만 추출
 const getUserInfoFromToken = async () => {
   try {
     const token = getAuthToken()
     if (!token) {
-      return { id: 1, nickname: '나방이', email: '' } // 기본값
+      return { id: 1, nickname: '로딩 중...' } // 기본값
     }
 
-    // JWT 토큰에서 사용자 정보 추출
+    // JWT 토큰에서 사용자 ID만 추출
     const payload = token.split('.')[1]
     if (!payload) {
-      return { id: 1, nickname: '나방이', email: '' } // 기본값
+      return { id: 1, nickname: '로딩 중...' } // 기본값
     }
 
     const decodedPayload = JSON.parse(atob(payload))
-    const email = decodedPayload.sub || decodedPayload.email || ''
     const userId = decodedPayload.userId || decodedPayload.id || 1
-    const nickname = decodedPayload.nickname || decodedPayload.name || ''
-    
-    if (!email) {
-      return { id: userId, nickname: nickname || '나방이', email: '' } // 기본값
-    }
-
-    // JWT에 닉네임이 있으면 사용, 없으면 이메일의 @ 앞부분 사용
-    const finalNickname = nickname || email.split('@')[0] || '사용자'
     
     return {
       id: userId,
-      nickname: finalNickname,
-      email: email
+      nickname: '로딩 중...' // 백엔드에서 실제 닉네임으로 업데이트됨
     }
     
   } catch (error) {
     console.error('토큰 파싱 오류:', error)
-    return { id: 1, nickname: '나방이', email: '' } // 기본값
+    return { id: 1, nickname: '로딩 중...' } // 기본값
   }
 }
 
@@ -369,7 +359,7 @@ const chatMessages = ref([])
 const chatContainer = ref(null)
 
 // 현재 사용자 정보 - JWT에서 추출
-const currentUser = ref({ id: 1, nickname: '나방이', email: '' })
+const currentUser = ref({ id: 1, nickname: '로딩 중...' })
 
 // 사용자 정보 로드 함수
 const loadCurrentUser = async () => {
