@@ -69,8 +69,11 @@ debug: true
 server:
   servlet:
     context-path: /api/spring
+  address: 0.0.0.0
+  port: 8080
 
 logging:
   level:
     org.springframework.boot.context.config: DEBUG
     org.springframework.context.annotation.AnnotationConfigApplicationContext: DEBUG
+    org.springframework.web: DEBUG  # CORS 디버깅용 (임시)
