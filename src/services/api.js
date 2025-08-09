@@ -13,18 +13,18 @@ const api = axios.create({
 })
 
 // 요청 인터셉터 - 토큰 추가
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('accessToken')
-    if (token && token !== 'null' && token !== 'undefined') {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => {
-    return Promise.reject(error)
+api.interceptors.request.use((config) => {
+  const token =
+    localStorage.getItem('accessToken') ||
+    localStorage.getItem('authToken') ||
+    localStorage.getItem('token') ||
+    localStorage.getItem('jwt');
+
+  if (token && token !== 'null' && token !== 'undefined') {
+    config.headers.Authorization = `Bearer ${token}`;
   }
-)
+  return config;
+});
 
 // 응답 인터셉터 - 에러 처리
 api.interceptors.response.use(

@@ -157,11 +157,10 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import api from '../services/api.js'
+
 
 const router = useRouter()
-
-// API 기본 URL
-const API_BASE_URL = 'http://i13a101.p.ssafy.io/api/spring/studyroom'
 
 // 상태 관리
 const searchKeyword = ref('')
@@ -181,31 +180,6 @@ const newStudy = reactive({
   maxParticipants: 4
 })
 
-// JWT 토큰 가져오기 함수
-const getAuthToken = () => {
-  // localStorage에서 토큰 가져오기 (로그인 시 저장된 토큰)
-  return (
-    localStorage.getItem('accessToken') || // ← accessToken도 확인!
-    localStorage.getItem('authToken') ||
-    localStorage.getItem('token') ||
-    localStorage.getItem('jwt')
-  )
-}
-
-// 인증 헤더 생성 함수
-const getAuthHeaders = () => {
-  const token = getAuthToken()
-  const headers = {
-    'Content-Type': 'application/json'
-  }
-  
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
-  }
-  
-  return headers
-}
-
 // 백엔드 응답 데이터를 프론트엔드 형식으로 변환
 const transformStudyData = (backendData) => {
   return backendData.map(study => ({
@@ -221,17 +195,9 @@ const transformStudyData = (backendData) => {
 const loadStudyRooms = async () => {
   isLoading.value = true
   try {
-    const response = await fetch(API_BASE_URL, {
-      headers: getAuthHeaders()
-    })
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    
-    const backendData = await response.json()
-    studyList.value = transformStudyData(backendData)
-    
+    const res = await api.get('/studyroom')
+    const payload = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
+    studyList.value = transformStudyData(payload)
   } catch (error) {
     console.error('스터디룸 로드 실패:', error)
     studyList.value = []
@@ -246,22 +212,12 @@ const searchStudyRooms = async () => {
   isLoading.value = true
   
   try {
-    let url = API_BASE_URL
-    
-    if (searchKeyword.value.trim()) {
-      url += `?keyword=${encodeURIComponent(searchKeyword.value.trim())}`
-    }
-    
-    const response = await fetch(url, {
-      headers: getAuthHeaders()
+    const keyword = searchKeyword.value.trim()
+    const res = await api.get('/studyroom', {
+      params: keyword ? { keyword } : undefined
     })
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    
-    const backendData = await response.json()
-    studyList.value = transformStudyData(backendData)
+    const payload = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
+    studyList.value = transformStudyData(payload)
     
   } catch (error) {
     console.error('스터디룸 검색 실패:', error)
@@ -291,44 +247,28 @@ const createStudy = async () => {
   isCreating.value = true
   
   try {
-    const response = await fetch(API_BASE_URL, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        title: newStudy.title.trim(),
-        maxParticipant: newStudy.maxParticipants
-      })
+    const res = await api.post('/studyroom', {
+      title: newStudy.title.trim(),
+      maxParticipant: newStudy.maxParticipants
     })
+    const created = res.data?.data ?? res.data
+    console.log('스터디 생성 성공:', created)
     
-    if (!response.ok) {
-      if (response.status === 401) {
-        alert('로그인이 필요합니다.')
-        router.push('/login')
-        return
-      }
-      throw new Error(`HTTP error! status: ${response.status}`)
-    }
-    
-    const createdStudy = await response.json()
-    console.log('스터디 생성 성공:', createdStudy)
-    
-    // 폼 초기화
     newStudy.title = ''
     newStudy.maxParticipants = 4
     showCreateStudy.value = false
-    
-    // 성공 메시지 표시
     showSuccessNotification()
-    
-    // 검색 상태 초기화 (전체 목록 보기)
     hasSearched.value = false
     searchKeyword.value = ''
-    
-    // 목록 새로고침
     await loadStudyRooms()
     
   } catch (error) {
     console.error('스터디 생성 실패:', error)
+    if (error.response?.status === 401) {
+      alert('로그인이 필요합니다.')
+      router.push('/login')
+      return
+    }
     alert('스터디 생성에 실패했습니다. 다시 시도해주세요.')
   } finally {
     isCreating.value = false
@@ -338,7 +278,11 @@ const createStudy = async () => {
 // 스터디 참여
 const joinStudy = async (study) => {
   // 토큰 확인
-  const token = getAuthToken()
+  const token =
+    localStorage.getItem('accessToken') ||
+    localStorage.getItem('authToken') ||
+    localStorage.getItem('token') ||
+    localStorage.getItem('jwt')
   if (!token) {
     alert('로그인이 필요합니다.')
     router.push('/login')
@@ -352,39 +296,26 @@ const joinStudy = async (study) => {
     console.log('사용 중인 토큰:', token ? '토큰 있음' : '토큰 없음')
     
     // 스터디룸 참여 API 호출
-    const response = await fetch(`${API_BASE_URL}/${study.id}/join`, {
-      method: 'POST',
-      headers: getAuthHeaders()
-    })
-    
-    console.log('API 응답 상태:', response.status)
-    
-    if (!response.ok) {
-      if (response.status === 401) {
-        alert('로그인이 필요합니다.')
-        router.push('/login')
-        return
-      } else if (response.status === 400) {
-        alert('이미 참여 중인 스터디룸이거나 정원이 초과되었습니다.')
-        return
-      } else {
-        const errorText = await response.text()
-        console.error('API 에러 응답:', errorText)
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-    }
-    
-    const result = await response.text()
-    console.log('스터디룸 참여 성공:', result)
-    
-    // 참여 성공 후 스터디룸 페이지로 이동
+    const res = await api.post(`/studyroom/${study.id}/join`)
+    console.log('API 응답 상태:', res.status)
+    console.log('스터디룸 참여 성공:', res.data)
     router.push(`/study/${study.id}`)
-    
+
   } catch (error) {
+
     console.error('스터디룸 참여 실패:', error)
-    alert('스터디룸 참여에 실패했습니다. 다시 시도해주세요.')
+
+    if (error.response?.status === 401) {
+      alert('로그인이 필요합니다.')
+      router.push('/login')
+    } else if (error.response?.status === 400) {
+      alert('이미 참여 중인 스터디룸이거나 정원이 초과되었습니다.')
+    } else {
+      alert('스터디룸 참여에 실패했습니다. 다시 시도해주세요.')
+    }
+
   } finally {
-    joiningStudyId.value = null // 참여 중 상태 해제
+    joiningStudyId.value = null
   }
 }
 
