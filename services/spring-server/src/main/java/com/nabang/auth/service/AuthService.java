@@ -10,6 +10,7 @@ import com.nabang.auth.repository.RefreshTokenRepository;
 import com.nabang.user.entity.Role;
 import com.nabang.user.entity.User;
 import com.nabang.user.repository.UserRepository;
+import com.nabang.userTier.service.UserTierService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final VerificationService verificationService;
+    private final UserTierService userTierService;
 
     /**
      * 회원가입 1단계: 정보 제출 및 인증코드 발송
@@ -60,6 +62,9 @@ public class AuthService {
 
         User user = createUser(signupRequest);
         userRepository.save(user);
+
+        // 티어 생성
+        userTierService.createDefaultTier(user.getUserId(), user.getNickname());
 
         log.info("회원가입 완료: {}", email);
     }
