@@ -48,22 +48,23 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // 프리플라이트
-                        .requestMatchers(HttpMethod.POST,
-                        "/api/spring/auth/login",
-                        "/api/spring/auth/signup"
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers(
+                        "/api/spring/auth/**",
+                        "/api/spring/auth",
+                        "/api/spring/error",
+                        "/api/spring/auth/validate-token"
                         ).permitAll()
 //                    .requestMatchers(HttpMethod.OPTIONS).permitAll()
 //                    .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
 //                    .requestMatchers("/auth/**").permitAll()
 //                    .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-                        .requestMatchers(HttpMethod.GET,"/api/spring/auth/validate-token").permitAll() // 토큰 검증용
 //                    .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
 //                    .requestMatchers("/test/**").hasRole("USER")
 //                    .requestMatchers("/admin/**").hasRole("ADMIN")
 //                    .requestMatchers("/user/**").hasRole("USER")
 //                    .requestMatchers("/challenges/**").hasRole("USER")
 //                    .requestMatchers("/studyroom/**").hasRole("USER")
-                    .requestMatchers("/error", "/error/**").permitAll()
                     .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
