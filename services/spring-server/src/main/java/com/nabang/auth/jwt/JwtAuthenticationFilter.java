@@ -29,7 +29,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String token = extractToken(request);
 
-        if (token != null && token.isBlank()) {
+        if (token == null && token.isBlank()) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -44,6 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
+        filterChain.doFilter(request, response);
     }
 
     @Override
