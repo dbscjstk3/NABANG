@@ -22,6 +22,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.List;
+
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
@@ -45,36 +47,23 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)    // ← 이 한 줄이 POST 403을 막아 주는 핵심
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .cors(cors -> {
-                    CorsConfiguration config = new CorsConfiguration();
-                    config.addAllowedMethod("*");
-                    config.addAllowedHeader("*");
-                    config.addAllowedOrigin("*");
-                    config.setAllowCredentials(false);
-                    config.addAllowedOrigin("http://i13a101.p.ssafy.io");
-
-                    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-                    source.registerCorsConfiguration("/**", config);
-
-                    cors.configurationSource(source);
-                })
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(
-                        "/api/spring/auth/**",
-                        "/api/spring/auth",
-                        "/api/spring/error",
-                        "/api/spring/auth/validate-token"
+                                "/api/spring/auth/**",
+                                "/api/spring/auth",
+                                "/api/spring/error",
+                                "/api/spring/auth/validate-token",
+                                "/api/spring/auth/jwt-config",
+                                "/api/spring/ws-chat"
                         ).permitAll()
-                    .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
-                    .requestMatchers("/auth/**").permitAll()
-                    .requestMatchers("/auth/jwt-config").permitAll() // JWT 설정 정보 공유용
-                    .requestMatchers("/ws-chat/**").permitAll() // WebSocket 엔드포인트 허용 추가
-                    .requestMatchers("/test/**").hasRole("USER")
-                    .requestMatchers("/admin/**").hasRole("ADMIN")
-                    .requestMatchers("/user/**").hasRole("USER")
-                    .requestMatchers("/challenges/**").hasRole("USER")
-                    .requestMatchers("/studyroom/**").hasRole("USER")
+                    .requestMatchers("/api/spring/test/**").hasRole("USER")
+                    .requestMatchers("/api/spring/admin/**").hasRole("ADMIN")
+                    .requestMatchers("/api/spring/user/**").hasRole("USER")
+                    .requestMatchers("/api/spring/challenges/**").hasRole("USER")
+                    .requestMatchers("/spi/spring/studyroom/**").hasRole("USER")
                     .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
@@ -88,35 +77,28 @@ public class SecurityConfig {
 
     }
 
+    // 단일 CORS 설정 소스: allowCredentials(true) + 명시적 오리진 목록
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // 헤더 허용
-        configuration.addAllowedHeader("*");
+        // 자격 증명 사용 시 오리진 와일드카드(*) 불가 → 정확한 오리진만 허용
         configuration.setAllowCredentials(true);
+        configuration.setAllowedOrigins(List.of(
+                "http://i13a101.p.ssafy.io",
+                "https://i13a101.p.ssafy.io",
+                "http://localhost:5173",
+                "http://localhost:3000"
+        ));
 
-        // 노출 헤더
-        configuration.addExposedHeader("Authorization");
-        configuration.addExposedHeader("Content-Type");
+        // 허용 메서드/헤더
+        configuration.setAllowedMethods(List.of("GET","POST","PUT","DELETE","PATCH","OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
 
-        // Preflight 캐시 시간
+        // 브라우저에서 읽을 수 있도록 노출할 헤더(필요 시 추가)
+        configuration.setExposedHeaders(List.of("Authorization", "Content-Type"));
+
         configuration.setMaxAge(3600L);
-
-        // nginx를 통해 오는 요청들만 허용
-        configuration.addAllowedOrigin("http://i13a101.p.ssafy.io"); // 메인 도메인
-        configuration.addAllowedOrigin("https://i13a101.p.ssafy.io"); // HTTPS도 대비
-        // 로컬 개발환경 (필요한 경우만)
-        configuration.addAllowedOrigin("http://localhost:5173"); // 프론트엔드 dev server
-        configuration.addAllowedOrigin("http://localhost:3000"); // 추가 dev server
-
-        // HTTP 메서드 허용
-        configuration.addAllowedMethod("GET");
-        configuration.addAllowedMethod("POST");
-        configuration.addAllowedMethod("PUT");
-        configuration.addAllowedMethod("DELETE");
-        configuration.addAllowedMethod("OPTIONS");
-        configuration.addAllowedMethod("PATCH");
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
