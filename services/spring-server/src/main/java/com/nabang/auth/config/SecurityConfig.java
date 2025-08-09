@@ -85,7 +85,7 @@ public class SecurityConfig {
         // 자격 증명 사용 시 오리진 와일드카드(*) 불가 → 정확한 오리진만 허용
         configuration.setAllowCredentials(true);
         configuration.setAllowedOrigins(List.of(
-                "http://i13a101.p.ssafy.io",
+                "http://i13a101.p.ssafy.io/api/spring",
                 "https://i13a101.p.ssafy.io",
                 "http://localhost:5173",
                 "http://localhost:3000"
