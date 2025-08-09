@@ -105,7 +105,7 @@ public class GlobalExceptionHandler {
     // === 예상하지 못한 예외 처리 ===
 
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception e) {
+    public ResponseEntity<ApiResponse<Void>> handleGeneralException(RuntimeException e) {
         log.error("예상하지 못한 오류 발생: {}", e.getMessage(), e);
         return buildErrorResponse(
             HttpStatus.INTERNAL_SERVER_ERROR,
