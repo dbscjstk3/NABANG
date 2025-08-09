@@ -24,33 +24,48 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain) throws ServletException, IOException {
 
-        String requestURI = request.getRequestURI();
+        final String requestURI = request.getRequestURI();
         System.out.println("=== JWT Filter processing: " + requestURI + " ===");
 
-        // 인증이 필요없는 public 엔드포인트는 JWT 필터 건너뛰기
-        if (isPublicEndpoint(requestURI)) {
-            System.out.println("=== Skipping JWT filter for public endpoint ===");
+        final String token = extractToken(request);
+
+        if (token != null && token.isBlank()) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = extractToken(request);
-
-        if (token != null && jwtProvider.validateToken(token)) {
-            String email = jwtProvider.validateAndGetEmail(token);
-            Authentication authentication = createAuthentication(email, request);
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+        try {
+            if (jwtProvider.validateToken(token)) {
+                String email = jwtProvider.validateAndGetEmail(token);
+                Authentication authentication = createAuthentication(email, request);
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            }
+        } catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
         }
-
-        filterChain.doFilter(request, response);
     }
 
-    private boolean isPublicEndpoint(String requestURI) {
-        return requestURI.startsWith("/api/spring/auth/") ||
-                requestURI.startsWith("/jwt-config") ||
-                requestURI.equals("/error") ||
-                requestURI.startsWith("/actuator/");
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+        String path = request.getServletPath(); // /api/spring 제거된 경로
+        boolean skip = isPublicEndpoint(path);
+        if (skip) {
+            System.out.println("=== Skipping JWT filter for public endpoint: " + path + " ===");
+        }
+        return skip;
     }
+
+    private boolean isPublicEndpoint(String path) {
+        // 컨텍스트 경로(/api/spring) 제거된 servletPath 기준
+        return path.startsWith("/auth/") ||
+                path.equals("/auth") ||
+                path.startsWith("/jwt-config") ||
+                path.equals("/error") ||
+                path.startsWith("/actuator/") ||
+                path.equals("/");
+    }
+
 
     private String extractToken(HttpServletRequest request) {
         String bearerToken = request.getHeader("Authorization");

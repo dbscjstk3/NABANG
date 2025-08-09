@@ -44,27 +44,19 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(AbstractHttpConfigurer::disable)    // ← 이 한 줄이 POST 403을 막아 주는 핵심
+        http.csrf(AbstractHttpConfigurer::disable)    // ← 이 한 줄이 POST 403을 막아 주는 핵심
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(
-                                "/api/spring/auth/**",
-                                "/api/spring/auth",
-                                "/api/spring/error",
-                                "/api/spring/auth/validate-token",
-                                "/api/spring/auth/jwt-config",
-                                "/api/spring/ws-chat"
-                        ).permitAll()
-                    .requestMatchers("/api/spring/test/**").hasRole("USER")
-                    .requestMatchers("/api/spring/admin/**").hasRole("ADMIN")
-                    .requestMatchers("/api/spring/user/**").hasRole("USER")
-                    .requestMatchers("/api/spring/challenges/**").hasRole("USER")
-                    .requestMatchers("/spi/spring/studyroom/**").hasRole("USER")
-                    .anyRequest().authenticated()
+                        .requestMatchers("/auth/**", "/ws-chat/**", "/actuator/**").permitAll()
+                        .requestMatchers("/test/**").hasRole("USER")
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/user/**").hasRole("USER")
+                        .requestMatchers("/challenges/**").hasRole("USER")
+                        .requestMatchers("/studyroom/**").hasRole("USER")
+                        .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(customAuthenticationEntryPoint())
@@ -85,7 +77,7 @@ public class SecurityConfig {
         // 자격 증명 사용 시 오리진 와일드카드(*) 불가 → 정확한 오리진만 허용
         configuration.setAllowCredentials(true);
         configuration.setAllowedOrigins(List.of(
-                "http://i13a101.p.ssafy.io/api/spring",
+                "http://i13a101.p.ssafy.io",
                 "https://i13a101.p.ssafy.io",
                 "http://localhost:5173",
                 "http://localhost:3000"
