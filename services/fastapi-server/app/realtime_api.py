@@ -49,6 +49,3 @@ async def get_series(device_id: int, limit: int = 288) -> List[Dict]:
             if len(series) >= limit:
                 break
     return list(reversed(series))
-
-app = FastAPI()
-app.include_router(router)

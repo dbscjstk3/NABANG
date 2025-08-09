@@ -22,11 +22,14 @@ public class UserTier {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tier", nullable = false)
-    private Tier tier;
+    @Builder.Default
+    private Tier tier = Tier.EGG;
 
     @Column(name = "pure_study_time", nullable = false)
-    private Integer pureStudyTime; // 누적 순공 시간(분 단위)
+    @Builder.Default
+    private Integer pureStudyTime = 0; // 누적 순공 시간(분 단위)
 
     @Column(name = "ex_point", nullable = false)
-    private Integer exPoint; // 경험치
+    @Builder.Default
+    private Integer exPoint = 0; // 경험치
 }
