@@ -34,31 +34,70 @@ def parse_minute_iso(s: str) -> datetime:
 def clamp(x: float, lo: float, hi: float) -> float:
     return lo if x < lo else hi if x > hi else x
 
-def parse_timestamp(ts: Any) -> datetime:
+def parse_timestamp(ts: Any, assume_tz: timezone = timezone.utc) -> datetime:
     """
-    서버에서 넘긴 timestamp를 UTC로 파싱.
-    - epoch(초/밀리초) 또는 ISO 문자열(Z 포함) 모두 지원.
+    서버에서 넘긴 timestamp를 UTC aware datetime으로 파싱해서 반환.
+    - epoch(초/밀리초) 또는 ISO 문자열(Z 포함/미포함) 모두 지원.
+    - 공백 구분('YYYY-MM-DD HH:MM:SS') 및 슬래시('YYYY/MM/DD HH:MM:SS')도 허용.
+    - timezone 정보가 빠진 문자열은 `assume_tz`(기본 UTC)로 가정.
     - 실패 시 현재 UTC 시각.
     """
     try:
+        # 숫자형(epoch)
         if isinstance(ts, (int, float)):
             val = float(ts)
-            if val > 1e12:     # 밀리초
+            if val > 1e12:  # 밀리초
                 return datetime.fromtimestamp(val / 1000.0, tz=timezone.utc)
             return datetime.fromtimestamp(val, tz=timezone.utc)
 
+        # 문자열
         if isinstance(ts, str):
             s = ts.strip()
+            # 숫자형 문자열(epoch)
             if s.isdigit():
                 val = float(s)
                 if len(s) >= 13:
                     return datetime.fromtimestamp(val / 1000.0, tz=timezone.utc)
                 return datetime.fromtimestamp(val, tz=timezone.utc)
+
+            # ISO 8601 with Z → +00:00
             if s.endswith("Z"):
-                s = s.replace("Z", "+00:00")
-            return datetime.fromisoformat(s).astimezone(timezone.utc)
+                s = s[:-1] + "+00:00"
+
+            # T 또는 공백 구분 허용(예: "2025-08-10 12:34:56")
+            s_try = s.replace(" ", "T")
+
+            # timezone 포함된 ISO → 그대로 파싱
+            try:
+                dt = datetime.fromisoformat(s_try)
+                if dt.tzinfo is None:
+                    # timezone 없는 경우 assume_tz 적용
+                    dt = dt.replace(tzinfo=assume_tz)
+                return dt.astimezone(timezone.utc)
+            except Exception:
+                pass
+
+            # 슬래시 포맷 시도: "YYYY/MM/DD HH:MM:SS"
+            try:
+                from datetime import datetime as _dt
+                dt = _dt.strptime(s, "%Y/%m/%d %H:%M:%S")
+                dt = dt.replace(tzinfo=assume_tz)
+                return dt.astimezone(timezone.utc)
+            except Exception:
+                pass
+
+            # 하이픈 포맷 시도: "YYYY-MM-DD HH:MM:SS"
+            try:
+                from datetime import datetime as _dt
+                dt = _dt.strptime(s, "%Y-%m-%d %H:%M:%S")
+                dt = dt.replace(tzinfo=assume_tz)
+                return dt.astimezone(timezone.utc)
+            except Exception:
+                pass
+
     except Exception:
         pass
+
     return datetime.now(timezone.utc)
 
 # ---------- 메인 클래스 ----------
@@ -136,11 +175,19 @@ class MongoTransfer:
 
         # 화면용 로그를 위해 현재 분 업데이트(선택)
         self.current_minute = now_min
-    
+
     async def _seconds_until_midnight_utc(self) -> int:
         now = datetime.utcnow()
         midnight = datetime.combine((now + timedelta(days=1)).date(), time.min)
         return int((midnight - now).total_seconds())
+
+    async def _seconds_until_midnight_kst(self) -> int:
+        """
+        한국시간(KST, UTC+9) 기준 자정까지 남은 초.
+        """
+        now_kst = datetime.utcnow() + timedelta(hours=9)
+        midnight_kst = datetime.combine((now_kst + timedelta(days=1)).date(), time.min)
+        return int((midnight_kst - now_kst).total_seconds())
 
     async def transfer_loop(self):
         await self.init_redis()
@@ -163,27 +210,27 @@ class MongoTransfer:
                             # ---- 파싱/정규화 (기존대로) ----
                             device_id = str(fields["device_id"])
                             minutes = int(fields.get("pure_study_time", 0))  # 그 분에 해당하는 분수라고 가정
-                            ts_aware = parse_timestamp(fields.get("timestamp"))
-                            ts = ts_aware.astimezone(timezone.utc).replace(tzinfo=None)
+                            ts_aware = parse_timestamp(fields.get("timestamp"))  # aware(UTC)
+                            ts_utc_naive = ts_aware.astimezone(timezone.utc).replace(tzinfo=None)  # BSON에는 naive(UTC)로 저장
 
                             doc = {
                                 "device_id": device_id,
                                 "concentration": round(float(fields["concentration"]), 2) if "concentration" in fields else None,
                                 "pure_study_time": minutes,
                                 "sensor": fields.get("sensor"),
-                                "timestamp": ts
+                                "timestamp": ts_utc_naive
                             }
                             docs.append(doc)
 
                             # ---- 랭킹 멱등 증가 ----
                             # 분 단위 키 (UTC, 초/나노 0으로)
-                            minute_key = ts.replace(second=0, microsecond=0).isoformat().replace("+00:00", "Z")
+                            minute_key = minute_iso(ts_aware)
                             dedupe_key = f"ranked:minute:{device_id}"
                             # 처음 보는 분 키면 1 반환
                             added = await self.redis.sadd(dedupe_key, minute_key)
                             if added == 1 and minutes > 0:
                                 await redis_cache.incr_study_time_device(device_id, 1)
-                                await self.redis.expire(dedupe_key, await self._seconds_until_midnight_utc())
+                                await self.redis.expire(dedupe_key, await self._seconds_until_midnight_kst())
 
                     if docs:
                         await collection.insert_many(docs)

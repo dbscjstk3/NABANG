@@ -5,8 +5,8 @@
 import asyncio
 import logging
 from datetime import datetime, timedelta, time
-from motor.motor_asyncio import AsyncIOMotorClient
-from app_config import settings
+from typing import Dict, Any
+from pymongo import UpdateOne
 from mongo import mongo_db
 
 logger = logging.getLogger("aggregator")
@@ -24,27 +24,37 @@ class Aggregator:
             raw = self.mongo["sensor_data_raw"]
             docs = await raw.find({"timestamp": {"$gte": start, "$lt": end}}).to_list(None)
 
-            summary: dict[int, dict] = {}
+            summary: Dict[str, Dict[str, Any]] = {}
             for d in docs:
-                did = d["device_id"]
-                stat = summary.setdefault(did, {"count":0, "sum":0.0, "time":0, "last":None})
+                did = str(d.get("device_id", ""))
+                if not did:
+                    continue
+                stat = summary.setdefault(did, {"count": 0, "sum": 0.0, "time": 0, "last": None})
                 stat["count"] += 1
-                stat["sum"] += d["concentration"]
-                stat["time"] += d["pure_study_time"]
-                stat["last"] = d["sensor"]
+                stat["sum"] += float(d.get("concentration", 0) or 0)
+                stat["time"] += int(d.get("pure_study_time", 0) or 0)
+                stat["last"] = d.get("sensor")
 
-            bulk = []
+            ops = []
             for did, st in summary.items():
-                bulk.append({
-                    "device_id": did,
-                    "hour": start,
-                    "avg_concentration": st["sum"] / st["count"],
-                    "sum_pure_study_time": st["time"],
-                    "last_sensor": st["last"]
-                })
-            if bulk:
-                await self.mongo["hourly_summary"].insert_many(bulk)
-                logger.info(f"[Hourly] 저장 {len(bulk)} 항목, 기준시: {start}")
+                avg_conc = (st["sum"] / st["count"]) if st["count"] else 0.0
+                ops.append(
+                    UpdateOne(
+                        {"device_id": did, "hour": start},
+                        {
+                            "$set": {
+                                "avg_concentration": avg_conc,
+                                "sum_pure_study_time": st["time"],
+                                "last_sensor": st["last"],
+                            }
+                        },
+                        upsert=True,
+                    )
+                )
+            if ops:
+                result = await self.mongo["hourly_summary"].bulk_write(ops)
+                upserts = (result.upserted_count or 0) + (result.modified_count or 0)
+                logger.info(f"[Hourly] upsert {upserts} 항목, 기준시: {start}")
         except Exception as e:
             logger.error(f"[Hourly] 집계 중 오류: {e}")
 
@@ -57,25 +67,35 @@ class Aggregator:
             raw = self.mongo["sensor_data_raw"]
             docs = await raw.find({"timestamp": {"$gte": start, "$lt": end}}).to_list(None)
 
-            summary: dict[int, dict] = {}
+            summary: Dict[str, Dict[str, Any]] = {}
             for d in docs:
-                did = d["device_id"]
-                stat = summary.setdefault(did, {"count":0, "sum":0.0, "time":0})
+                did = str(d.get("device_id", ""))
+                if not did:
+                    continue
+                stat = summary.setdefault(did, {"count": 0, "sum": 0.0, "time": 0})
                 stat["count"] += 1
-                stat["sum"] += d["concentration"]
-                stat["time"] += d["pure_study_time"]
+                stat["sum"] += float(d.get("concentration", 0) or 0)
+                stat["time"] += int(d.get("pure_study_time", 0) or 0)
 
-            bulk = []
+            ops = []
             for did, st in summary.items():
-                bulk.append({
-                    "device_id": did,
-                    "date": start.date(),
-                    "avg_concentration": st["sum"] / st["count"],
-                    "sum_pure_study_time": st["time"]
-                })
-            if bulk:
-                await self.mongo["daily_summary"].insert_many(bulk)
-                logger.info(f"[Daily] 저장 {len(bulk)} 항목, 기준날짜: {start.date()}")
+                avg_conc = (st["sum"] / st["count"]) if st["count"] else 0.0
+                ops.append(
+                    UpdateOne(
+                        {"device_id": did, "date": start.date()},
+                        {
+                            "$set": {
+                                "avg_concentration": avg_conc,
+                                "sum_pure_study_time": st["time"],
+                            }
+                        },
+                        upsert=True,
+                    )
+                )
+            if ops:
+                result = await self.mongo["daily_summary"].bulk_write(ops)
+                upserts = (result.upserted_count or 0) + (result.modified_count or 0)
+                logger.info(f"[Daily] upsert {upserts} 항목, 기준날짜: {start.date()}")
         except Exception as e:
             logger.error(f"[Daily] 집계 중 오류: {e}")
 
@@ -85,7 +105,8 @@ class Aggregator:
             now = datetime.utcnow()
             next_hour = (now.replace(minute=0, second=0, microsecond=0)
                          + timedelta(hours=1))
-            await asyncio.sleep((next_hour - datetime.utcnow()).total_seconds() + 10)
+            sleep_sec = (next_hour - datetime.utcnow()).total_seconds() + 10
+            await asyncio.sleep(max(0, sleep_sec))
 
             await self.aggregate_hourly()
 

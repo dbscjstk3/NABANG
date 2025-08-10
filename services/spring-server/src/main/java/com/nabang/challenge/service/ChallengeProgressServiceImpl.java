@@ -6,12 +6,15 @@ import com.nabang.device.service.DeviceMappingService;
 import com.nabang.summary.client.DailySummaryClient;
 import com.nabang.summary.client.DailySummaryDto;
 import com.nabang.userChallenge.service.UserChallengeService;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChallengeProgressServiceImpl implements ChallengeProgressService {
@@ -29,13 +32,22 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
         List<ChallengeResponseDto> challenges = challengeService.getActiveChallenges();
 
         // fastapi에서 일별 요약 조회
-        DailySummaryDto summary = dailySummaryClient.getDailySummary(deviceId);
-        int actualTime = summary.getSumPureStudyTime();
+        DailySummaryDto summary = null;
+        int actualTime = 0;
+        try {
+            summary = dailySummaryClient.getLatestDailySummary(deviceId);
+            if (summary != null) {
+                actualTime = summary.getSumPureStudyTime();
+            }
+        } catch (FeignException.NotFound e) {
+            log.info("[DailySummary] 최신 일별 요약이 없습니다.");
+        }
 
         // 챌린지별 진행률 계산, 완료 여부
+        int finalActualTime = actualTime;
         return challenges.stream().map(ch -> {
             int req = ch.getRequirements();
-            boolean done = actualTime >= req;
+            boolean done = finalActualTime >= req;
 
             // 완료 시 저장
             if (done) {
@@ -50,7 +62,7 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
                     ch.getChallengeId(),
                     ch.getTitle(),
                     req,
-                    actualTime,
+                    finalActualTime,
                     done
             );
         }).collect(Collectors.toList());
