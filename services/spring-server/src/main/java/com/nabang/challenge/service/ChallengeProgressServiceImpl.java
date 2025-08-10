@@ -32,37 +32,24 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
         List<ChallengeResponseDto> challenges = challengeService.getActiveChallenges();
 
         // fastapi에서 일별 요약 조회
-        DailySummaryDto summary = null;
-        int actualTime = 0;
-        try {
-            summary = dailySummaryClient.getLatestDailySummary(deviceId);
-            if (summary != null) {
-                actualTime = summary.getSumPureStudyTime();
-            }
-        } catch (FeignException.NotFound e) {
-            log.info("[DailySummary] 최신 일별 요약이 없습니다.");
-        }
+        // 최근 1개만 요청
+        // 최근 1개만 요청
+        List<DailySummaryDto> summaries = dailySummaryClient.getDailySummary(deviceId, 1);
+        int actualTime = summaries.isEmpty() ? 0 : summaries.get(0).getSumPureStudyTime();
 
-        // 챌린지별 진행률 계산, 완료 여부
-        int finalActualTime = actualTime;
         return challenges.stream().map(ch -> {
             int req = ch.getRequirements();
-            boolean done = finalActualTime >= req;
-
-            // 완료 시 저장
+            boolean done = actualTime >= req;
             if (done) {
                 try {
                     userChallengeService.completeChallenge(userId, ch.getChallengeId(), ch.getScore());
-                } catch (Exception e) {
-                    // 이미 저장되었을 경우
-                }
+                } catch (Exception ignored) {}
             }
-
             return new ChallengeProgressDto(
                     ch.getChallengeId(),
                     ch.getTitle(),
                     req,
-                    finalActualTime,
+                    actualTime,
                     done
             );
         }).collect(Collectors.toList());
