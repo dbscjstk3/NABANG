@@ -7,12 +7,13 @@ import logging
 from datetime import datetime, timedelta, time
 from motor.motor_asyncio import AsyncIOMotorClient
 from app_config import settings
+from mongo import mongo_db
 
 logger = logging.getLogger("aggregator")
 
 class Aggregator:
     def __init__(self):
-        self.mongo = AsyncIOMotorClient(settings.MONGODB_URI)[settings.MONGO_DATABASE]
+        self.mongo = mongo_db
 
     async def aggregate_hourly(self):
         try:

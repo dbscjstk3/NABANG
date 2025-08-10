@@ -4,11 +4,11 @@ import logging
 from datetime import datetime, timezone, timedelta, time
 from typing import Any, Dict, Optional
 
-from motor.motor_asyncio import AsyncIOMotorClient
 import redis.asyncio as aioredis
 
 from app_config import settings
 from redis_cache import redis_cache
+from mongo import mongo_db
 
 logger = logging.getLogger("mongo_transfer")
 
@@ -97,8 +97,7 @@ class MongoTransfer:
 
     async def init_mongo(self):
         if not self.mongo:
-            client = AsyncIOMotorClient(settings.MONGODB_URI)
-            self.mongo = client[settings.MONGO_DATABASE]
+            self.mongo = mongo_db
             logger.info("[MongoTransfer] MongoDB 연결 완료")
 
     def _accumulate_minute(self, device_id: str, ts: datetime, pure_min: int):
