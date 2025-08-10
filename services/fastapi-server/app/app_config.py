@@ -56,12 +56,7 @@ class Settings:
     MONGO_PORT: str     = os.getenv("MONGO_PORT", "27017")
 
     # credentials 부분은 username/password 모두 있을 때만 추가
-    MONGO_URI: str = os.getenv("MONGODB_URI")
-    if not MONGO_URI:
-        # 2) 없으면 유저/비번 기반으로 조합
-        _CRED = f"{MONGO_USERNAME}:{MONGO_PASSWORD}@" if (MONGO_USERNAME and MONGO_PASSWORD) else ""
-        MONGO_URI = f"mongodb://{_CRED}{MONGO_HOST}:{MONGO_PORT}/{MONGO_DATABASE}?authSource=admin"
-
+    MONGO_URI: str = os.getenv("MONGO_URI")
     # CORS
     ALLOWED_ORIGINS = [
         "http://localhost:3000",
