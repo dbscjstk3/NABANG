@@ -311,9 +311,11 @@ async def stop_mqtt():
 def mqtt_status():
     return {"running": getattr(mqtt_manager, "is_running", False)}
 
+
+api_router.include_router(realtime_router)
+api_router.include_router(ranking_router)
+
 app.include_router(api_router)
-app.include_router(realtime_router)
-app.include_router(ranking_router)
 
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":
