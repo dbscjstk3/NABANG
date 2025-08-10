@@ -1,7 +1,5 @@
 # app/summary_api.py
 from fastapi import APIRouter, Query
-from motor.motor_asyncio import AsyncIOMotorClient
-from app_config import settings
 from mongo import mongo_db
 
 router = APIRouter(prefix="/summary", tags=["summary"])
