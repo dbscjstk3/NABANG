@@ -4,6 +4,7 @@ import com.nabang.userTier.constant.Tier;
 import com.nabang.userTier.constant.TierRules;
 import com.nabang.userTier.entity.UserTier;
 import com.nabang.userTier.repository.UserTierRepository;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataAccessException;
@@ -77,4 +78,14 @@ public class UserTierService {
 
         userTierRepository.save(ut);
     }
+
+    @Transactional
+    public void addExp(Long userId, int score) {
+        UserTier userTier = userTierRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("[Tier] 조회 실패: " + userId));
+
+        int exPoint = userTier.getExPoint();
+        userTier.setExPoint(exPoint + score);
+    }
+
 }

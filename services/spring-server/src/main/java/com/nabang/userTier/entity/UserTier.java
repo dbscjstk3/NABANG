@@ -8,6 +8,7 @@ import lombok.*;
 @Table(name = "user_tier",
     uniqueConstraints = @UniqueConstraint(name = "uk_user_tier", columnNames = "user_id"))
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 @Builder

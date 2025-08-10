@@ -40,7 +40,7 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
             // 완료 시 저장
             if (done) {
                 try {
-                    userChallengeService.completeChallenge(userId, ch.getChallengeId());
+                    userChallengeService.completeChallenge(userId, ch.getChallengeId(), ch.getScore());
                 } catch (Exception e) {
                     // 이미 저장되었을 경우
                 }

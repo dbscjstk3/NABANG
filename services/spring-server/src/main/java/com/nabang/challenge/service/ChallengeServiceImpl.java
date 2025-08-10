@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -38,9 +39,10 @@ public class ChallengeServiceImpl implements ChallengeService {
 
     @Override
     public boolean hasTodayChallenges() {
-        // 오늘 03:00
-        LocalDate today = LocalDate.now();
-        LocalDateTime start = LocalDateTime.of(today, LocalTime.of(3, 0));
+        // Asia/Seoul 00:00 ~ +1일 00:00
+        ZoneId KST = ZoneId.of("Asia/Seoul");
+        LocalDate today = LocalDate.now(KST);
+        LocalDateTime start = LocalDateTime.of(today, LocalTime.MIDNIGHT);
         LocalDateTime end   = start.plusDays(1);
         return repo.existsByStartedAtBetween(start, end);
     }

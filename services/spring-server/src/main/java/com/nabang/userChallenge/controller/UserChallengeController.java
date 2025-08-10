@@ -23,7 +23,8 @@ public class UserChallengeController {
             @PathVariable Long challengeId
     ){
         Long userId = SecurityUtils.getCurrentUserId();
-        userChallengeService.completeChallenge(userId, challengeId);
+        int score = userChallengeService.getScoreOf(challengeId);
+        userChallengeService.completeChallenge(userId, challengeId, score);
         return ResponseEntity.ok().build();
     }
 
