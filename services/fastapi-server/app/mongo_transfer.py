@@ -1,13 +1,14 @@
 # app/mongo_transfer.py
 import asyncio
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, time
 from typing import Any, Dict, Optional
 
 from motor.motor_asyncio import AsyncIOMotorClient
 import redis.asyncio as aioredis
 
 from app_config import settings
+from redis_cache import redis_cache
 
 logger = logging.getLogger("mongo_transfer")
 
@@ -137,7 +138,7 @@ class MongoTransfer:
         # 화면용 로그를 위해 현재 분 업데이트(선택)
         self.current_minute = now_min
     
-     async def _seconds_until_midnight_utc(self) -> int:
+    async def _seconds_until_midnight_utc(self) -> int:
         now = datetime.utcnow()
         midnight = datetime.combine((now + timedelta(days=1)).date(), time.min)
         return int((midnight - now).total_seconds())
@@ -150,7 +151,7 @@ class MongoTransfer:
         while True:
             try:
                 streams = await self.redis.xread(
-                    {settings.REDIS_STREAM_KEY: self.last_id},
+                    {self.stream_key_raw: self.last_id},
                     count=1000,
                     block=1000
                 )
@@ -163,7 +164,8 @@ class MongoTransfer:
                             # ---- 파싱/정규화 (기존대로) ----
                             device_id = str(fields["device_id"])
                             minutes = int(fields.get("pure_study_time", 0))  # 그 분에 해당하는 분수라고 가정
-                            ts = datetime.fromisoformat(fields["timestamp"].replace("Z", "+00:00")).astimezone(timezone.utc)
+                            ts_aware = parse_timestamp(fields.get("timestamp"))
+                            ts = ts_aware.astimezone(timezone.utc).replace(tzinfo=None)
 
                             doc = {
                                 "device_id": device_id,
@@ -181,12 +183,13 @@ class MongoTransfer:
                             # 처음 보는 분 키면 1 반환
                             added = await self.redis.sadd(dedupe_key, minute_key)
                             if added == 1 and minutes > 0:
-                                await redis_cache.incr_study_time_device(device_id, minutes)
+                                await redis_cache.incr_study_time_device(device_id, 1)
                                 await self.redis.expire(dedupe_key, await self._seconds_until_midnight_utc())
 
                     if docs:
                         await collection.insert_many(docs)
                         logger.info(f"[MongoTransfer] {len(docs)}건 MongoDB 저장")
+                        await.self.redis.set(LAST_ID_KEY, self.last_id)
 
                 await asyncio.sleep(60)
 
