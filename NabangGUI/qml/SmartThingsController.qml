@@ -189,87 +189,17 @@ Item {
         }
     }
 
-    ListView {
+    CardRow {
         id: deviceListView
         anchors.top: roomListView.bottom
         anchors.topMargin: 10 * scaleFactor
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        model: SmartThingsClient
-        delegate: Rectangle {
-            width: deviceListView.width
-            height: 120 * scaleFactor
-            color: "#ffffff"
-            border.color: "#d5dbe0"
-            border.width: 1
-            radius: 5
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: 16 * scaleFactor
-                anchors.top: parent.top
-                anchors.topMargin: 10 * scaleFactor
-                text: model.label
-                font.family: "Roboto"
-                font.pixelSize: 20 * scaleFactor
-                font.weight: Font.Bold
-                color: Constants.themeColor
-            }
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: 16 * scaleFactor
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 10 * scaleFactor
-                text: model.capabilities.join(", ")
-                font.family: "Roboto"
-                font.pixelSize: 16 * scaleFactor
-                color: "#000000"
-            }
-            Switch {
-                visible: model.capabilities.includes("switch")
-                anchors.right: parent.right
-                anchors.rightMargin: 16 * scaleFactor
-                anchors.verticalCenter: parent.verticalCenter
-                checked: model.attributes.switch === "on"
-                enabled: model.status === "online"
-                onCheckedChanged: {
-                    console.log("Toggled switch for device:", model.label, model.deviceId, "to:", checked ? "on" : "off")
-                    SmartThingsClient.sendCommand(model.deviceId, "switch", checked ? "on" : "off")
-                }
-            }
-            Slider {
-                visible: model.capabilities.includes("switchLevel")
-                anchors.right: parent.right
-                anchors.rightMargin: 16 * scaleFactor
-                anchors.top: parent.top
-                anchors.topMargin: 10 * scaleFactor
-                width: 100 * scaleFactor
-                from: 0
-                to: 100
-                value: model.attributes.level || 0
-                enabled: model.status === "online" && model.attributes.switch === "on"
-                onValueChanged: {
-                    console.log("Adjusted switch level for device:", model.label, model.deviceId, "to:", value)
-                    SmartThingsClient.sendCommand(model.deviceId, "switchLevel", Math.round(value))
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                    console.log("Device selected:", model.label, "ID:", model.deviceId)
-                    root.deviceSelected({
-                        deviceId: model.deviceId,
-                        label: model.label,
-                        capabilities: model.capabilities,
-                        status: model.status,
-                        attributes: model.attributes
-                    })
-                }
-            }
+        scaleFactor: root.scaleFactor
+        onSelected: function(device) {
+            root.deviceSelected(device)
         }
-        clip: true
-        ScrollIndicator.vertical: ScrollIndicator {}
-        Component.onCompleted: console.log("deviceListView loaded")
     }
 
     Connections {

@@ -1,5 +1,17 @@
 # This Python file uses the following encoding: utf-8
 import os, sys
+
+# prepend Qt bin so LoadLibrary finds dependent DLLs
+if sys.platform.startswith("win"):
+    qt_bin = r"C:\Qt\6.9.1\msvc2022_64\bin"
+    qml_path = r"C:\Qt\6.9.1\msvc2022_64\qml"
+
+    # Prepend to PATH so Windows finds Qt DLLs (cdb, Qt6*.dll, etc.)
+    os.environ["PATH"] = qt_bin + os.pathsep + os.environ.get("PATH", "")
+
+    # Set QML import path for the engine (also keep your engine.addImportPath)
+    os.environ["QML2_IMPORT_PATH"] = qml_path
+
 import resources_rc
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType

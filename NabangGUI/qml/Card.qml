@@ -1,73 +1,139 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
 import QtQuickUltralite.Extras
 
 Item {
     id: root
     property var device
     property real scaleFactor: 1.0
-    width: 325 * scaleFactor
-    height: 250 * scaleFactor
+    width: 324 * scaleFactor
+    height: 274 * scaleFactor
 
     signal clicked
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#ffffff"
-        border.color: "#d5dbe0"
-        border.width: 1
-        radius: 10
+    Item {
+        width: 324 * scaleFactor
+        height: 274 * scaleFactor
 
+        // Background images and rectangles from original
+        Image {
+            source: "qrc:/images/card-back-topleft.png"
+            scale: scaleFactor
+        }
+
+        Rectangle {
+            x: 12 * scaleFactor
+            width: 301 * scaleFactor
+            height: 12 * scaleFactor
+            color: "#f0f0f0"  // Assuming ColorStyle.greyLight1 is "#f0f0f0"
+        }
+
+        Image {
+            x: 313 * scaleFactor
+            source: "qrc:/images/card-back-topright.png"
+            scale: scaleFactor
+        }
+
+        Rectangle {
+            y: 12 * scaleFactor
+            width: 324 * scaleFactor
+            height: 250 * scaleFactor
+            color: "#f0f0f0"
+        }
+
+        Image {
+            y: 262 * scaleFactor
+            source: "qrc:/images/card-back-bottomleft.png"
+            scale: scaleFactor
+        }
+
+        Rectangle {
+            x: 12 * scaleFactor
+            y: 262 * scaleFactor
+            width: 301 * scaleFactor
+            height: 12 * scaleFactor
+            color: "#f0f0f0"
+        }
+
+        Image {
+            x: 313 * scaleFactor
+            y: 262 * scaleFactor
+            source: "qrc:/images/card-back-bottomright.png"
+            scale: scaleFactor
+        }
+
+        // Device name instead of temp
         Text {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.margins: 10 * scaleFactor
-            text: device ? device.label : "No Device"
-            font.family: "Roboto"
-            font.pixelSize: 20 * scaleFactor
-            color: Constants.textColor
+            text: device ? device.label : ""
+            font.pixelSize: 30 * scaleFactor
+            font.weight: Font.Medium
+            color: "#333333"  // Assuming ColorStyle.greyDark4 is "#333333"
         }
 
+        // Device type icon on the left middle
+        Image {
+            x: 20 * scaleFactor
+            y: 40 * scaleFactor
+            width: 40 * scaleFactor
+            height: 40 * scaleFactor
+            source: device && device.capabilities.includes("airConditionerFanMode") ? "qrc:/images/air-purifier-icon.png" : "qrc:/images/default-device-icon.png"  // Adjust icons as needed
+            fillMode: Image.PreserveAspectFit
+        }
+
+        // Auto indicator for all devices
+        Image {
+            id: autoIndicator
+            visible: device && device.auto_  // Assuming device has an 'auto_' property
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 25 * scaleFactor
+            anchors.left: parent.left
+            anchors.leftMargin: 22 * scaleFactor
+            source: "qrc:/images/auto-card.png"
+        }
+
+        // Icons for up to 4 available capabilities when not auto
         Row {
-            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.margins: 10 * scaleFactor
+            spacing: 5 * scaleFactor
+            visible: device && !device.auto_ && device.capabilities
+
+            Repeater {
+                model: device.capabilities.slice(0, 4)
+                ColorizedImage {
+                    source: modelData === "switch" ? "qrc:/images/switch-icon.png" :
+                            modelData === "switchLevel" ? "qrc:/images/switch-level-icon.png" :
+                            modelData === "airConditionerFanMode" ? "qrc:/images/fan-mode-icon.png" :
+                            modelData === "fanControl" ? "qrc:/images/fan-control-icon.png" :
+                            modelData === "samsungce.airQualityHealthConcern" ? "qrc:/images/air-quality-icon.png" : "qrc:/images/default-capability-icon.png"
+                    color: Constants.themeColor
+                    width: 20 * scaleFactor
+                    height: 20 * scaleFactor
+                }
+            }
+        }
+
+        // Status text and icon instead of color dot
+        Row {
+            anchors.bottom: parent.bottom
             anchors.right: parent.right
             anchors.margins: 10 * scaleFactor
             spacing: 5 * scaleFactor
 
-            ColorizedImage {
-                source: device && device.status === "online" ? "qrc:/images/wifi.png" : "qrc:/images/no-wifi.png"
+            Text {
+                text: device ? (device.status === "online" ? "ON" : (device.status === "offline" ? "No WiFi" : "OFF")) : "OFF"
+                font.pixelSize: 16 * scaleFactor
+                color: device.status === "online" ? "green" : "red"
+            }
+
+            Image {
+                source: device.status === "online" ? "qrc:/images/wifi-on.png" : "qrc:/images/wifi-off.png"
                 width: 20 * scaleFactor
                 height: 20 * scaleFactor
-                fillMode: Image.PreserveAspectFit
-                color: device && device.status === "online" ? "#ffffff" : "#808080"
             }
-
-            Rectangle {
-                width: 10 * scaleFactor
-                height: 10 * scaleFactor
-                radius: 5 * scaleFactor
-                color: device && device.attributes && device.attributes.switch === "on" ? "green" : "red"
-            }
-        }
-
-        Text {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.margins: 10 * scaleFactor
-            text: {
-                if (!device || !device.capabilities) return ""
-                if (device.capabilities.includes("switchLevel")) {
-                    return "Brightness: " + (device.attributes.level || 0) + "%"
-                } else if (device.capabilities.includes("airConditionerFanMode")) {
-                    return "Fan Mode: " + (device.attributes.fanMode || "unknown")
-                } else if (device.capabilities.includes("samsungce.airQualityHealthConcern")) {
-                    return "Air Quality: " + (device.attributes.value || "unknown")
-                }
-                return ""
-            }
-            font.family: "Roboto"
-            font.pixelSize: 16 * scaleFactor
-            color: Constants.textColor
         }
 
         MouseArea {

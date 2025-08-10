@@ -210,8 +210,6 @@ class SmartThingsClient(QAbstractListModel):
     def _updateDeviceStatus(self, deviceId, capability, value):
         for device in self._devices:
             if device["deviceId"] == deviceId:
-                if "attributes" not in device:
-                    device["attributes"] = {}
                 device["attributes"][capability] = value
                 self.deviceStatusChanged.emit(deviceId, device["status"], device["attributes"])
                 break
