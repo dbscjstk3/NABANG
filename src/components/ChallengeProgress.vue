@@ -37,7 +37,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../services/api.js'
+import {fetchProgress, fetchCompletedChallenges } from "../services/challenges"
 
 // ① API 로 부터 받아온 챌린지 진행률 리스트
 const challenges = ref([])
@@ -60,7 +60,7 @@ const descriptions = {
 async function loadProgress() {
   loading.value = true
   try {
-    const res = await api.fetchProgress()  
+    const res = await fetchProgress('/challenges/progress')  
     // res.data: [{ challengeId, title, requirements, progress, … }, …]
     challenges.value = res.data.map(c => ({
       id:          c.challengeId,

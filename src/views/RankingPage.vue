@@ -35,28 +35,38 @@
               :key="rank.id" 
               class="border-b border-gray-100 hover:bg-orange-50 transition-colors"
             >
-              <!--등수-->
+              <!-- 등수 -->
               <td class="py-4 px-4">
                 <div class="flex items-center">
-                  <span v-if="getRealIndex(index) < 3" class="text-2xl mr-2">{{ ['🥇', '🥈', '🥉'][getRealIndex(index)] }}</span>
-                  <span class="font-bold text-lg" :class="getRealIndex(index) < 3 ? 'text-orange-600' : 'text-gray-700'">
+                  <span v-if="getRealIndex(index) < 3" class="text-2xl mr-2">
+                    {{ ['🥇', '🥈', '🥉'][getRealIndex(index)] }}
+                  </span>
+                  <span
+                    class="font-bold text-lg"
+                    :class="getRealIndex(index) < 3 ? 'text-orange-600' : 'text-gray-700'"
+                  >
                     {{ getRealIndex(index) + 1 }}
                   </span>
                 </div>
               </td>
-              <!--사용자-->
+
+              <!-- 닉네임 -->
               <td class="py-4 px-4">
-                <span class="font-medium text-gray-800">{{ rank.username }}</span>
+                <span class="font-medium text-gray-800">{{ rank.nickname }}</span>
               </td>
+
+              <!-- 티어 -->
               <td class="py-4 px-4">
                 <div class="flex items-center space-x-2">
-                  <span class="text-xl">{{ getTierEmoji(rank.tier) }}</span>
-                  <span class="font-medium text-gray-700">{{ rank.tier }}</span>
+                  <span class="text-xl">{{ rank.tierEmoji }}</span>
+                  <span class="font-medium text-gray-700">{{ rank.tierLabel }}</span>
                 </div>
               </td>
-              <!--집중시간-->
+
+              <!-- 일별 순공시간 -->
               <td class="py-4 px-4">
-                <span class="font-bold text-purple-600">{{ rank.dailyFocusTime }}시간</span>
+                <span class="font-bold text-purple-600">{{ rank.hours }}시간</span>
+                <span class="ml-2 text-xs text-gray-400">({{ rank.minutes }}분)</span>
               </td>
             </tr>
           </tbody>
@@ -130,129 +140,83 @@ import { ref, computed, onMounted } from 'vue'
 import api from '../services/api.js'
 import ChallengeProgress from '../components/ChallengeProgress.vue'
 
-// props 제거 - 더 이상 필요 없음
-// defineProps({ user: Object })
-
-const weeklyChallenge = ref([
-  {
-    id: 1,
-    title: '일일 공부시간 1시간 넘기',
-    description: '하루에 1시간 이상 공부하기',
-    icon: '⏰',
-    progress: 5,
-    target: 7,
-    completed: false
-  },
-  {
-    id: 2,
-    title: '일일 집중도 70% 넘기',
-    description: '집중도 70% 이상 달성하기',
-    icon: '🧠',
-    progress: 4,
-    target: 7,
-    completed: false
-  },
-  {
-    id: 3,
-    title: '일일 목표 달성하기',
-    description: '설정한 목표 시간 달성하기',
-    icon: '🎯',
-    progress: 7,
-    target: 7,
-    completed: true
-  }
-])
-
-// 더 많은 랭킹 데이터 생성
-const allRanking = ref([
-  
-])
+// 랭킹 데이터
+const allRanking = ref([])
 const loading = ref(false)
 
-// 페이지네이션 관련 변수
+// 페이지네이션
 const currentPage = ref(1)
 const itemsPerPage = 10
 
-// 계산된 속성들
-const totalUsers = computed(() => allRanking.value.length)
-const totalPages = computed(() => Math.ceil(totalUsers.value / itemsPerPage))
-const startRank = computed(() => (currentPage.value - 1) * itemsPerPage + 1)
-const endRank = computed(() => Math.min(currentPage.value * itemsPerPage, totalUsers.value))
+// 티어 매핑 (백엔드 enum → 한글/이모지)
+const TIER_MAP = {
+  EGG:         { label: '알',     emoji: '🥚' },
+  CATERPILLAR: { label: '애벌레', emoji: '🐛' },
+  BUTTERFLY:   { label: '나비',   emoji: '🦋' },
+  MOTH:        { label: '나방',   emoji: '🪰' }, // 대체 이모지
+  QUEEN:       { label: '퀸',     emoji: '👑' },
+}
+const mapTier = (t) => TIER_MAP[t] ?? { label: String(t ?? ''), emoji: '🥚' }
+const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 
-const paginatedRanking = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage
-  return allRanking.value.slice(start, start + itemsPerPage)
-})
-
-const visiblePages = computed(() => {
-  const pages = []
-  const maxVisible = 5
-  let start = Math.max(1, currentPage.value - Math.floor(maxVisible / 2))
-  let end = Math.min(totalPages.value, start + maxVisible - 1)
-  
-  if (end - start + 1 < maxVisible) {
-    start = Math.max(1, end - maxVisible + 1)
-  }
-  
-  for (let i = start; i <= end; i++) {
-    pages.push(i)
-  }
-  
-  return pages
-})
-
-// 실제 API에서 랭킹 불러오기
+// 랭킹 로드
 async function loadRanking() {
   loading.value = true
   try {
-    const res = await api.get('/ranking/study-time', {params: {top_n: 1000}})
-    console.log('랭킹 API 응답 데이터:', res.data)
-    allRanking.value = res.data.map(item => ({
-      id: item.user_id ?? item.deviceId ?? item.userId,
-      username: `사용자 ${item.user_id ?? item.deviceId ?? item.userId}`,  
-      tier: item.tier ?? '알',
-      dailyFocusTime: item.study_time ?? item.studyTime
-    }))
+    const res = await api.get('/ranking/study-time', { params: { top_n: 1000 } })
+    const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
+
+    // 기대 DTO: { nickname, pureStudyTime, tier }
+    allRanking.value = list.map((item, idx) => {
+      const t = mapTier(item.tier)
+      const minutes = Number(item.pureStudyTime ?? 0)
+      return {
+        key: `${item.nickname}-${idx}`, // userId 없다면 닉네임+idx로 유니크키
+        nickname: item.nickname,
+        tierLabel: t.label,
+        tierEmoji: t.emoji,
+        minutes,
+        hours: minutesToHours(minutes),
+      }
+    })
   } catch (e) {
     console.error('랭킹 조회 실패', e)
+    allRanking.value = []
   } finally {
     loading.value = false
   }
 }
 
-// 페이지네이션 함수들
+// 계산 속성
+const totalUsers = computed(() => allRanking.value.length)
+const totalPages = computed(() => Math.ceil(totalUsers.value / itemsPerPage))
+const startRank = computed(() => (currentPage.value - 1) * itemsPerPage + 1)
+const endRank = computed(() => Math.min(currentPage.value * itemsPerPage, totalUsers.value))
+const paginatedRanking = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage
+  return allRanking.value.slice(start, start + itemsPerPage)
+})
+const visiblePages = computed(() => {
+  const pages = []
+  const maxVisible = 5
+  let start = Math.max(1, currentPage.value - Math.floor(maxVisible / 2))
+  let end = Math.min(totalPages.value, start + maxVisible - 1)
+  if (end - start + 1 < maxVisible) start = Math.max(1, end - maxVisible + 1)
+  for (let i = start; i <= end; i++) pages.push(i)
+  return pages
+})
+
+// 페이지네이션 함수
 const goToPage = (page) => {
-  if (page >= 1 && page <= totalPages.value) {
-    currentPage.value = page
-  }
+  if (page >= 1 && page <= totalPages.value) currentPage.value = page
 }
-
 const nextPage = () => {
-  if (currentPage.value < totalPages.value) {
-    currentPage.value++
-  }
+  if (currentPage.value < totalPages.value) currentPage.value++
 }
-
 const previousPage = () => {
-  if (currentPage.value > 1) {
-    currentPage.value--
-  }
+  if (currentPage.value > 1) currentPage.value--
 }
-
-const getRealIndex = (index) => {
-  return (currentPage.value - 1) * itemsPerPage + index
-}
-
-const getTierEmoji = (tier) => {
-  const tierEmojis = {
-    '알': '🥚',
-    '애벌레': '🐛',
-    '번데기': '🛡️',
-    '나방': '🦋',
-    '팅커벨': '🧚'
-  }
-  return tierEmojis[tier] || '🥚'
-}
+const getRealIndex = (index) => (currentPage.value - 1) * itemsPerPage + index
 
 onMounted(loadRanking)
 </script>
