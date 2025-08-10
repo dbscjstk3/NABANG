@@ -204,6 +204,54 @@ async def test_openai_responses(request: MessageRequest):
             "error_type": type(e).__name__
         }
 
+@api_router.post("/test/claude")
+async def test_claude_responses(request: MessageRequest):
+
+    import httpx
+
+    url = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
+    headers = {
+        "Content-Type": "application/json",
+        "x-api-key": f"{settings.GMS_KEY}",
+        "anthropic-version": "2023-06-01"
+    }
+
+    payload = {
+        "model" : "claude-3-7-sonnet-latest",
+        "max_tokens" : 1024,
+        "messages" : [
+            {
+                "role": "user",
+                "content" : request.message
+            }
+        ]
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+
+            result = response.json()
+
+            # Claude API 응답 구조에 맞게 파싱
+            response_text = ""
+            if result.get("content") and result["content"].get("text"):
+                response_text = result["content"]["text"]
+
+            return {
+                "success": True,
+                "method": "Claude API",
+                "input": request.message,
+                "response": response_text,
+                "raw_response": result
+            }
+
+    except HTTPException as e:
+        logger.error(f"Claude API 호출 에러: {str(e)}")
+
+
+
 # JWT 토큰 검증 테스트 엔드포인트
 @api_router.get("/auth/verify")
 async def verify_token(current_user: dict = Depends(get_current_user)):
