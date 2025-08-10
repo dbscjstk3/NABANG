@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from paho.mqtt import client as mqtt_client
 
 from app_config import settings
@@ -32,10 +32,13 @@ class MQTTListenerManager:
                 payload = msg.payload.decode()
                 data = json.loads(payload)
 
-                # 서버 수신 시각을 timestamp로 추가
-                data["timestamp"] = datetime.now().isoformat()
+                # 1) device_id는 문자열 고정
+                data["device_id"] = str(data.get("device_id", "unknown"))
 
-                # 스레드에서 실행되므로 안전하게 메인 루프에 던짐
+                # 2) 서버 수신 시각(UTC, Z 표기) 추가
+                data["timestamp"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+                # 비동기 안전 전송
                 asyncio.run_coroutine_threadsafe(publish_to_redis(data), loop)
             except Exception as e:
                 logger.error(f"[MQTT] 메시지 처리 실패: {e}")
@@ -48,11 +51,12 @@ class MQTTListenerManager:
 
             loop = asyncio.get_running_loop()
             self.client = mqtt_client.Client()
-            # 사용자 인증
-            self.client.username_pw_set(settings.MQTT_USER, settings.MQTT_PASS)
+            # 사용자 인증(필요 시)
+            if getattr(settings, "MQTT_USER", None):
+                self.client.username_pw_set(settings.MQTT_USER, settings.MQTT_PASS)
+
             self.client.on_connect = self._on_connect
             self.client.on_message = self._make_on_message(loop)
-            # 브로커 연결
             self.client.connect(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, keepalive=60)
             self.client.loop_start()  # 논블로킹
             self.started = True
@@ -62,7 +66,6 @@ class MQTTListenerManager:
         async with self._lock:
             if not self.started:
                 return
-
             self.client.loop_stop()
             self.client.disconnect()
             self.started = False

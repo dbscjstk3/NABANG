@@ -55,6 +55,17 @@ class RedisCacheManager:
         ttl = self._seconds_until_midnight_utc()
         await self.redis.expire(key, ttl)
 
+    async def incr_study_time_device(self, device_id: str, minutes: float):
+        today = datetime.utcnow().strftime("%Y%m%d")
+        key = f"ranking:study_time_device:{today}"
+        await self.redis.zincrby(key, minutes, device_id)
+        await self.redis.expire(key, self._seconds_until_midnight_utc())
+
+    async def get_study_time_ranking_device(self, top_n: int):
+        today = datetime.utcnow().strftime("%Y%m%d")
+        key = f"ranking:study_time_device:{today}"
+        return await self.redis.zrevrange(key, 0, top_n - 1, withscores=True)
+
     # 5) 실시간 집중도 랭킹: Sorted Set + 자정까지 TTL
     async def set_concentration_score(self, device_id: int, user_id: str, score: float):
         today = datetime.utcnow().strftime("%Y%m%d")

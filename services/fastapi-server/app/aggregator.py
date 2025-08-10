@@ -1,5 +1,6 @@
 # app/aggregator.py
 # MongoDB에서만 작동
+# 시간/일별 집계
 
 import asyncio
 import logging

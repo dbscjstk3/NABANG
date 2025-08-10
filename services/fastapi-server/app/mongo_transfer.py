@@ -136,85 +136,59 @@ class MongoTransfer:
 
         # 화면용 로그를 위해 현재 분 업데이트(선택)
         self.current_minute = now_min
+    
+     async def _seconds_until_midnight_utc(self) -> int:
+        now = datetime.utcnow()
+        midnight = datetime.combine((now + timedelta(days=1)).date(), time.min)
+        return int((midnight - now).total_seconds())
 
     async def transfer_loop(self):
         await self.init_redis()
         await self.init_mongo()
-        raw_coll = self.mongo["sensor_data_raw"]
+        collection = self.mongo["sensor_data_raw"]
 
         while True:
             try:
-                # 원천 스트림 읽기 (최대 1000개, 1초 블록)
                 streams = await self.redis.xread(
-                    {self.stream_key_raw: self.last_id},
+                    {settings.REDIS_STREAM_KEY: self.last_id},
                     count=1000,
                     block=1000
                 )
-
                 docs = []
                 if streams:
                     for _, entries in streams:
                         for msg_id, fields in entries:
-                            self.last_id = msg_id  # 오프셋 갱신
+                            self.last_id = msg_id
 
-                            # ---- 필드 파싱 & 정규화 ----
-                            # device_id: 문자열 고정
-                            device_raw = fields.get("device_id")
-                            device_id = str(device_raw) if device_raw is not None else "unknown"
+                            # ---- 파싱/정규화 (기존대로) ----
+                            device_id = str(fields["device_id"])
+                            minutes = int(fields.get("pure_study_time", 0))  # 그 분에 해당하는 분수라고 가정
+                            ts = datetime.fromisoformat(fields["timestamp"].replace("Z", "+00:00")).astimezone(timezone.utc)
 
-                            # concentration: 0~10, 소수 둘째자리
-                            conc = clamp(float(fields.get("concentration", 0.0)), 0.0, 10.0)
-                            conc = round(conc, 2)
-
-                            # sensor: 소수 둘째자리 (없으면 None)
-                            sensor = fields.get("sensor")
-                            s_tmp = s_hum = s_illu = None
-                            if isinstance(sensor, dict):
-                                try:
-                                    if sensor.get("tmp") is not None:
-                                        s_tmp = round(float(sensor["tmp"]), 2)
-                                    if sensor.get("humidity") is not None:
-                                        s_hum = round(float(sensor["humidity"]), 2)
-                                    if sensor.get("illuminance") is not None:
-                                        s_illu = round(float(sensor["illuminance"]), 2)
-                                except Exception:
-                                    pass
-
-                            # 순공시간: 분 단위(정수로 저장)
-                            pst = fields.get("pure_study_time", 0)
-                            pure_min = max(0, int(round(float(pst))))
-
-                            # timestamp: UTC로 정규화
-                            ts = parse_timestamp(fields.get("timestamp"))
-
-                            # 1) Mongo raw 저장
-                            docs.append({
+                            doc = {
                                 "device_id": device_id,
-                                "concentration": conc,
-                                "sensor": {
-                                    "tmp": s_tmp,
-                                    "humidity": s_hum,
-                                    "illuminance": s_illu
-                                },
-                                "pure_study_time": pure_min,
-                                "timestamp": ts  # UTC aware datetime
-                            })
+                                "concentration": round(float(fields["concentration"]), 2) if "concentration" in fields else None,
+                                "pure_study_time": minutes,
+                                "sensor": fields.get("sensor"),
+                                "timestamp": ts
+                            }
+                            docs.append(doc)
 
-                            # 2) 분 버킷 누적
-                            self._accumulate_minute(device_id, ts, pure_min)
+                            # ---- 랭킹 멱등 증가 ----
+                            # 분 단위 키 (UTC, 초/나노 0으로)
+                            minute_key = ts.replace(second=0, microsecond=0).isoformat().replace("+00:00", "Z")
+                            dedupe_key = f"ranked:minute:{device_id}"
+                            # 처음 보는 분 키면 1 반환
+                            added = await self.redis.sadd(dedupe_key, minute_key)
+                            if added == 1 and minutes > 0:
+                                await redis_cache.incr_study_time_device(device_id, minutes)
+                                await self.redis.expire(dedupe_key, await self._seconds_until_midnight_utc())
 
                     if docs:
-                        result = await raw_coll.insert_many(docs)
-                        logger.info(f"[MongoTransfer] {len(result.inserted_ids)}건 MongoDB 저장")
+                        await collection.insert_many(docs)
+                        logger.info(f"[MongoTransfer] {len(docs)}건 MongoDB 저장")
 
-                    # last_id 영속화
-                    await self.redis.set(LAST_ID_KEY, self.last_id)
-
-                # 현재 시각 기준으로 flush가 필요한 분 버킷 처리(지연 이벤트 포함)
-                await self._flush_due_buckets(datetime.now(timezone.utc))
-
-                # 루프 템포: 데이터가 있으면 빠르게, 없으면 천천히
-                await asyncio.sleep(0.2 if streams else 1.0)
+                await asyncio.sleep(60)
 
             except Exception as e:
                 logger.error(f"[MongoTransfer] 에러 발생: {e}. 5초 후 재시도")
