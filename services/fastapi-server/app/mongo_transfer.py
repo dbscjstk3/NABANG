@@ -189,7 +189,7 @@ class MongoTransfer:
                     if docs:
                         await collection.insert_many(docs)
                         logger.info(f"[MongoTransfer] {len(docs)}건 MongoDB 저장")
-                        await.self.redis.set(LAST_ID_KEY, self.last_id)
+                        await self.redis.set(LAST_ID_KEY, self.last_id)
 
                 await asyncio.sleep(60)
 
