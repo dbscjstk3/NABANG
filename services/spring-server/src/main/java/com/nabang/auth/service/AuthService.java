@@ -7,6 +7,8 @@ import com.nabang.auth.entity.RefreshToken;
 import com.nabang.auth.exception.*;
 import com.nabang.auth.jwt.JwtProvider;
 import com.nabang.auth.repository.RefreshTokenRepository;
+import com.nabang.device.entity.UserDevice;
+import com.nabang.device.repository.UserDeviceRepository;
 import com.nabang.user.entity.Role;
 import com.nabang.user.entity.User;
 import com.nabang.user.repository.UserRepository;
@@ -32,6 +34,7 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final VerificationService verificationService;
     private final UserTierService userTierService;
+    private final UserDeviceRepository userDeviceRepository;
 
     /**
      * 회원가입 1단계: 정보 제출 및 인증코드 발송
@@ -65,6 +68,14 @@ public class AuthService {
 
         // 티어 생성
         userTierService.createDefaultTier(user.getUserId());
+
+        // 기기 매핑 저장
+        userDeviceRepository.save(
+                UserDevice.builder()
+                        .deviceId(signupRequest.getDeviceId())
+                        .userId(user.getUserId())
+                        .build()
+        );
 
         log.info("회원가입 완료: {}", email);
     }
