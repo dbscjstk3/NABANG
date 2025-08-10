@@ -7,10 +7,12 @@ import com.nabang.summary.client.DailySummaryClient;
 import com.nabang.summary.client.DailySummaryDto;
 import com.nabang.userChallenge.service.UserChallengeService;
 import feign.FeignException;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,32 +26,71 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
     private final DailySummaryClient dailySummaryClient;
     private final UserChallengeService userChallengeService;
 
-
     @Override
     public List<ChallengeProgressDto> getTodayProgress(Long userId) {
-        String deviceId = deviceMappingService.getDeviceIdForUser(userId);
+        // 1) userId -> deviceId 매핑
+        final String deviceId;
+        try {
+            deviceId = deviceMappingService.getDeviceIdForUser(userId);
+        } catch (EntityNotFoundException e) {
+            log.warn("userId={} 에 대한 deviceId 매핑 없음", userId);
+            // 챌린지 자체는 내려주되 진행률은 0으로
+            return buildWithProgress(
+                    challengeService.getActiveChallenges(),
+                    /*actualTimeMinutes=*/0,
+                    userId
+            );
+        }
 
+        // 2) 오늘 활성 챌린지 목록
         List<ChallengeResponseDto> challenges = challengeService.getActiveChallenges();
 
-        // fastapi에서 일별 요약 조회
-        // 최근 1개만 요청
-        List<DailySummaryDto> summaries = dailySummaryClient.getDailySummary(deviceId, 1);
-        int actualTime = summaries.isEmpty() ? 0 : summaries.get(0).getSumPureStudyTime();
+        // 3) FastAPI에서 일별 요약(최근 1건) 조회
+        int actualTimeMinutes = 0;
+        try {
+            List<DailySummaryDto> summaries = dailySummaryClient.getDailySummary(deviceId, 1);
+            if (summaries != null && !summaries.isEmpty()) {
+                actualTimeMinutes = Math.max(0, summaries.get(0).getSumPureStudyTime()); // 음수 방지
+            }
+        } catch (FeignException.NotFound nf) {
+            // 요약이 아직 없을 수 있음(신규 유저/데이터 미유입)
+            log.info("FastAPI daily summary 없음: deviceId={}", deviceId);
+        } catch (Exception e) {
+            log.error("FastAPI daily summary 조회 실패 deviceId={}: {}", deviceId, e.getMessage());
+        }
+
+        // 4) 진행률 + 완료 처리
+        return buildWithProgress(challenges, actualTimeMinutes, userId);
+    }
+
+    private List<ChallengeProgressDto> buildWithProgress(
+            List<ChallengeResponseDto> challenges,
+            int actualTimeMinutes,
+            Long userId
+    ) {
+        if (challenges == null) challenges = Collections.emptyList();
+
+        final int progress = actualTimeMinutes; // 우리의 요구사항: requirements(분)과 sum_pure_study_time(분) 동일 단위
 
         return challenges.stream().map(ch -> {
-            int req = ch.getRequirements();
-            boolean done = actualTime >= req;
-            if (done) {
+            int requirement = ch.getRequirements(); // 분 단위
+            boolean completed = progress >= requirement;
+
+            if (completed) {
+                // 이미 완료된 경우 unique key 제약으로 예외가 날 수 있으므로 안전하게 처리
                 try {
                     userChallengeService.completeChallenge(userId, ch.getChallengeId(), ch.getScore());
-                } catch (Exception ignored) {}
+                } catch (Exception ignore) {
+                    // 중복 완료, 동시성 등은 무시(서비스 레벨에서 멱등)
+                }
             }
+
             return new ChallengeProgressDto(
                     ch.getChallengeId(),
                     ch.getTitle(),
-                    req,
-                    actualTime,
-                    done
+                    requirement,
+                    progress,
+                    completed
             );
         }).collect(Collectors.toList());
     }

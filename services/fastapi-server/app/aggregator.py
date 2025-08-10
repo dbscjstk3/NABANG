@@ -21,6 +21,9 @@ class Aggregator:
             end = now.replace(minute=0, second=0, microsecond=0)
             start = end - timedelta(hours=1)
 
+            # Store hour as ISO string to avoid BSON Date -> JSON mismatch with Spring
+            hour_str = start.strftime("%Y-%m-%dT%H:00:00Z")
+
             raw = self.mongo["sensor_data_raw"]
             docs = await raw.find({"timestamp": {"$gte": start, "$lt": end}}).to_list(None)
 
@@ -40,7 +43,7 @@ class Aggregator:
                 avg_conc = (st["sum"] / st["count"]) if st["count"] else 0.0
                 ops.append(
                     UpdateOne(
-                        {"device_id": did, "hour": start},
+                        {"device_id": did, "hour": hour_str},
                         {
                             "$set": {
                                 "avg_concentration": avg_conc,
@@ -64,6 +67,9 @@ class Aggregator:
             start = datetime.combine(today_date - timedelta(days=1), time.min)
             end   = datetime.combine(today_date, time.min)
 
+            # Store date as 'YYYY-MM-DD' string so Spring can deserialize to LocalDate cleanly
+            date_str = start.date().isoformat()
+
             raw = self.mongo["sensor_data_raw"]
             docs = await raw.find({"timestamp": {"$gte": start, "$lt": end}}).to_list(None)
 
@@ -82,7 +88,7 @@ class Aggregator:
                 avg_conc = (st["sum"] / st["count"]) if st["count"] else 0.0
                 ops.append(
                     UpdateOne(
-                        {"device_id": did, "date": start.date()},
+                        {"device_id": did, "date": date_str},
                         {
                             "$set": {
                                 "avg_concentration": avg_conc,

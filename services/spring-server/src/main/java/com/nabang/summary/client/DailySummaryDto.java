@@ -1,5 +1,6 @@
 package com.nabang.summary.client;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
@@ -15,6 +16,7 @@ public class DailySummaryDto {
     @JsonProperty("device_id")
     private String deviceId;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate date;
 
     @JsonProperty("avg_concentration")
