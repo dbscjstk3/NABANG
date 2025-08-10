@@ -64,7 +64,7 @@ public class AuthService {
         userRepository.save(user);
 
         // 티어 생성
-        userTierService.createDefaultTier(user.getUserId(), user.getNickname());
+        userTierService.createDefaultTier(user.getUserId());
 
         log.info("회원가입 완료: {}", email);
     }

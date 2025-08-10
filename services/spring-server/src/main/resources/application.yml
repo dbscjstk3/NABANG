@@ -56,9 +56,9 @@ spring:
       client:
         config:
           fastapi-ranking:
-            url: http://fastapi-server:8000
+            url: http://fastapi:8000
           fastapi-summary:
-            url: http://fastapi-server:8000
+            url: http://fastapi:8000
 
   sql:
     init:

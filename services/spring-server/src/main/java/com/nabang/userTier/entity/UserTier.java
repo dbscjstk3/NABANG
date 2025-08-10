@@ -17,9 +17,6 @@ public class UserTier {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    @Column(name = "nickname", nullable = false)
-    private String nickname;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "tier", nullable = false)
     @Builder.Default
