@@ -139,6 +139,7 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '../services/api.js'
 import ChallengeProgress from '../components/ChallengeProgress.vue'
+import { fetchStudyTimeRanking } from '../services/ranking.js'
 
 // 랭킹 데이터
 const allRanking = ref([])
@@ -163,7 +164,7 @@ const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 async function loadRanking() {
   loading.value = true
   try {
-    const res = await api.get('/ranking/study-time', { params: { top_n: 1000 } })
+    const res = await fetchStudyTimeRanking(1000)
     const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
 
     // 기대 DTO: { nickname, pureStudyTime, tier }
