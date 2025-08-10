@@ -23,6 +23,7 @@ from mongo_transfer import mongo_transfer
 from aggregator import aggregator
 from realtime_api import router as realtime_router
 from ranking_api import router as ranking_router
+from summary_api import router as summary_router
 
 from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
@@ -314,6 +315,7 @@ def mqtt_status():
 
 api_router.include_router(realtime_router)
 api_router.include_router(ranking_router)
+api_router.include_router(summary_router)
 
 app.include_router(api_router)
 

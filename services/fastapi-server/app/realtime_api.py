@@ -5,14 +5,14 @@ import redis.asyncio as aioredis
 from app_config import settings
 from typing import List, Dict
 
-router = APIRouter(prefix="/api/fastapi")
+router = APIRouter(prefix="/realtime")
 
 # Redis 클라이언트
 _redis = aioredis.from_url(
     settings.REDIS_URL, encoding="utf-8", decode_responses=True
 )
 
-@router.get("/realtime/latest/{device_id}")
+@router.get("/latest/{device_id}")
 async def get_latest(device_id: int) -> Dict:
     """
     해당 device_id의 가장 최근 메시지 1건 조회
@@ -30,7 +30,7 @@ async def get_latest(device_id: int) -> Dict:
             }
     raise HTTPException(status_code=404, detail="No data for this device")
 
-@router.get("/realtime/series/{device_id}")
+@router.get("/series/{device_id}")
 async def get_series(device_id: int, limit: int = 288) -> List[Dict]:
     """
     해당 device_id의 최근 limit개 시계열 데이터(역순) 조회
