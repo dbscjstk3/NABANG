@@ -95,3 +95,5 @@ Desktop.ini
 # BE 파일
 .gradle
 build
+
+.vite/
