@@ -28,7 +28,8 @@ class IoTController:
         # 환경변수로부터 디바이스 id 불러옴
         self.username = os.getenv("DEVICE_ID", "default_device")
         self.passwd = passwd
-        self.mqtt = MQTTHandler(self.username, self.passwd)
+        self.mqtt = MQTTHandler(self.username, self.passwd, tls = False)
+        # 실제 서비스 시에 tls는 무조건 true
         
         # mqtt 서버에서 기다림 동기적
         # 연결 완료될 때까지 대기 (최대 5초)
@@ -105,9 +106,11 @@ class IoTController:
                 self.last_smartthings_time = time.time()
 
                 context = self.eval.get_status()
-                if context["engagement_long_average"] < 6.0 or context["yawn"]: #여기까지함
+                # 평균 집중도가 6.0 미만, 하품 혹은 눈깜빡임으로 감지된 프레임이 기준치 이상일 경우 콜백
+                if context["engagement_long_average"] < 6.0 or context["yawn"] > self.eval.yawn_per_3min or context["eye_closed"] > self.eval.blink_per_3min:
+                    # ui 구현시 중요, 콜백의 인자로 'CO2', 'NOISE', 'LIGHT', 'TEMP', 'HUMID'와 같이 딕셔너리 전달
                     self.callback_ui(sensor_value)
-                    print("Low")
+                    print("Low engagement!")
 
             time_gap = time.time() - self.global_last_time
             self.global_last_time = time.time()

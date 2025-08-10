@@ -5,7 +5,7 @@ import json
 # === MQTTHandler 클래스 ===
 class MQTTHandler:
     # 생성자, mqtt 초기화 포함, username은 device id이므로 반드시 환경변수로부터 controller.py에서 입력받아야함
-    def __init__(self, username, password, on_command_callback=None):
+    def __init__(self, username, password, on_command_callback=None, tls = True):
         self.username = username
         self.password = password
         self.status = None
@@ -15,13 +15,17 @@ class MQTTHandler:
         self.client.username_pw_set(username, password)
 
         # TLS 설정
-        self.client.tls_set(
-            ca_certs="certs/ca.crt",  # 인증서 경로 필요시 인자로 전달 가능
-            certfile=None,
-            keyfile=None,
-            tls_version=ssl.PROTOCOL_TLSv1_2
-        )
-        self.client.tls_insecure_set(False)
+        if tls:
+            self.client.tls_set(
+                ca_certs="certs/ca.crt",  # 인증서 경로 필요시 인자로 전달 가능
+                certfile=None,
+                keyfile=None,
+                tls_version=ssl.PROTOCOL_TLSv1_2
+            )
+            self.client.tls_insecure_set(False)
+            port = 8883
+        else:    
+            port = 1883
 
         # 토픽 구성
         self.pub_topic_deci = f"mqtt/{username}/decision"
@@ -37,7 +41,7 @@ class MQTTHandler:
 
         # 브로커 연결 및 루프 시작
         # ip 주소는 서버 ip 확정시 변경 필요
-        self.client.connect("70.12.246.26", 8883, keepalive=60)
+        self.client.connect("70.12.246.26", port, keepalive=60)
         self.client.loop_start()
 
     def _on_connect(self, client, userdata, flags, rc):

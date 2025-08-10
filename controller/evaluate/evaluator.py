@@ -7,6 +7,14 @@ class Evaluator:
         self.window_size = int(window_sec * fps)          # 5초 기준 (단기)
         self.long_window_size = self.window_size * 36     # 3분 기준 (장기)
 
+        # 유틸리티 상수
+        # 하품은 평균적으로 5초로 보고됨
+        self.yawn_timer = 5 * fps
+        self.yawn_per_3min = 3 * self.yawn_timer
+        # 눈 깜빡임은 평균 0.25초로 보고됨
+        self.blink_timer = fps / 4
+        self.blink_per_3min = 60 * self.blink_per_3min
+
         self.eye_window = deque(maxlen=self.long_window_size)
         self.mouth_window = deque(maxlen=self.long_window_size) # 3분 슬라이딩 윈도우
         self.engagement_window = deque(maxlen=self.window_size)
