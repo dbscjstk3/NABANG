@@ -58,6 +58,7 @@ services:
     ports:
       - "27017:27017"
     volumes:
+      - mongo_data:/data/db
       - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     networks:
       - app-network
@@ -74,14 +75,16 @@ services:
       - "1883:1883"
       - "9001:9001"
     volumes:
-      - ./infrastructure/mosquitto/config:/mosquitto/config
-      - ./infrastructure/mosquitto/data:/mosquitto/data
-      - ./infrastructure/mosquitto/log:/mosquitto/log
+      - ./infrastructure/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./infrastructure/mosquitto/config/acl:/mosquitto/config/acl
+      - ./infrastructure/mosquitto/config/passwd:/mosquitto/config/passwd
     restart: unless-stopped
     networks:
       - app-network
     healthcheck:
-      test: ["CMD-SHELL", "timeout 5s mosquitto_pub -h localhost -t healthcheck -m ping || exit 1"]
+      test: [ "CMD-SHELL",
+        "mosquitto_pub -h 127.0.0.1 -p 1883 -t healthcheck/ping -m ok -r -u $MQTT_USER -P $MQTT_PASS >/dev/null 2>&1 \
+               && mosquitto_sub -h 127.0.0.1 -p 1883 -t healthcheck/ping -C 1 -W 3 -u $MQTT_USER -P $MQTT_PASS -v >/dev/null 2>&1" ]
       interval: 30s
       timeout: 10s
       retries: 3
