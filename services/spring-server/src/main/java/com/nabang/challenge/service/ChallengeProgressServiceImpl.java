@@ -33,7 +33,6 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
 
         // fastapi에서 일별 요약 조회
         // 최근 1개만 요청
-        // 최근 1개만 요청
         List<DailySummaryDto> summaries = dailySummaryClient.getDailySummary(deviceId, 1);
         int actualTime = summaries.isEmpty() ? 0 : summaries.get(0).getSumPureStudyTime();
 

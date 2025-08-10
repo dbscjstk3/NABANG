@@ -17,7 +17,7 @@ public class DailySummaryDto {
 
     private LocalDate date;
 
-    @JsonProperty("avg_Concentration")
+    @JsonProperty("avg_concentration")
     private double avgConcentration;
 
     @JsonProperty("sum_pure_study_time")
