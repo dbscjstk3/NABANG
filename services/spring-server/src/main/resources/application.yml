@@ -51,15 +51,6 @@ spring:
       on-profile: default
 # prod 프로파일이 활성화되면, AWS RDS/DocumentDB/ElastiCache 엔드포인트로 자동 바인딩
 
-  cloud:
-    openfeign:
-      client:
-        config:
-          fastapi-ranking:
-            url: http://fastapi:8000
-          fastapi-summary:
-            url: http://fastapi:8000
-
   sql:
     init:
       mode: always
@@ -80,3 +71,5 @@ logging:
     org.springframework.security: DEBUG
     org.springframework.security.web.access: DEBUG
     com.nabang: DEBUG
+
+FASTAPI_BASE_URL: http://fastapi:8000
