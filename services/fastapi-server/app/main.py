@@ -25,6 +25,7 @@ from realtime_api import router as realtime_router
 from ranking_api import router as ranking_router
 from summary_api import router as summary_router
 from routers.focus import router as focus_router
+from redis_cache import redis_cache
 
 from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
@@ -125,7 +126,12 @@ async def start_mongo_transfer():
 
 @app.on_event("startup")
 async def _init_redis():
-    await redis_cache.init()
+    try:
+        await redis_cache.init()
+        logger.info("✅ Redis init complete (DB selected)")
+    except Exception as e:
+        logger.exception("❌ Redis init failed: %s", e)
+        raise
 
 # Shutdown cleanup
 @app.on_event("shutdown")
