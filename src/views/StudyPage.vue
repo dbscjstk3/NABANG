@@ -203,8 +203,13 @@ const loadStudyRooms = async () => {
   isLoading.value = true
   try {
     const res = await api.get('/studyroom')
+    console.log('🔍 서버 응답 전체:', res.data) // 디버깅 로그 추가
+
     const payload = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
+    console.log('🔍 추출된 payload:', payload) // 디버깅 로그 추가
+
     studyList.value = transformStudyData(payload)
+    console.log('🔍 변환된 studyList:', studyList.value) // 디버깅 로그 추가
   } catch (error) {
     console.error('스터디룸 로드 실패:', error)
     studyList.value = []
