@@ -172,9 +172,11 @@ async function loadRanking() {
     const res = await fetchStudyTimeRanking(1000)
     const raw = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
 
-    raw.sort((a, b) =>
-      (b?.pureStudyTime ?? b?.pure_study_time ?? 0) -
-      (a?.pureStudyTime ?? a?.pure_study_time ?? 0)
+    console.log('[ranking] raw:', raw)
+
+     raw.sort((a, b) =>
+      (b?.pureStudyTime ?? b?.pure_study_time ?? b?.studyTime ?? b?.study_time ?? 0) -
+      (a?.pureStudyTime ?? a?.pure_study_time ?? a?.studyTime ?? a?.study_time ?? 0)
     )
 
     allRanking.value = raw.map((item, idx) => {
@@ -182,6 +184,7 @@ async function loadRanking() {
 
       // 데이터 변환 - snake_case 대응
       const minutes = Number(item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0)
+
       return {
         key: item?.userId ?? item?.user_id ?? item?.deviceId ?? item?.device_id ?? `${item?.nickname ?? '유저'}-${idx}`,
         nickname: item?.nickname ?? '익명',
