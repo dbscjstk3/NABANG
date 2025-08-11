@@ -173,9 +173,15 @@ async function loadRanking() {
     const res = await fetchStudyTimeRanking(1000)
     console.log('🔍 fetchStudyTimeRanking 응답:', res)
 
-    // res가 undefined인 경우 처리
-    if (!res || !res.data) {
-      console.warn('🔍 랭킹 응답이 없습니다:', res)
+    // res가 undefined이거나 data가 없는 경우 처리
+    if (!res) {
+      console.warn('🔍 fetchStudyTimeRanking이 undefined를 반환했습니다')
+      allRanking.value = []
+      return
+    }
+
+    if (!res.data) {
+      console.warn('🔍 res.data가 undefined입니다:', res)
       allRanking.value = []
       return
     }
