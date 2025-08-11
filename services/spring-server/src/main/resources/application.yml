@@ -84,6 +84,8 @@ logging:
     com.nabang: DEBUG
     com.nabang.summary.client: DEBUG
     org.springframework.cloud.openfeign: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
 
 fastapi:
   base-url:  ${FASTAPI_BASE_URL}

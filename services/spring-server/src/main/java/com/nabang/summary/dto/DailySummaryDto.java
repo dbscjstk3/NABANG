@@ -1,4 +1,4 @@
-package com.nabang.summary.client;
+package com.nabang.summary.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;

@@ -9,10 +9,10 @@ import java.util.List;
 @FeignClient(
         name = "rankingClient",
         url = "${fastapi.base-url}",
-        path = "/api/fastapi/ranking"
+        path = "/api/fastapi"
     )
 public interface RankingClient {
 
-    @GetMapping("/study_time")
+    @GetMapping("/ranking/study_time")
     List<DeviceRankingDto> getStudyTimeRanking(@RequestParam("top_n") int topN);
 }

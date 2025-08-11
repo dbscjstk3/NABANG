@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nabang.challenge.dto.ChallengeProgressDto;
 import com.nabang.challenge.dto.ChallengeResponseDto;
 import com.nabang.device.service.DeviceMappingService;
-import com.nabang.summary.client.DailySummaryDto;
+import com.nabang.summary.dto.DailySummaryDto;
 import com.nabang.summary.client.DailySummaryRawClient;
 import com.nabang.userChallenge.service.UserChallengeService;
 import jakarta.persistence.EntityNotFoundException;

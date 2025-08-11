@@ -38,6 +38,7 @@ public class RankingServiceImpl implements RankingService {
         List<DeviceRankingDto> ranks;
         try {
             ranks = rankingClient.getStudyTimeRanking(limit);
+            log.info("[ranking] fastapi result size={}", ranks.size());
         } catch (FeignException e) {
             log.error("FastAPI ranking 호출 실패(topN={}): {}", limit, e.getMessage());
             return Collections.emptyList();

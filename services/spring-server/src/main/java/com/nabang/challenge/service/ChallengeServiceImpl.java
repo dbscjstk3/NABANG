@@ -6,6 +6,7 @@ import com.nabang.challenge.entity.Challenge;
 import com.nabang.challenge.repository.ChallengeRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -15,6 +16,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ChallengeServiceImpl implements ChallengeService {
 
     private final ChallengeRepository repo;
@@ -30,8 +32,9 @@ public class ChallengeServiceImpl implements ChallengeService {
     public List<ChallengeResponseDto> getActiveChallenges() {
         ZoneId KST = ZoneId.of("Asia/Seoul");
         LocalDateTime now = LocalDateTime.now(KST);
-        return repo.findByStartedAtLessThanEqualAndFinishedAtGreaterThanEqual(now, now)
-                .stream().map(ChallengeResponseDto::new).toList();
+        var list = repo.findByStartedAtLessThanEqualAndFinishedAtGreaterThanEqual(now, now);
+        log.debug("[challenge] now={}, activeCount={}", now, list.size());
+        return list.stream().map(ChallengeResponseDto::new).toList();
     }
 
     @Override
