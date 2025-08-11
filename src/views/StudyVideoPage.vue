@@ -174,7 +174,7 @@ const getUserInfoFromToken = async () => {
   try {
     const token = getAuthToken()
     if (!token) {
-      return { id: 1, nickname: '로딩 중...' } // 기본값
+      return { id: 1, nickname: '로딩 중...' } // 기본값@
     }
 
     // JWT 토큰에서 사용자 ID만 추출
