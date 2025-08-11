@@ -3,11 +3,10 @@ package com.nabang.auth.config;
 import com.nabang.auth.jwt.JwtAuthenticationFilter;
 import com.nabang.auth.jwt.JwtProvider;
 import com.nabang.auth.service.CustomUserDetailsService;
+import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -30,6 +29,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtProvider jwtProvider;
+    private final UserRepository userRepository;
     private final CustomUserDetailsService customUserDetailsService;
 
     @Bean
@@ -60,7 +60,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint(customAuthenticationEntryPoint())
                 )
                 .userDetailsService(customUserDetailsService)
-                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, userRepository),
                         UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
