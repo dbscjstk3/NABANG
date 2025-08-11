@@ -76,4 +76,4 @@ logging:
     org.springframework.cloud.openfeign: DEBUG
 
 fastapi:
-  base-url:  ${FASTAPI_BASE_URL:http://fastapi-server:8000/api/fastapi}
+  base-url:  ${FASTAPI_BASE_URL:http://fastapi-server:8000}
