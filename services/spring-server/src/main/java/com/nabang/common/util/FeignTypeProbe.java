@@ -10,17 +10,19 @@ import java.util.Arrays;
 @Component
 @Slf4j
 public class FeignTypeProbe {
-
     @PostConstruct
     public void probe() {
         try {
-            boolean exists = Arrays.stream(DailySummaryRawClient.class.getMethods())
-                    .anyMatch(method -> method.getName().equals("getDailySummary"));
-            if (!exists) {
+            var m = Arrays.stream(com.nabang.summary.client.DailySummaryRawClient.class.getMethods())
+                    .filter(mm -> mm.getName().equals("getDailySummary"))
+                    .findFirst().orElse(null);
+            if (m == null) {
                 log.warn("[DailySummaryRawClient] getDailySummary 메서드를 찾지 못했습니다.");
+            } else {
+                log.info("[DailySummaryRawClient] 발견: {}{}", m.getName(), Arrays.toString(m.getParameterTypes()));
             }
-        } catch (Exception e) {
-            log.warn("Feign 타입 점검 경고: {}", e.toString());
+        } catch (Throwable t) { // 어떤 예외도 삼킴
+            log.warn("Feign 타입 점검 경고: {}", t.toString());
         }
     }
 }
