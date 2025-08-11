@@ -9,7 +9,7 @@ export const authService = {
                 email: signupData.email,
                 password: signupData.password,
                 nickname: signupData.nickname,
-                deviceId: signupData.deviceId
+                device_id: signupData.deviceId
             }
             console.log('🔍 서버로 전송할 데이터:', requestData)
 
@@ -25,7 +25,7 @@ export const authService = {
     // 회원가입 2단계: 인증 코드 확인 및 회원가입 완료
     async verifySignup(email, code) {
         try {
-            const response = await api.post('/auth/verify-signup', {email, code})
+            const res = await api.post('/auth/verify-signup', {email, code})
             
             const d = res?.data?.data ?? res?.data ?? {}
             const accessToken  = d.access_token  ?? d.accessToken  ?? d.token ?? ''
