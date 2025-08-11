@@ -172,16 +172,20 @@ async function loadRanking() {
     const res = await fetchStudyTimeRanking(1000)
     const raw = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
 
-    // 내림차순 정렬(서버가 보장하더라도 안전하게 한 번 더)
-    raw.sort((a, b) => (b?.pureStudyTime ?? b?.pure_study_time ?? 0) - (a?.pureStudyTime ?? a?.pure_study_time ?? 0))
+    raw.sort((a, b) =>
+      (b?.pureStudyTime ?? b?.pure_study_time ?? 0) -
+      (a?.pureStudyTime ?? a?.pure_study_time ?? 0)
+    )
 
-    // 기대 DTO: { userId?, deviceId?, nickname, pureStudyTime, tier }
     allRanking.value = raw.map((item, idx) => {
       const t = mapTier(item?.tier)
       const minutes = Number(item?.pureStudyTime ?? item?.pure_study_time ?? 0)
+      const device  = item?.deviceId ?? item?.device_id ?? ''
+      const nickname = item?.nickname ?? device || '익명'
+
       return {
-        key: item?.userId ?? item?.deviceId ?? `${item?.nickname ?? '유저'}-${idx}`,
-        nickname: item?.nickname ?? '익명',
+        key: item?.userId ?? device || `${nickname}-${idx}`,
+        nickname,
         tierLabel: t.label,
         tierEmoji: t.emoji,
         minutes,
