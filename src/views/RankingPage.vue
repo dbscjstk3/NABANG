@@ -169,22 +169,31 @@ const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 async function loadRanking() {
   loading.value = true
   try {
+    console.log('🔍 랭킹 로드 시작')
     const res = await fetchStudyTimeRanking(1000)
+    console.log('🔍 fetchStudyTimeRanking 응답:', res)
+
+    // res가 undefined인 경우 처리
+    if (!res || !res.data) {
+      console.warn('🔍 랭킹 응답이 없습니다:', res)
+      allRanking.value = []
+      return
+    }
+
     const raw = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
+    console.log('🔍 추출된 raw 데이터:', raw)
 
-    console.log('[ranking] raw:', raw)
-
-     raw.sort((a, b) =>
+    // 내림차순 정렬(서버가 보장하더라도 안전하게 한 번 더)
+    raw.sort((a, b) =>
       (b?.pureStudyTime ?? b?.pure_study_time ?? b?.studyTime ?? b?.study_time ?? 0) -
       (a?.pureStudyTime ?? a?.pure_study_time ?? a?.studyTime ?? a?.study_time ?? 0)
     )
 
+    // 기대 DTO: { userId?, deviceId?, nickname, pureStudyTime, tier }
     allRanking.value = raw.map((item, idx) => {
       const t = mapTier(item?.tier)
-
       // 데이터 변환 - snake_case 대응
       const minutes = Number(item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0)
-
       return {
         key: item?.userId ?? item?.user_id ?? item?.deviceId ?? item?.device_id ?? `${item?.nickname ?? '유저'}-${idx}`,
         nickname: item?.nickname ?? '익명',
@@ -194,6 +203,8 @@ async function loadRanking() {
         hours: minutesToHours(minutes),
       }
     })
+
+    console.log('🔍 최종 변환된 랭킹 데이터:', allRanking.value)
   } catch (e) {
     console.error('랭킹 조회 실패', e)
     allRanking.value = []
