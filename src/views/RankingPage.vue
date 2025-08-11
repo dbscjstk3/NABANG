@@ -32,7 +32,7 @@
           <tbody>
             <tr 
               v-for="(rank, index) in paginatedRanking" 
-              :key="rank.id" 
+              :key="rank.key" 
               class="border-b border-gray-100 hover:bg-orange-50 transition-colors"
             >
               <!-- 등수 -->

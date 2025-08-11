@@ -37,40 +37,33 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import {fetchProgress, fetchCompletedChallenges } from "../services/challenges"
+import api from '../services/api.js'
 
-// ① API 로 부터 받아온 챌린지 진행률 리스트
-const challenges = ref([])
-const loading    = ref(false)
+const items = ref([])        // ✅ 초기값 배열로
+const loading = ref(false)
+const error = ref('')
 
-// ② id별 아이콘·설명 매핑
-//    id 값은 BE에서 내려주는 challengeId 를 가정합니다.
-const icons = {
-  1: '⏰', // 일일 공부시간
-  2: '🧠', // 일일 집중도
-  3: '🎯'  // 일일 목표 달성
-}
-const descriptions = {
-  1: '하루에 1시간 이상 공부하기',
-  2: '집중도 70% 이상 달성하기',
-  3: '설정한 목표 시간 달성하기'
-}
-
-// ③ 로드 함수
 async function loadProgress() {
   loading.value = true
+  error.value = ''
   try {
-    const res = await fetchProgress('/challenges/progress')  
-    // res.data: [{ challengeId, title, requirements, progress, … }, …]
-    challenges.value = res.data.map(c => ({
-      id:          c.challengeId,
-      title:       c.title,
-      target:      c.requirements,
-      progress:    c.progress,
-      completed:   c.progress >= c.requirements
+    const res = await api.get('/challenges/progress')
+    // ✅ 항상 배열로 정규화
+    const list = Array.isArray(res.data)
+      ? res.data
+      : (Array.isArray(res.data?.data) ? res.data.data : [])
+    // map 호출 전에 꼭 배열 보장
+    items.value = list.map((it, idx) => ({
+      id: it.challengeId ?? idx,
+      title: it.title ?? '',
+      requirement: it.requirements ?? it.requirement ?? 0,
+      progress: it.progress ?? 0,
+      completed: !!it.completed,
     }))
   } catch (e) {
     console.error('진행률 조회 실패', e)
+    error.value = '진행률 조회 실패'
+    items.value = []   // ✅ 실패 시에도 배열 유지
   } finally {
     loading.value = false
   }
@@ -78,6 +71,3 @@ async function loadProgress() {
 
 onMounted(loadProgress)
 </script>
-
-<style scoped>
-</style>

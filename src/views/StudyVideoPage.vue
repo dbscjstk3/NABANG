@@ -311,7 +311,7 @@ const leaveStudyRoom = async () => {
     console.log('스터디룸 나가기 시도:', studyInfo.value.id)
     
     // 스터디룸 나가기 API 호출
-    const response = await api.delete(`/${studyInfo.value.id}/leave`, {
+    const response = await api.delete(`/studyroom/${studyInfo.value.id}/leave`, {
       headers: getAuthHeaders()
     })
     
