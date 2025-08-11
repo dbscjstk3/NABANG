@@ -103,6 +103,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      fastapi-server:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
@@ -116,6 +118,7 @@ services:
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      FASTAPI_URI: http://fastapi-server:8000
     ports:
       - "8080:8080"
     networks:
