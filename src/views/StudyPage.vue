@@ -186,11 +186,14 @@ const transformStudyData = (backendData) => {
     console.log('🔍 변환 전 스터디 데이터:', study) // 디버깅 로그 추가
 
     const transformed = {
-      id: study.roomId || study.id || study.studyroomId || study.studyId, // 여러 가능한 ID 필드 확인
+      id: study.roomId || study.id || study.studyroomId || study.studyId ||
+          study.room_id || study.studyroom_id || study.study_id, // snake_case 필드명 추가
       title: study.title,
-      maxParticipants: study.maxParticipant || study.maxParticipants,
-      currentParticipants: study.currentParticipant || study.currentParticipants,
-      createdAt: study.createdAt
+      maxParticipants: study.maxParticipant || study.maxParticipants ||
+                      study.max_participant || study.max_participants, // snake_case 추가
+      currentParticipants: study.currentParticipant || study.currentParticipants ||
+                          study.current_participant || study.current_participants, // snake_case 추가
+      createdAt: study.createdAt || study.created_at // snake_case 추가
     }
 
     console.log('🔍 변환 후 스터디 데이터:', transformed) // 디버깅 로그 추가
