@@ -205,25 +205,35 @@ async def test_openai_responses(request: MessageRequest):
             "error_type": type(e).__name__
         }
 
-@api_router.post("/test/claude")
-async def test_claude_responses(request: MessageRequest):
 
+
+
+
+# Claude API 테스트 엔드포인트
+@api_router.post("/test/claude")
+async def test_claude_api(request: MessageRequest):
+    """
+    Claude API 호출 (Anthropic Messages API)
+    """
     import httpx
+
+    if not settings.GMS_KEY:
+        return {"success": False, "error": "GMS_KEY not configured"}
 
     url = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
     headers = {
         "Content-Type": "application/json",
-        "x-api-key": f"{settings.GMS_KEY}",
+        "x-api-key": settings.GMS_KEY,
         "anthropic-version": "2023-06-01"
     }
 
     payload = {
-        "model" : "claude-3-7-sonnet-latest",
-        "max_tokens" : 1024,
-        "messages" : [
+        "model": "claude-3-7-sonnet-latest",
+        "max_tokens": 1024,
+        "messages": [
             {
                 "role": "user",
-                "content" : request.message
+                "content": request.message
             }
         ]
     }
@@ -235,22 +245,33 @@ async def test_claude_responses(request: MessageRequest):
 
             result = response.json()
 
-            # Claude API 응답 구조에 맞게 파싱
+            # Claude Messages API 응답 구조에 맞게 파싱
             response_text = ""
-            if result.get("content") and result["content"].get("text"):
-                response_text = result["content"]["text"]
+            if result.get("content") and len(result["content"]) > 0:
+                # Claude는 content가 배열 형태로 오며, 각 항목에 text가 있음
+                content_item = result["content"][0]
+                if content_item.get("text"):
+                    response_text = content_item["text"]
 
             return {
                 "success": True,
-                "method": "Claude API",
+                "method": "Claude Messages API",
                 "input": request.message,
                 "response": response_text,
+                "model": result.get("model", ""),
+                "usage": result.get("usage", {}),
                 "raw_response": result
             }
 
-    except HTTPException as e:
+    except Exception as e:
         logger.error(f"Claude API 호출 에러: {str(e)}")
-
+        return {
+            "success": False,
+            "method": "Claude Messages API",
+            "error": str(e),
+            "input": request.message,
+            "error_type": type(e).__name__
+        }
 
 
 # JWT 토큰 검증 테스트 엔드포인트

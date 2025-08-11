@@ -56,6 +56,7 @@ public class SecurityConfig {
                         .requestMatchers("/user/**").hasRole("USER")
                         .requestMatchers("/challenges/**").hasRole("USER")
                         .requestMatchers("/studyroom/**").hasRole("USER")
+                        .requestMatchers("/ranking/**").hasRole("USER")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
