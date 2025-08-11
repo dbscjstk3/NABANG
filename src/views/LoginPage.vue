@@ -81,6 +81,8 @@ import { useRouter } from 'vue-router'
 import { authService } from '../services/authService.js'
 
 const router = useRouter()
+
+
 const emit = defineEmits(['login'])
 
 const loginForm = reactive({
@@ -109,13 +111,13 @@ const handleLogin = async () => {
     const response = await authService.login(loginForm)
     console.log('로그인 성공:', response)
     console.log('🔍 response.data 전체:', JSON.stringify(response.data, null, 2))
-    
+
     // 부모 컴포넌트에 로그인 이벤트 전달
     emit('login', {
       email: loginForm.email,
-      nickname: response.data.nickname,
-      userId: response.data.userId,
-      role: response.data.role
+      nickname: response.data.data?.nickname || response.data.nickname,
+      userId: response.data.data?.userId || response.data.userId,
+      role: response.data.data?.role || response.data.role
     })
     
     // 스터디룸으로 이동
