@@ -2,8 +2,6 @@ package com.nabang.common.util;
 
 import com.nabang.auth.dto.CustomUserPrincipal;
 import com.nabang.user.entity.Role;
-import com.nabang.user.entity.User;
-import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -15,8 +13,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SecurityUtils {
-    
-    private final UserRepository userRepository;
 
     /**
      * 현재 로그인한 사용자의 userId를 반환
@@ -88,7 +84,7 @@ public class SecurityUtils {
      * @return 현재 로그인한 사용자의 deviceId
      * @throws IllegalStateException 인증된 사용자가 없거나 사용자를 찾을 수 없는 경우
      */
-    public String getCurrentUserDeviceId() {
+    public static String getCurrentUserDeviceId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof CustomUserPrincipal) {
             return ((CustomUserPrincipal) authentication.getPrincipal()).getDeviceId();

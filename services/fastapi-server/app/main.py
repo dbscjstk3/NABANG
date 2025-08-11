@@ -5,7 +5,7 @@ import json
 import logging
 from datetime import datetime
 import uvicorn
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from enum import Enum
 
 import redis.asyncio as redis 
@@ -24,6 +24,7 @@ from aggregator import aggregator
 from realtime_api import router as realtime_router
 from ranking_api import router as ranking_router
 from summary_api import router as summary_router
+from routers.focus import router as focus_router
 
 from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
@@ -41,7 +42,6 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    max_age=3600,
 )
         
 # JWT        
@@ -204,6 +204,54 @@ async def test_openai_responses(request: MessageRequest):
             "error_type": type(e).__name__
         }
 
+@api_router.post("/test/claude")
+async def test_claude_responses(request: MessageRequest):
+
+    import httpx
+
+    url = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
+    headers = {
+        "Content-Type": "application/json",
+        "x-api-key": f"{settings.GMS_KEY}",
+        "anthropic-version": "2023-06-01"
+    }
+
+    payload = {
+        "model" : "claude-3-7-sonnet-latest",
+        "max_tokens" : 1024,
+        "messages" : [
+            {
+                "role": "user",
+                "content" : request.message
+            }
+        ]
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+
+            result = response.json()
+
+            # Claude API 응답 구조에 맞게 파싱
+            response_text = ""
+            if result.get("content") and result["content"].get("text"):
+                response_text = result["content"]["text"]
+
+            return {
+                "success": True,
+                "method": "Claude API",
+                "input": request.message,
+                "response": response_text,
+                "raw_response": result
+            }
+
+    except HTTPException as e:
+        logger.error(f"Claude API 호출 에러: {str(e)}")
+
+
+
 # JWT 토큰 검증 테스트 엔드포인트
 @api_router.get("/auth/verify")
 async def verify_token(current_user: dict = Depends(get_current_user)):
@@ -316,8 +364,12 @@ def mqtt_status():
 api_router.include_router(realtime_router)
 api_router.include_router(ranking_router)
 api_router.include_router(summary_router)
+api_router.include_router(focus_router)
 
 app.include_router(api_router)
+app.include_router(realtime_router)
+app.include_router(ranking_router)
+app.include_router(focus_router)
 
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":
