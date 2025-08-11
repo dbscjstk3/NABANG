@@ -1,39 +1,29 @@
-from edge_ai.ai_engine import AIEngine
-from mqtt.mqtt_client import MQTTHandler
-from evaluate.evaluator import Evaluator
-from sensor.sensor import SensorReader
+from script.edge_ai.ai_engine import AIEngine
+from script.mqtt.mqtt_client import MQTTHandler
+from script.evaluate.evaluator import Evaluator
+from script.sensor.sensor import SensorReader
 import time
 import cv2
 import os
 
-# 구현 편의상 stop 호출 이후에 다시 접속할 경우 IoTController를 새로 할당받도록 한다
-# qt에서 해당 부분 반영 바람
-# 시간 되면 고침
-# callback_from_ui에 콜백 등록 controller에서 집중도 하락시에 이벤트를 전달하기 위해 사용
 class IoTController:
-    def __init__(self, callback_from_ui=None):
+    def __init__(self, callback_from_ui=None, progress_callback=None):
         self.capture = cv2.VideoCapture(0)
         self.ai = AIEngine()
         self.eval = Evaluator()
-        self.sensor = SensorReader(port='COM4') # 젯슨에 올릴때 변경 바람
+        self.sensor = SensorReader(port='COM4')
         self.callback_ui = callback_from_ui
-        
+        self.progress_callback = progress_callback
+
         self.running = False
         self.ready = False
-    
-    # qt에서 호출 입력된 비밀번호와 함께 호출
-    # qt에서는 만드시 init 이후에 set_mqtt를 호출하고 그 전까지는 main_loop가 실행되지 않도록 주의
-    # 필요한 멤버 변수들 초기화 되지 않음
+
     def set_mqtt(self, passwd):
-        # 환경변수로부터 디바이스 id 불러옴
         self.username = os.getenv("DEVICE_ID", "default_device")
         self.passwd = passwd
         self.mqtt = MQTTHandler(self.username, self.passwd, tls = False)
-        # 실제 서비스 시에 tls는 무조건 true
-        
-        # mqtt 서버에서 기다림 동기적
-        # 연결 완료될 때까지 대기 (최대 5초)
-        for _ in range(50):  # 0.1s * 50 = 5초
+
+        for _ in range(50):
             if self.mqtt.status is not None:
                 break
             time.sleep(0.1)
@@ -45,19 +35,14 @@ class IoTController:
             return "Bad username or password"
         elif rc != 0:
             return "Connection failed"
-        
+
         self.ready = True
 
-    # qt에서 목표 시간 입력받도록 설정
-    # target_time이 지나고 valid_time이 target_time의 90% 이상일 경우 종료
-    # target_time은 실수인 초 단위로 입력, ui에서 입력과 출력 때 주의
     def main_loop(self, target_time):
         if self.ready != True:
             return "error"
 
-        # elapsed_time은 경과한 시간
         self.elapsed_time = 0
-        # valid_time은 집중한 시간
         self.valid_time = 0
         self.global_last_time = time.time()
         self.last_mqtt_time = time.time()
@@ -65,7 +50,6 @@ class IoTController:
 
         self.running = True
         cam_check = 0
-        # 스터디 시작 메시지
         self.mqtt.publish_decision({"device_id": self.username, "decision": "study_start"})
         while self.running:
             ret, frame = self.capture.read()
@@ -78,18 +62,14 @@ class IoTController:
             else :
                 cam_check = 0
 
-            # cv2에서의 read는 스레드 세이프하지 않아 현재 루프의 프레임을 복사해 전달
             frame_copy = frame.copy()
             sensor_value = self.sensor.get_average()
 
-            # AI 추론
             engagement_score = self.ai.predict_current_frame(frame_copy)
             features = self.ai.get_featrues(frame_copy)
 
-            # 상태 업데이트
             self.eval.update(engagement_score, features)
 
-            # MQTT 전송 조건 확인
             if time.time() - self.last_mqtt_time > 5.0:
                 self.last_mqtt_time = time.time()
                 self.mqtt.publish_data({
@@ -99,39 +79,38 @@ class IoTController:
                                "humidity": f"{sensor_value['HUMID']:.2f}",
                                "illuminance": f"{sensor_value['LIGHT']:.2f}",
                                "co2": f"{sensor_value['CO2']:.2f}"},
-                    "pure_study_time": int(self.valid_time / 60)}) #분 단위 정수
-            
-            # 5분마다 환경 제어 결정
+                    "pure_study_time": int(self.valid_time / 60)})
+
             if time.time() - self.last_smartthings_time > 300.0:
                 self.last_smartthings_time = time.time()
 
                 context = self.eval.get_status()
-                # 평균 집중도가 6.0 미만, 하품 혹은 눈깜빡임으로 감지된 프레임이 기준치 이상일 경우 콜백
                 if context["engagement_long_average"] < 6.0 or context["yawn"] > self.eval.yawn_per_3min or context["eye_closed"] > self.eval.blink_per_3min:
-                    # ui 구현시 중요, 콜백의 인자로 'CO2', 'NOISE', 'LIGHT', 'TEMP', 'HUMID'와 같이 딕셔너리 전달
                     self.callback_ui(sensor_value)
                     print("Low engagement!")
 
             time_gap = time.time() - self.global_last_time
             self.global_last_time = time.time()
             self.elapsed_time += time_gap
-            # 집중도 6 이상일 경우 valid_time에 가산
             if engagement_score >= 6.0:
                 self.valid_time += time_gap
-            
-            # 정지조건
+
+            if self.progress_callback:
+                try:
+                    self.progress_callback(self.elapsed_time, self.valid_time)
+                except Exception:
+                    pass
             if self.elapsed_time >= target_time:
                 if self.valid_time >= target_time * 0.9:
                     self.stop(legit=True)
 
     def stop(self, legit=False):
-        #stop이 running인 상황에서 끝나면 메시지를 보낸다
         if self.running:
             if legit:
                 self.mqtt.publish_decision({"device_id": self.username, "decision": "study_done"})
             else:
                 self.mqtt.publish_decision({"device_id": self.username, "decision": "study_interrupted"})
-        
+
         self.running = False
         self.capture.release()
         self.mqtt.client.loop_stop()
@@ -139,18 +118,17 @@ class IoTController:
         self.sensor.stop()
 
     def mqtt_callback(self, message):
-        # 메시지 파스, rtc 빠져서 현재 쓸데 없음
         if message == "start_something":
             pass
         elif message == "stop_something":
             pass
 
-@staticmethod
+# @staticmethod
 def formatted_float(x):
     if x is None or x <= 0:
         return "0.00"
     return f"{x:.2f}"
-        
+
 
 if __name__ == "__main__":
     controller = IoTController()
@@ -162,7 +140,7 @@ if __name__ == "__main__":
 
 
 
-#MEMO
+#Memo
 #ai
 #mqtt
 #evaluate

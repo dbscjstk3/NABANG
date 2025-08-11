@@ -17,6 +17,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType
 from PySide6.QtCore import QUrl
 from script.smart_things_client import SmartThingsClient
+from script.qt_controller import QtController
 
 if __name__ == "__main__":
     os.environ["QT_QUICK_CONTROLS_STYLE"] = "Fusion"
@@ -29,6 +30,9 @@ if __name__ == "__main__":
         engine.addImportPath("/opt/Qt/6.9.1/gcc_64/qml")
 
     qmlRegisterSingletonType(QUrl("qrc:/Constants.qml"), "Constants", 1, 0, "Constants")
+
+    controller = QtController()
+    engine.rootContext().setContextProperty("controller", controller)
 
     smart_things_client = SmartThingsClient()
     engine.rootContext().setContextProperty("SmartThingsClient", smart_things_client)

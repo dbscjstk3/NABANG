@@ -6,5 +6,7 @@ files = [
     "main.py",
     "qml/App.qml",
     "script/__init__.py",
+    "script/iot_controller.py",
+    "script/qt_controller.py",
 ]
 resources = ["resources.qrc"]
