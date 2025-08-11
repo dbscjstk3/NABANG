@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
         contextId = "fastapiSummaryRaw", // 기존 빈과 충돌 방지
         url = "${fastapi.base-url}"
 )
+@RequestMapping("/api/fastapi")
 public interface DailySummaryRawClient {
 
     // 배열 응답 (문자열로 수신)
