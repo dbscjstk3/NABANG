@@ -83,7 +83,7 @@ class RedisCacheManager:
 
     # 랭킹 조회(디바이스 기준)
     async def get_study_time_ranking_device(self, top_n: int):
-        await self.init()
+        await redis_cache.init()
         key = self._today_key_kst("ranking:study_time_device")  # ✅ KST 기준
         return await self.redis.zrevrange(key, 0, top_n - 1, withscores=True)
 

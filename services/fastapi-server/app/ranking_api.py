@@ -10,6 +10,7 @@ router = APIRouter(prefix="/ranking", tags=["ranking"])
 async def _fetch_and_shape(top_n: int):
     today = datetime.utcnow().strftime("%Y%m%d")
     try:
+        await redis_cache.init()
         raw = await redis_cache.get_study_time_ranking_device(top_n)
         logger.info("[ranking] key=ranking:study_time_device:%s items=%d", today, len(raw))
         return [{"device_id": dev, "pure_study_time": float(score)} for dev, score in raw]
