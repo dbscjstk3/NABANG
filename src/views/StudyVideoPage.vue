@@ -164,40 +164,34 @@ import api from '../services/api.js'
 const route = useRoute()
 const router = useRouter()
 
-// JWT 토큰 가져오기 함수
-const getAuthToken = () => {
-  return localStorage.getItem('accessToken') || localStorage.getItem('token') || localStorage.getItem('jwt')
-}
+const props = defineProps({
+  user: Object
+})
 
-// JWT 토큰에서 사용자 ID만 추출
-const getUserInfoFromToken = async () => {
-  try {
-    const token = getAuthToken()
-    if (!token) {
-      return { id: 1, nickname: '로딩 중...' } // 기본값@
-    }
-
-    // JWT 토큰에서 사용자 ID만 추출
-    const payload = token.split('.')[1]
-    if (!payload) {
-      return { id: 1, nickname: '로딩 중...' } // 기본값
-    }
-
-    const decodedPayload = JSON.parse(atob(payload))
-    const userId = decodedPayload.userId || decodedPayload.id || 1
-    
+// 사용자 정보 가져오기 - localStorage 또는 props 사용
+const getUserInfo = () => {
+  // props로 전달받은 user 정보가 있으면 우선 사용
+  if (props.user && props.user.nickname) {
     return {
-      id: userId,
-      nickname: '로딩 중...' // 백엔드에서 실제 닉네임으로 업데이트됨
+      id: props.user.userId || localStorage.getItem('userId') || 1,
+      nickname: props.user.nickname
     }
-    
-  } catch (error) {
-    console.error('토큰 파싱 오류:', error)
-    return { id: 1, nickname: '로딩 중...' } // 기본값
   }
+
+  // localStorage에서 사용자 정보 가져오기
+  const nickname = localStorage.getItem('userNickname')
+  const userId = localStorage.getItem('userId')
+
+  if (nickname && userId) {
+    return {
+      id: parseInt(userId),
+      nickname: nickname
+    }
+  }
+
+  // 기본값
+  return { id: 1, nickname: '게스트' }
 }
-
-
 
 // 스터디 정보 상태
 const studyInfo = ref({
@@ -279,7 +273,7 @@ const setDefaultStudyInfo = (roomId) => {
 // 스터디룸 나가기 함수
 const leaveStudyRoom = async () => {
   // 토큰 확인
-  const token = getAuthToken()
+  const token = localStorage.getItem('accessToken')
   if (!token) {
     alert('로그인이 필요합니다.')
     router.push('/login')
@@ -341,15 +335,7 @@ const chatMessages = ref([])
 const chatContainer = ref(null)
 
 // 현재 사용자 정보 - JWT에서 추출
-const currentUser = ref({ id: 1, nickname: '로딩 중...' })
-
-// 사용자 정보 로드 함수
-const loadCurrentUser = async () => {
-  const userInfo = await getUserInfoFromToken()
-  currentUser.value = userInfo
-  console.log('현재 사용자 정보 로드 완료:', userInfo)
-  console.log('닉네임 확인:', userInfo.nickname)
-}
+const currentUser = ref(getUserInfo())
 
 // 참여자 정보 - 집중도 포함
 const participants = ref([])
@@ -632,9 +618,10 @@ const disconnectWebSocket = () => {
 const roomId = route.params.id
 
 onMounted(async () => {
-  // 사용자 정보를 먼저 로드
-  await loadCurrentUser()
-  
+  // 현재 사용자 정보 설정
+  currentUser.value = getUserInfo()
+  console.log('현재 사용자 정보:', currentUser.value)
+
   // 스터디 정보를 로드
   await loadStudyInfo(roomId)
   
