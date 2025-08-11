@@ -27,13 +27,16 @@ public class StudyResponseDto {
 
     // 새 방식
     public static StudyResponseDto fromEntity(Study study, String hostNickname) {
+        String safeHost = (hostNickname == null || hostNickname.isBlank())
+                ? "사용자"
+                : hostNickname;
         return StudyResponseDto.builder()
                 .roomId(study.getRoomId())
                 .title(study.getTitle())
                 .maxParticipant(study.getMaxParticipant())
                 .currentParticipant(study.getCurrentParticipant())
                 .createdAt(study.getCreatedAt())
-                .hostNickname(hostNickname)
+                .hostNickname(safeHost)
                 .build();
     }
 
