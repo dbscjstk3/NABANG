@@ -8,7 +8,10 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @SpringBootApplication(
 		exclude = RedisRepositoriesAutoConfiguration.class
 )
-@EnableFeignClients(basePackages = "com.nabang")
+@EnableFeignClients(basePackages = {
+		"com.nabang.ranking.client",
+		"com.nabang.summary.client"
+})
 public class NabangApplication {
 
 	public static void main(String[] args) {

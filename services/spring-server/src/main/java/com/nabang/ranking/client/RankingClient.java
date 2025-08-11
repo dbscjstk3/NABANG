@@ -9,8 +9,11 @@ import java.util.List;
 
 @FeignClient(
         name = "fastapi",
-        url = "${fastapi.base-url}")
-@RequestMapping("/api/fastapi")
+        contextId = "rankingClient",
+        url = "${fastapi.base-url}",
+        path = "/api/fastapi"
+    )
+
 public interface RankingClient {
 
     @GetMapping("/ranking/study_time")
