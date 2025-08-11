@@ -15,10 +15,16 @@
       </div>
 
       <!-- 로딩 상태-->
-       <div v-if="loading" class="text-center py-10 text-gray-500">
+      <div v-if="loading" class="text-center py-10 text-gray-500">
         랭킹을 불러오는 중...
-       </div>
-      
+      </div>
+
+      <!-- 비어있을 때 -->
+      <div v-else-if="!paginatedRanking.length" class="text-center py-10 text-gray-400">
+        아직 랭킹 데이터가 없어요. 잠시 후 다시 시도해 주세요.
+      </div>
+
+      <!-- 표 -->
       <div v-else class="overflow-x-auto">
         <table class="w-full">
           <thead>
@@ -129,15 +135,14 @@
 
       <!-- Page Info -->
       <div class="text-center mt-4 text-sm text-gray-500">
-        {{ currentPage }} / {{ totalPages }} 페이지
+        {{ totalUsers ? currentPage : 0 }} / {{ totalUsers ? totalPages : 0 }} 페이지
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import api from '../services/api.js'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import ChallengeProgress from '../components/ChallengeProgress.vue'
 import { fetchStudyTimeRanking } from '../services/ranking.js'
 
@@ -165,15 +170,18 @@ async function loadRanking() {
   loading.value = true
   try {
     const res = await fetchStudyTimeRanking(1000)
-    const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
+    const raw = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
 
-    // 기대 DTO: { nickname, pureStudyTime, tier }
-    allRanking.value = list.map((item, idx) => {
-      const t = mapTier(item.tier)
-      const minutes = Number(item.pureStudyTime ?? 0)
+    // 내림차순 정렬(서버가 보장하더라도 안전하게 한 번 더)
+    raw.sort((a, b) => (b?.pureStudyTime ?? 0) - (a?.pureStudyTime ?? 0))
+
+    // 기대 DTO: { userId?, deviceId?, nickname, pureStudyTime, tier }
+    allRanking.value = raw.map((item, idx) => {
+      const t = mapTier(item?.tier)
+      const minutes = Number(item?.pureStudyTime ?? 0)
       return {
-        key: `${item.nickname}-${idx}`, // userId 없다면 닉네임+idx로 유니크키
-        nickname: item.nickname,
+        key: item?.userId ?? item?.deviceId ?? `${item?.nickname ?? '유저'}-${idx}`,
+        nickname: item?.nickname ?? '익명',
         tierLabel: t.label,
         tierEmoji: t.emoji,
         minutes,
@@ -191,13 +199,14 @@ async function loadRanking() {
 // 계산 속성
 const totalUsers = computed(() => allRanking.value.length)
 const totalPages = computed(() => Math.ceil(totalUsers.value / itemsPerPage))
-const startRank = computed(() => (currentPage.value - 1) * itemsPerPage + 1)
-const endRank = computed(() => Math.min(currentPage.value * itemsPerPage, totalUsers.value))
+const startRank = computed(() => (totalUsers.value ? (currentPage.value - 1) * itemsPerPage + 1 : 0))
+const endRank = computed(() => (totalUsers.value ? Math.min(currentPage.value * itemsPerPage, totalUsers.value) : 0))
 const paginatedRanking = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage
   return allRanking.value.slice(start, start + itemsPerPage)
 })
 const visiblePages = computed(() => {
+  if (!totalUsers.value) return []
   const pages = []
   const maxVisible = 5
   let start = Math.max(1, currentPage.value - Math.floor(maxVisible / 2))
@@ -207,8 +216,12 @@ const visiblePages = computed(() => {
   return pages
 })
 
+// 데이터 변화 시 페이지 리셋
+watch(totalUsers, () => { currentPage.value = totalUsers.value ? 1 : 0 })
+
 // 페이지네이션 함수
 const goToPage = (page) => {
+  if (!totalUsers.value) return
   if (page >= 1 && page <= totalPages.value) currentPage.value = page
 }
 const nextPage = () => {
@@ -219,5 +232,11 @@ const previousPage = () => {
 }
 const getRealIndex = (index) => (currentPage.value - 1) * itemsPerPage + index
 
-onMounted(loadRanking)
+// 자동 새로고침(선택): 60초마다
+let timer
+onMounted(() => {
+  loadRanking()
+  timer = setInterval(loadRanking, 60_000)
+})
+onBeforeUnmount(() => clearInterval(timer))
 </script>
