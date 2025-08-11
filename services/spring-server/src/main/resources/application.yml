@@ -71,5 +71,8 @@ logging:
     org.springframework.security: DEBUG
     org.springframework.security.web.access: DEBUG
     com.nabang: DEBUG
+    com.nabang.summary.client: DEBUG
+    feign: DEBUG
+    org.springframework.cloud.openfeign: DEBUG
 
 FASTAPI_BASE_URL: http://fastapi:8000

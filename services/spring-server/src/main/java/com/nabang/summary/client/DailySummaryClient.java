@@ -22,5 +22,5 @@ public interface DailySummaryClient {
     );
 
     @GetMapping("/api/fastapi/summary/daily/latest/{deviceId}")
-    DailySummaryDto getLatestDailySummary(@PathVariable("deviceId") String deviceId);
+    String getLatestDailySummary(@PathVariable("deviceId") String deviceId);
 }
