@@ -16,6 +16,14 @@ class RedisCacheManager:
             decode_responses=True
         )
 
+    async def init(self):
+        # DB를 확실히 1로 고정
+        try:
+            await self.redis.execute_command("SELECT", int(getattr(settings, "REDIS_DATABASE", 1)))
+        except Exception:
+            # settings.REDIS_DATABASE 없으면 URL에서 /db 쓰는 케이스 -> 그냥 패스
+            pass
+
     # 1) 센서 원시 스트림에 저장 + maxlen + 키 TTL 재설정
     async def add_to_stream(self, data: dict):
         # XADD 에 maxlen 옵션
