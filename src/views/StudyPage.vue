@@ -185,18 +185,27 @@ const transformStudyData = (backendData) => {
   return backendData.map(study => {
     console.log('🔍 변환 전 스터디 데이터:', study) // 디버깅 로그 추가
 
+    // 각 필드를 개별적으로 처리
+    const id = study.room_id ?? study.roomId ?? study.id ?? study.studyroom_id ?? study.studyroom_id ?? study.study_id
+    const title = study.title ?? ''
+    const maxParticipants = study.max_participant ?? study.maxParticipant ?? study.maxParticipants ?? study.max_participants ?? 0
+    const currentParticipants = study.current_participant ?? study.currentParticipant ?? study.currentParticipants ?? study.current_participants ?? 0
+    const createdAt = study.created_at ?? study.createdAt ?? null
+
     const transformed = {
-      id: study.roomId ?? study.id ?? study.studyroomId ?? study.studyId ??
-          study.room_id ?? study.studyroom_id ?? study.study_id, // nullish coalescing 사용
-      title: study.title ?? '',
-      maxParticipants: study.maxParticipant ?? study.maxParticipants ??
-                      study.max_participant ?? study.max_participants ?? 0, // nullish coalescing 사용
-      currentParticipants: study.currentParticipant ?? study.currentParticipants ??
-                          study.current_participant ?? study.current_participants ?? 0, // nullish coalescing 사용
-      createdAt: study.createdAt ?? study.created_at ?? null // nullish coalescing 사용
+      id,
+      title,
+      maxParticipants,
+      currentParticipants,
+      createdAt
     }
 
     console.log('🔍 변환 후 스터디 데이터:', transformed) // 디버깅 로그 추가
+    console.log('🔍 currentParticipants 상세:', {
+      'study.current_participant': study.current_participant,
+      'study.currentParticipant': study.currentParticipant,
+      'final currentParticipants': currentParticipants
+    })
     return transformed
   })
 }
