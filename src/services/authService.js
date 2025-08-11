@@ -4,14 +4,20 @@ export const authService = {
     // 회원가입 1단계: 정보 제출 및 인증코드 발송
     async signup(signupData) {
         try {
-            const response = await api.post('/auth/signup', {
+            console.log('🔍 회원가입 요청 데이터:', signupData)
+            const requestData = {
                 email: signupData.email,
                 password: signupData.password,
                 nickname: signupData.nickname,
                 deviceId: signupData.deviceId
-            })
+            }
+            console.log('🔍 서버로 전송할 데이터:', requestData)
+
+            const response = await api.post('/auth/signup', requestData)
+            console.log('🔍 회원가입 응답:', response.data)
             return response.data
         } catch (error) {
+            console.error('🔍 회원가입 에러 상세:', error.response?.data || error.message)
             throw error
         }
     },
@@ -25,14 +31,18 @@ export const authService = {
             })
 
             // 회원가입 완료 시 토큰이 포함되어 있으면 저장
-            if (response.data.data.accessToken) {
-                localStorage.setItem('accessToken', response.data.data.accessToken)
-                localStorage.setItem('refreshToken', response.data.data.refreshToken)
+            if (response.data.access_token) {
+                localStorage.setItem('accessToken', response.data.access_token)
+                localStorage.setItem('refreshToken', response.data.refresh_token)
                 localStorage.setItem('isLoggedIn', 'true')
 
-                // 회원가입한 사용자 정보 저장 (이메일은 파라미터에서 가져오기)
+                // 회원가입한 사용자 정보 저장
                 localStorage.setItem('userEmail', email)
-                localStorage.setItem('isLoggedIn', 'true')
+                if (response.data.nickname) {
+                    localStorage.setItem('userNickname', response.data.nickname)
+                    localStorage.setItem('userId', response.data.user_id)
+                    localStorage.setItem('userRole', response.data.role)
+                }
             }
 
             return response.data
@@ -126,9 +136,9 @@ export const authService = {
                 refreshToken: refreshToken
             })
 
-            if (response.data.data.accessToken) {
-                localStorage.setItem('accessToken', response.data.data.accessToken)
-                localStorage.setItem('refreshToken', response.data.data.refreshToken)
+            if (response.data.access_token) {
+                localStorage.setItem('accessToken', response.data.access_token)
+                localStorage.setItem('refreshToken', response.data.refresh_token)
             }
 
             return response.data
