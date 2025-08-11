@@ -65,7 +65,12 @@
 import { ref, onMounted } from 'vue'
 import { fetchProgress } from '../services/challenge.js'
 
-console.log('🔍 ChallengeProgress 컴포넌트 초기화됨')
+// 배포 환경 디버깅 - 확실히 보이는 방법들
+window.CHALLENGE_PROGRESS_DEBUG = 'ChallengeProgress 컴포넌트 로드됨'
+console.log('🚨 ChallengeProgress 스크립트 시작')
+console.warn('🚨 ChallengeProgress 스크립트 시작 - warn 레벨')
+console.error('🚨 ChallengeProgress 스크립트 시작 - error 레벨')
+alert('ChallengeProgress 컴포넌트 로드됨 - 이 알림이 보이면 컴포넌트가 실행되는 것입니다')
 
 const challenges = ref([])
 const loading = ref(false)
@@ -74,15 +79,17 @@ const error = ref('')
 const ICONS = ['⏱️','🔥','🦾','💪','🚀','🌟'] // 순환사용
 
 async function loadProgress() {
+  console.log('🚨 loadProgress 함수 시작')
+  console.warn('🚨 loadProgress 함수 시작 - warn 레벨')
+
   loading.value = true
   error.value = ''
 
   try {
-    console.log('🔍 챌린지 진행률 컴포넌트 로드 시작')
-    // 항상 배열로 오도록 서비스에서 1차 정규화
+    console.log('🚨 fetchProgress 호출 직전')
     const list = await fetchProgress()
-    console.log('🔍 fetchProgress 응답:', list)
-    console.log('🔍 응답 데이터 타입:', typeof list, '길이:', list?.length)
+    console.log('🚨 fetchProgress 응답 받음:', list)
+    console.warn('🚨 fetchProgress 응답 받음 - warn 레벨:', list)
 
     if (!Array.isArray(list)) {
       console.error('❌ fetchProgress가 배열을 반환하지 않음:', list)
@@ -90,7 +97,7 @@ async function loadProgress() {
     }
 
     challenges.value = list.map((it, idx) => {
-      console.log(`🔍 챌린지 ${idx + 1} 원본 데이터:`, it)
+      console.log(`🚨 챌린지 ${idx + 1} 원본 데이터:`, it)
 
       const id        = it.challenge_id ?? it.challengeId ?? idx + 1
       const title     = it.title ?? `챌린지 ${idx + 1}`
@@ -108,15 +115,16 @@ async function loadProgress() {
         desc: `${Number(target) || 60}분 목표`,
       }
 
-      console.log(`🔍 챌린지 ${idx + 1} 변환된 데이터:`, challengeData)
+      console.log(`🚨 챌린지 ${idx + 1} 변환된 데이터:`, challengeData)
       return challengeData
     })
 
-    console.log('🔍 최종 변환된 챌린지 데이터:', challenges.value)
+    console.log('🚨 최종 변환된 챌린지 데이터:', challenges.value)
 
     // API 호출이 성공했지만 데이터가 없는 경우 기본 챌린지 생성
     if (challenges.value.length === 0) {
-      console.log('🔍 API에서 빈 배열 반환됨, 기본 챌린지 생성')
+      console.log('🚨 API에서 빈 배열 반환됨, 기본 챌린지 생성')
+      alert('API에서 빈 배열 반환됨, 기본 챌린지를 생성합니다')
       challenges.value = [
         {
           id: 1,
@@ -150,15 +158,19 @@ async function loadProgress() {
 
   } catch (err) {
     console.error('❌ 챌린지 컴포넌트 로드 실패:', err)
+    alert('챌린지 로드 실패: ' + err.message)
     error.value = err.message || '알 수 없는 오류가 발생했습니다'
     challenges.value = []
   } finally {
     loading.value = false
+    console.log('🚨 loadProgress 함수 완료, loading:', loading.value)
   }
 }
 
 onMounted(() => {
-  console.log('🔍 ChallengeProgress 컴포넌트 마운트됨')
+  console.log('🚨 ChallengeProgress onMounted 호출됨')
+  console.warn('🚨 ChallengeProgress onMounted 호출됨 - warn 레벨')
+  alert('ChallengeProgress onMounted 호출됨')
   loadProgress()
 })
 </script>
