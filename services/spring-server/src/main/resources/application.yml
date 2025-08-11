@@ -55,6 +55,9 @@ spring:
     init:
       mode: always
 
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
 debug: true
 
 server:
@@ -72,8 +75,13 @@ logging:
     org.springframework.security.web.access: DEBUG
     com.nabang: DEBUG
     com.nabang.summary.client: DEBUG
-    feign: DEBUG
     org.springframework.cloud.openfeign: DEBUG
 
 fastapi:
   base-url:  ${FASTAPI_BASE_URL}
+
+feign:
+  client:
+    config:
+      default:
+        loggerLevel: FULL

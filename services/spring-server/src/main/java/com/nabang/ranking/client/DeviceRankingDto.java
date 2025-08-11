@@ -14,4 +14,10 @@ public class DeviceRankingDto {
     @JsonProperty("pure_study_time")
     private double pureStudyTime;
 
+    @JsonProperty("nickname")
+    private String nickname;
+
+    @JsonProperty("tier")
+    private String tier;
+
 }

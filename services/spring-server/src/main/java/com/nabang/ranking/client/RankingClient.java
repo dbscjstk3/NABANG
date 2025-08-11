@@ -7,13 +7,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 @FeignClient(
-        name = "fastapi",
-        contextId = "rankingClient",
+        name = "rankingClient",
         url = "${fastapi.base-url}",
-        path = "/api/fastapi"
+        path = "/api/fastapi/ranking"
     )
 public interface RankingClient {
 
-    @GetMapping("/ranking/study_time")
+    @GetMapping("/study_time")
     List<DeviceRankingDto> getStudyTimeRanking(@RequestParam("top_n") int topN);
 }
