@@ -25,41 +25,36 @@ export const authService = {
     // 회원가입 2단계: 인증 코드 확인 및 회원가입 완료
     async verifySignup(email, code) {
         try {
-            const response = await api.post('/auth/verify-signup', {
-                email: email,
-                code: code
-            })
+            const response = await api.post('/auth/verify-signup', {email, code})
+            
+            const d = res?.data?.data ?? res?.data ?? {}
+            const accessToken  = d.access_token  ?? d.accessToken  ?? d.token ?? ''
+            const refreshToken = d.refresh_token ?? d.refreshToken ?? ''
 
-            // 회원가입 완료 시 토큰이 포함되어 있으면 저장
-            if (response.data.access_token) {
-                localStorage.setItem('accessToken', response.data.access_token)
-                localStorage.setItem('refreshToken', response.data.refresh_token)
+            if (accessToken) {
+                localStorage.setItem('accessToken', accessToken)
+                if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
                 localStorage.setItem('isLoggedIn', 'true')
 
-                // 회원가입한 사용자 정보 저장
-                localStorage.setItem('userEmail', email)
-                if (response.data.nickname) {
-                    localStorage.setItem('userNickname', response.data.nickname)
-                    localStorage.setItem('userId', response.data.user_id)
-                    localStorage.setItem('userRole', response.data.role)
-                }
+                if (d.nickname)  localStorage.setItem('userNickname', d.nickname)
+                if (d.user_id ?? d.userId) localStorage.setItem('userId', (d.user_id ?? d.userId))
+                if (d.email)     localStorage.setItem('userEmail', d.email)
+                if (d.role)      localStorage.setItem('userRole', d.role)
             }
 
-            return response.data
-        } catch (error) {
+            return res.data
+            } catch (error) {
             throw error
-        }
-    },
+            }
+        },
 
     // 인증 코드 재발송
     async resendCode(email) {
         try {
-            const response = await api.post('/auth/resend-code', {
-                email: email
-            })
-            return response.data
+        const response = await api.post('/auth/resend-code', { email })
+        return response.data
         } catch (error) {
-            throw error
+        throw error
         }
     },
 
@@ -71,25 +66,25 @@ export const authService = {
                 password: credentials.password
             })
 
-            // 토큰 저장 - 서버 응답 구조에 맞게 수정
-            if (response.data.access_token) {
-                localStorage.setItem('accessToken', response.data.access_token)
-                localStorage.setItem('refreshToken', response.data.refresh_token)
-                localStorage.setItem('isLoggedIn', 'true')
+            const d = response?.data?.data ?? response?.data ?? {}
 
-                // API 기본 헤더에 토큰 설정
-                api.defaults.headers.common.Authorization = `Bearer ${response.data.access_token}`
-            }
+            const accessToken  = d.access_token  ?? d.accessToken  ?? d.token ?? ''
+            const refreshToken = d.refresh_token ?? d.refreshToken ?? ''
 
-            // 사용자 정보 저장 - 서버 응답 구조에 맞게 수정
-            if (response.data.nickname) {
-                localStorage.setItem('userNickname', response.data.nickname)
-                localStorage.setItem('userId', response.data.user_id) // user_id로 수정
-                localStorage.setItem('userEmail', response.data.email)
-                localStorage.setItem('userRole', response.data.role)
-            }
+            if (!accessToken) throw new Error('서버가 access_token을 반환하지 않았습니다.')
+
+            localStorage.setItem('accessToken', accessToken)
+            if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
+            localStorage.setItem('isLoggedIn', 'true')
+
+            // 유저 정보도 snake_case 대응
+            if (d.nickname)  localStorage.setItem('userNickname', d.nickname)
+            if (d.user_id ?? d.userId) localStorage.setItem('userId', (d.user_id ?? d.userId))
+            if (d.email)     localStorage.setItem('userEmail', d.email)
+            if (d.role)      localStorage.setItem('userRole', d.role)
 
             return response.data
+
         } catch (error) {
             throw error
         }
@@ -132,18 +127,18 @@ export const authService = {
                 throw new Error('리프레시 토큰이 없습니다.')
             }
 
-            const response = await api.post('/auth/reissue', {
-                refreshToken: refreshToken
-            })
+            const response = await api.post('/auth/reissue', {refreshToken})
 
-            if (response.data.access_token) {
-                localStorage.setItem('accessToken', response.data.access_token)
-                localStorage.setItem('refreshToken', response.data.refresh_token)
-            }
+            const d = res?.data?.data ?? res?.data ?? {}
+            const newAccess  = d.access_token  ?? d.accessToken  ?? d.token
+            const newRefresh = d.refresh_token ?? d.refreshToken
 
-            return response.data
+            if (newAccess)  localStorage.setItem('accessToken', newAccess)
+            if (newRefresh) localStorage.setItem('refreshToken', newRefresh)
+
+            return res.data
         } catch (error) {
             throw error
         }
-    }
+    },
 }
