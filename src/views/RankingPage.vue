@@ -146,13 +146,6 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import ChallengeProgress from '../components/ChallengeProgress.vue'
 import { fetchStudyTimeRanking } from '../services/ranking.js'
 
-// 디버깅용 - 배포 환경에서도 확실히 보이도록
-window.RANKING_PAGE_DEBUG = 'RankingPage 스크립트 로드됨'
-console.log('🚨 RankingPage 스크립트 시작')
-console.warn('🚨 RankingPage 스크립트 시작 - warn 레벨')
-console.error('🚨 RankingPage 스크립트 시작 - error 레벨')
-alert('RankingPage 로드됨 - 이 알림이 보이면 스크립트는 실행되는 것입니다')
-
 // 랭킹 데이터
 const allRanking = ref([])
 const loading = ref(false)

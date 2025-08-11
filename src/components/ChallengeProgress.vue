@@ -65,13 +65,6 @@
 import { ref, onMounted } from 'vue'
 import { fetchProgress } from '../services/challenge.js'
 
-// 배포 환경 디버깅 - 확실히 보이는 방법들
-window.CHALLENGE_PROGRESS_DEBUG = 'ChallengeProgress 컴포넌트 로드됨'
-console.log('🚨 ChallengeProgress 스크립트 시작')
-console.warn('🚨 ChallengeProgress 스크립트 시작 - warn 레벨')
-console.error('🚨 ChallengeProgress 스크립트 시작 - error 레벨')
-alert('ChallengeProgress 컴포넌트 로드됨 - 이 알림이 보이면 컴포넌트가 실행되는 것입니다')
-
 const challenges = ref([])
 const loading = ref(false)
 const error = ref('')
@@ -124,7 +117,6 @@ async function loadProgress() {
     // API 호출이 성공했지만 데이터가 없는 경우 기본 챌린지 생성
     if (challenges.value.length === 0) {
       console.log('🚨 API에서 빈 배열 반환됨, 기본 챌린지 생성')
-      alert('API에서 빈 배열 반환됨, 기본 챌린지를 생성합니다')
       challenges.value = [
         {
           id: 1,
@@ -158,7 +150,6 @@ async function loadProgress() {
 
   } catch (err) {
     console.error('❌ 챌린지 컴포넌트 로드 실패:', err)
-    alert('챌린지 로드 실패: ' + err.message)
     error.value = err.message || '알 수 없는 오류가 발생했습니다'
     challenges.value = []
   } finally {
@@ -168,9 +159,6 @@ async function loadProgress() {
 }
 
 onMounted(() => {
-  console.log('🚨 ChallengeProgress onMounted 호출됨')
-  console.warn('🚨 ChallengeProgress onMounted 호출됨 - warn 레벨')
-  alert('ChallengeProgress onMounted 호출됨')
   loadProgress()
 })
 </script>
