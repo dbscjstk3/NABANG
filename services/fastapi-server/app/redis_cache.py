@@ -50,7 +50,10 @@ class RedisCacheManager:
 
     # 자정(UTC)까지 남은 초 (기존 유지: 다른 TTL들에 사용)
     def _seconds_until_midnight_utc(self) -> int:
-        await self.redis.expire(key, self._seconds_until_midnight_kst())
+        now = datetime.utcnow()
+        tomorrow = (now + timedelta(days=1)).date()
+        midnight_utc = datetime.combine(tomorrow, dtime.min)
+        return int((midnight_utc - now).total_seconds())
 
     def _seconds_until_midnight_kst(self) -> int:
         now = datetime.now(KST)
@@ -65,9 +68,9 @@ class RedisCacheManager:
 
     # (참고) 사용자 기준 랭킹도 동일하게 KST로
     async def incr_study_time(self, device_id: str, user_id: str, minutes: float):
-         key = self._today_key_kst("ranking:study_time")
-         await self.redis.zincrby(key, minutes, user_id)
-         await self.redis.expire(key, self._seconds_until_midnight_utc())
+        key = self._today_key_kst("ranking:study_time")
+        await self.redis.zincrby(key, minutes, user_id)
+        await self.redis.expire(key, self._seconds_until_midnight_kst())
 
     # 순공 누적(디바이스 기준)
     async def incr_study_time_device(self, device_id: str, minutes: float):
