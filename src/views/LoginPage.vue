@@ -81,8 +81,6 @@ import { useRouter } from 'vue-router'
 import { authService } from '../services/authService.js'
 
 const router = useRouter()
-
-
 const emit = defineEmits(['login'])
 
 const loginForm = reactive({
@@ -108,17 +106,16 @@ const handleLogin = async () => {
   errorMessage.value = ''
 
   try {
-    const response = await authService.login(loginForm)
-    console.log('로그인 성공:', response)
-    console.log('🔍 response.data 전체:', JSON.stringify(response.data, null, 2))
+    const data = await authService.login(loginForm)
+    console.log('로그인 성공:', data)
 
     // 서버 응답에서 직접 사용자 정보 추출
-    const responseData = response.data
+    const d = data?.data ?? data ?? {}
     const userInfo = {
-      email: responseData.email || loginForm.email,
-      nickname: responseData.nickname,
-      userId: responseData.user_id, // 서버에서는 user_id로 보내줌
-      role: responseData.role
+      email: d.email || loginForm.email,
+      nickname: d.nickname,
+      userId: d.user_id ?? d.userId,
+      role: d.role,
     }
 
     console.log('🔍 추출된 사용자 정보:', userInfo)
@@ -132,9 +129,9 @@ const handleLogin = async () => {
   } catch (error) {
     console.error('로그인 실패:', error)
     
-    if (error.response?.data?.message) {
-      errorMessage.value = error.response.data.message
-    } else if (error.response?.status === 401) {
+    if (error.data?.data?.message) {
+      errorMessage.value = error.data.data.message
+    } else if (error.data?.status === 401) {
       errorMessage.value = '이메일 또는 비밀번호가 올바르지 않습니다.'
     } else {
       errorMessage.value = '로그인 중 오류가 발생했습니다. 다시 시도해주세요.'

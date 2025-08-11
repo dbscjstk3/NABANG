@@ -5,17 +5,24 @@ export const authService = {
     async signup(signupData) {
         try {
             console.log('🔍 회원가입 요청 데이터:', signupData)
+
+            const deviceId = String(signupData.deviceId ?? '').trim()
+            if (!deviceId) throw new Error('디바이스 ID를 입력해주세요.')
+
             const requestData = {
-                email: signupData.email,
+                email: (signupData.email ?? '').trim(),
                 password: signupData.password,
-                nickname: signupData.nickname,
-                device_id: signupData.deviceId
+                nickname: (signupData.nickname ?? '').trim(),
+                // 백엔드가 어느 케이스를 쓰든 맞추도록 둘 다 보냄
+                deviceId,
+                device_id: deviceId,
             }
             console.log('🔍 서버로 전송할 데이터:', requestData)
 
             const response = await api.post('/auth/signup', requestData)
             console.log('🔍 회원가입 응답:', response.data)
             return response.data
+            
         } catch (error) {
             console.error('🔍 회원가입 에러 상세:', error.response?.data || error.message)
             throw error
@@ -127,7 +134,7 @@ export const authService = {
                 throw new Error('리프레시 토큰이 없습니다.')
             }
 
-            const response = await api.post('/auth/reissue', {refreshToken})
+            const res = await api.post('/auth/reissue', {refreshToken})
 
             const d = res?.data?.data ?? res?.data ?? {}
             const newAccess  = d.access_token  ?? d.accessToken  ?? d.token
