@@ -262,13 +262,17 @@ const createStudy = async () => {
   isCreating.value = true
   
   try {
-    const res = await api.post('/studyroom', {
+    const requestData = {
       title: newStudy.title.trim(),
-      maxParticipant: newStudy.maxParticipants
-    })
+      max_participant: newStudy.maxParticipants, // snake_case로 변경
+      maxParticipant: newStudy.maxParticipants    // camelCase도 함께 보내서 호환성 확보
+    }
+    console.log('🔍 스터디 생성 요청 데이터:', requestData) // 디버깅 로그 추가
+
+    const res = await api.post('/studyroom', requestData)
     const created = res.data?.data ?? res.data
-    console.log('스터디 생성 성공:', created)
-    
+    console.log('🔍 스터디 생성 성공:', created)
+
     newStudy.title = ''
     newStudy.maxParticipants = 4
     showCreateStudy.value = false
@@ -278,7 +282,7 @@ const createStudy = async () => {
     await loadStudyRooms()
     
   } catch (error) {
-    console.error('스터디 생성 실패:', error)
+    console.error('🔍 스터디 생성 실패 상세:', error.response?.data || error.message) // 상세 에러 로그
     if (error.response?.status === 401) {
       alert('로그인이 필요합니다.')
       router.push('/login')
