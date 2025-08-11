@@ -58,6 +58,10 @@ spring:
   jackson:
     property-naming-strategy: SNAKE_CASE
 
+  mvc:
+    media-types:
+      json: application/json
+
 debug: true
 
 server:
