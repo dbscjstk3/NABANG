@@ -95,7 +95,6 @@
         <file>qml/ColorStyle.qml</file>
         <file>qml/ConcentrationMainScreen.qml</file>
         <file>qml/Constants.qml</file>
-        <file>qml/Device.qml</file>
         <file>qml/EventListModel.qml</file>
         <file>qml/EventListSimulator.qml</file>
         <file>qml/InitialScreen.qml</file>
@@ -118,5 +117,17 @@
         <file>images/smart-things.png</file>
         <file>qml/qmldir</file>
         <file>qml/qtquickcontrols2.conf</file>
+        <file>qml/ConcentrationTimerSet.qml</file>
+        <file>qml/EnvironmentInfoMainScreen.qml</file>
+        <file>images/air-purifier.png</file>
+        <file>images/fridge.png</file>
+        <file>images/light.png</file>
+        <file>images/switch.png</file>
+        <file>qml/DeviceControls.qml</file>
+        <file>images/air-conditioner.png</file>
+        <file>images/air-quality.png</file>
+        <file>images/wifi-off.png</file>
+        <file>images/wifi-on.png</file>
+        <file>images/wifi-on-switch-off.png</file>
     </qresource>
 </RCC>

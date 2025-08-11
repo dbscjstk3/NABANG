@@ -5,10 +5,11 @@ import QtQuick.Timeline
 Item {
     id: root
     width: Constants.width
-    height: Constants.height - 100    
+    height: Constants.height - 100
     state: "closed"
 
     property real scaleFactor: 1.0
+    property int selectedTab: 0
 
     Rectangle {
         id: sidebar
@@ -71,7 +72,7 @@ Item {
 
                 onClicked: {
                     if (index === 3) {
-                        root.state = "closing"
+                        root.hideSettings()
                     } else {
                         root.selectedTab = index
                     }
@@ -91,46 +92,18 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         color: "#ffffff"
-        opacity: 1
-        visible: true
 
         Loader {
             id: contentLoader
             anchors.fill: parent
-            sourceComponent: contentComponent
-        }
-
-        Component {
-            id: contentComponent
-            Item {
-                id: contentItem
-                property int selectedTab: root.selectedTab
-
-                Text {
-                    visible: selectedTab === 0
-                    anchors.centerIn: parent
-                    font.pixelSize: 40 * Constants.scaleFactor
-                    color: "#000000"
-                    text: qsTr("계정 설정 내용")
-                }
-
-                SmartThingsSettings {
-                    visible: selectedTab === 1
-                    anchors.fill: parent
-                }
-
-                Text {
-                    visible: selectedTab === 2
-                    anchors.centerIn: parent
-                    font.pixelSize: 40 * Constants.scaleFactor
-                    color: "#000000"
-                    text: qsTr("기기 정보 내용")
-                }
+            source: {
+                if (root.selectedTab === 0) return "qrc:/qml/AccountSettings.qml"
+                if (root.selectedTab === 1) return "qrc:/qml/SmartThingsSettings.qml"
+                if (root.selectedTab === 2) return "qrc:/qml/DeviceInfo.qml"
+                return ""
             }
         }
     }
-
-    property int selectedTab: 0
 
     Timeline {
         id: timeline
@@ -146,7 +119,6 @@ Item {
                 from: 0
                 to: 1000
                 loops: 1
-                //alwaysRunToEnd: true
                 onFinished: root.state = "open"
             },
             TimelineAnimation {
@@ -156,7 +128,6 @@ Item {
                 from: 1000
                 to: 0
                 loops: 1
-                //alwaysRunToEnd: true
                 onFinished: root.state = "closed"
             }
         ]
@@ -168,7 +139,6 @@ Item {
                 frame: 0
                 value: Constants.width
             }
-
             Keyframe {
                 frame: 1000
                 value: 0
@@ -177,28 +147,30 @@ Item {
     }
 
     states: [
-            State {
-                name: "opening"
-                PropertyChanges { target: openAnimation; running: true }
-                PropertyChanges { target: root; visible: true }
-            },
-            State {
-                name: "open"
-                PropertyChanges { target: root; visible: true }
-            },
-            State {
-                name: "closing"
-                PropertyChanges { target: closeAnimation; running: true }
-                PropertyChanges { target: root; visible: true }
-            },
-            State {
-                name: "closed"
-                PropertyChanges { target: root; visible: false }
-                PropertyChanges { target: root; x: Constants.width }
-            }
-        ]
+        State {
+            name: "opening"
+            PropertyChanges { target: openAnimation; running: true }
+            PropertyChanges { target: root; visible: true }
+        },
+        State {
+            name: "open"
+            PropertyChanges { target: root; visible: true }
+        },
+        State {
+            name: "closing"
+            PropertyChanges { target: closeAnimation; running: true }
+            PropertyChanges { target: root; visible: true }
+        },
+        State {
+            name: "closed"
+            PropertyChanges { target: root; visible: false }
+            PropertyChanges { target: root; x: Constants.width }
+        }
+    ]
 
-    function showSettings() {
+    function showSettings(tabIndex) {
+        console.log("showSettings called with tabIndex:", tabIndex)
+        root.selectedTab = tabIndex >= 0 && tabIndex < 3 ? tabIndex : 0
         state = "opening"
     }
 

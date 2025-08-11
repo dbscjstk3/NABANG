@@ -74,11 +74,13 @@ Item {
 
         // Device type icon on the left middle
         Image {
-            x: 20 * scaleFactor
-            y: 40 * scaleFactor
-            width: 40 * scaleFactor
-            height: 40 * scaleFactor
-            source: device && device.capabilities.includes("airConditionerFanMode") ? "qrc:/images/air-purifier-icon.png" : "qrc:/images/default-device-icon.png"  // Adjust icons as needed
+            anchors.centerIn: parent
+            width: 100 * scaleFactor
+            height: 100 * scaleFactor
+            source: device ? (device.capabilities.includes("switchLevel") ? "qrc:/images/light.png" :
+                 device.capabilities.includes("airConditionerFanMode") ? "qrc:/images/air-purifier.png" :
+                 device.capabilities.includes("icemaker") ? "qrc:/images/fridge.png" :
+                 "qrc:/images/switch.png") : "qrc:/images/switch.png"
             fillMode: Image.PreserveAspectFit
         }
 
@@ -105,7 +107,7 @@ Item {
                 model: device.capabilities.slice(0, 4)
                 ColorizedImage {
                     source: modelData === "switch" ? "qrc:/images/switch-icon.png" :
-                            modelData === "switchLevel" ? "qrc:/images/switch-level-icon.png" :
+                            modelData === "switchLevel" ? "qrc:/images/light-icon.png" :
                             modelData === "airConditionerFanMode" ? "qrc:/images/fan-mode-icon.png" :
                             modelData === "fanControl" ? "qrc:/images/fan-control-icon.png" :
                             modelData === "samsungce.airQualityHealthConcern" ? "qrc:/images/air-quality-icon.png" : "qrc:/images/default-capability-icon.png"
@@ -124,13 +126,13 @@ Item {
             spacing: 5 * scaleFactor
 
             Text {
-                text: device ? (device.status === "online" ? "ON" : (device.status === "offline" ? "No WiFi" : "OFF")) : "OFF"
+                text: device ? (device.status === "online" ? (device.attributes.switch === "on" ? "ON" : "WiFi ON, Switch OFF") : (device.status === "offline" ? "No WiFi" : "OFF")) : "OFF"
                 font.pixelSize: 16 * scaleFactor
-                color: device.status === "online" ? "green" : "red"
+                color: device.status === "online" ? (device.attributes.switch === "on" ? "green" : "orange") : "red"
             }
 
             Image {
-                source: device.status === "online" ? "qrc:/images/wifi-on.png" : "qrc:/images/wifi-off.png"
+                source: device.status === "online" ? (device.attributes.switch === "on" ? "qrc:/images/wifi-on.png" : "qrc:/images/wifi-on-switch-off.png") : "qrc:/images/wifi-off.png"
                 width: 20 * scaleFactor
                 height: 20 * scaleFactor
             }
@@ -139,6 +141,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             onClicked: {
+                console.log("Card clicked, device:", device.label, "status:", device.status, "switch:", device.attributes.switch)
                 root.clicked()
             }
         }

@@ -38,6 +38,9 @@ Item {
             target: bottomBar
             function onViewSwitched(index: int) {
                 appWindow.selectedView = index
+                if (index === 5 && !locals.currentDevice) {
+                    appWindow.selectedView = 0
+                }
             }
         }
     }
@@ -49,9 +52,20 @@ Item {
         z: 20
         settingsEnabled: settingScreenItem.state !== "open" && settingScreenItem.state !== "opening"
 
-        // TODO
-        showBackButton: false
-        title: "wow"
+        showBackButton: !locals.showMain
+        title: selectedView === 0 ? "Devices"
+             : selectedView === 1 ? "Concentration"
+             : selectedView === 2 ? "Environment Info"
+             : selectedView === 3 ? "Settings"
+             : selectedView === 5 ? (locals.currentDevice ? locals.currentDevice.label : "Device") : "?"
+    }
+
+    Connections {
+        target: topBar
+        function onBackClicked(){
+            locals.showMain = true
+            appWindow.selectedView = 0
+        }
     }
 
     Item {
@@ -61,20 +75,6 @@ Item {
         anchors.top: topBar.bottom
         anchors.bottom: bottomBar.top
         z: 0
-        // property int currentViewIndex: 0
-
-        // Loader {
-        //     id: viewLoader
-        //     anchors.fill: parent
-        //     source: appWindow.selectedView === 0 ? "SmartThingsController.qml" : "PlaceholderScreen.qml"
-        //     onSourceChanged: console.log("viewLoader source changed to:", source)
-        //     onLoaded: {
-        //         if (item) {
-        //             item.smartThingsClient = smartThingsClient // Pass smartThingsClient
-        //             console.log("Passed smartThingsClient to viewLoader item")
-        //         }
-        //     }
-        // }
 
         LocalsView {
             id: locals
@@ -87,35 +87,40 @@ Item {
             index: 0
         }
 
-        // RoomView {
-        //     id: roomView
-        //     anchors.fill: parent
-        //     anchors.bottomMargin: -Theme.bottomBarHeight // No BottomBar in the RoomView
-        //     visible: opacity > 0.01
-        //     currentRoom: places.currentRoom
+        Loader {
+            id: concentrationView
+            anchors.fill: parent
+            source: appWindow.selectedView === 1 ? "qrc:/qml/ConcentrationMainScreen.qml" : ""
+            enabled: appWindow.selectedView === 1
+            visible: opacity > 0.01
+            opacity: appWindow.selectedView === 1 ? 1.0 : 0.0
+        }
 
-        //     selectedView: appWindow.selectedView
-        //     index: 5
-        // }
+        Loader {
+            id: environmentInfoView
+            anchors.fill: parent
+            source: appWindow.selectedView === 2 ? "qrc:/qml/EnvironmentInfoMainScreen.qml" : ""
+            enabled: appWindow.selectedView === 2
+            visible: opacity > 0.01
+            opacity: appWindow.selectedView === 2 ? 1.0 : 0.0
+        }
 
-        // ScheduleView {
-        //     anchors.fill: parent
-        //     enabled: appWindow.selectedView === 1
-        //     visible: opacity > 0.01
-
-        //     selectedView: appWindow.selectedView
-        //     index: 1
-        // }
-
-        // StatsView {
-        //     anchors.fill: parent
-        //     anchors.topMargin: Theme.statsTopGradientSpacer // The view is opaque, reserve space for the background gradient
-        //     enabled: appWindow.selectedView === 2
-        //     visible: opacity > 0.01
-
-        //     selectedView: appWindow.selectedView
-        //     index: 2
-        // }
+        Loader {
+            id: deviceView
+            anchors.fill: parent
+            anchors.bottomMargin: -100
+            source: appWindow.selectedView === 5 && locals.currentDevice ? "qrc:/qml/DeviceView.qml" : ""
+            enabled: appWindow.selectedView === 5
+            visible: opacity > 0.01
+            opacity: appWindow.selectedView === 5 ? 1.0 : 0.0
+            onLoaded: {
+                if (item) {
+                    item.currentDevice = locals.currentDevice
+                    item.selectedView = appWindow.selectedView
+                    item.index = 5
+                }
+            }
+        }
     }
 
     SettingsScreen {
@@ -133,5 +138,6 @@ Item {
         console.log("showSettings called with tabIndex:", tabIndex)
         settingScreen.selectedTab = tabIndex
         settingScreen.state = "opening"
+        selectedView = 3
     }
 }

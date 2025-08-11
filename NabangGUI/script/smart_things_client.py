@@ -32,7 +32,7 @@ class SmartThingsClient(QAbstractListModel):
             self._patEntryTime = int(time.time())
             self.patChanged.emit(self._pat)
             self.patEntryTimeChanged.emit(self._patEntryTime)
-            self.fetchLocations()  # Validate PAT on startup
+            self.fetchLocations()
 
     @Property(str, notify=patChanged)
     def pat(self):
@@ -61,14 +61,6 @@ class SmartThingsClient(QAbstractListModel):
     def patValid(self):
         return self._patValid
 
-    @Property(list, notify=locationsFetched)
-    def locations(self):
-            return self._locations
-
-    @Property(list, notify=roomsFetched)
-    def rooms(self):
-        return self._rooms
-
     @patValid.setter
     def patValid(self, value):
         if self._patValid != value:
@@ -96,6 +88,10 @@ class SmartThingsClient(QAbstractListModel):
             return device["status"]
         elif role == Qt.UserRole + 5:
             return device["attributes"]
+        elif role == Qt.UserRole + 6:
+            return device["lastUpdateTime"]
+        elif role == Qt.UserRole + 7:
+            return device["type"]
         return None
 
     def roleNames(self):
@@ -106,8 +102,18 @@ class SmartThingsClient(QAbstractListModel):
             Qt.UserRole + 2: b"locationId",
             Qt.UserRole + 3: b"roomId",
             Qt.UserRole + 4: b"status",
-            Qt.UserRole + 5: b"attributes"
+            Qt.UserRole + 5: b"attributes",
+            Qt.UserRole + 6: b"lastUpdateTime",
+            Qt.UserRole + 7: b"type"
         }
+
+    @Property(list, notify=locationsFetched)
+    def locations(self):
+        return self._locations
+
+    @Property(list, notify=roomsFetched)
+    def rooms(self):
+        return self._rooms
 
     @Slot()
     def fetchLocations(self):
@@ -129,7 +135,7 @@ class SmartThingsClient(QAbstractListModel):
                 self.patValid = False
             else:
                 self.errorOccurred.emit(str(err))
-                self.patValid = False
+            self.patValid = False
             print(f"Error fetching locations: {err}")
 
     @Slot(str)
@@ -158,25 +164,30 @@ class SmartThingsClient(QAbstractListModel):
             return
         try:
             headers = {"Authorization": f"Bearer {self._pat}"}
+            # Fetch device list
             response = requests.get("https://api.smartthings.com/v1/devices", headers=headers)
             response.raise_for_status()
             devices = response.json().get("items", [])
-            self._devices = [
-                {
-                    "locationId": d["locationId"],
-                    "roomId": d.get("roomId", ""),
-                    "deviceId": d["deviceId"],
-                    "label": d["label"],
-                    "capabilities": [c["id"] for c in d["components"][0]["capabilities"]],
-                    "status": d.get("status", "offline"),
-                    "attributes": {
-                        "switch": d.get("components", [{}])[0].get("switch", {}).get("switch", {}).get("value", "off"),
-                        "level": d.get("components", [{}])[0].get("switchLevel", {}).get("level", {}).get("value", 0),
-                        "fanMode": d.get("components", [{}])[0].get("airConditionerFanMode", {}).get("fanMode", {}).get("value", "auto"),
-                        "value": d.get("components", [{}])[0].get("samsungce.airQualityHealthConcern", {}).get("value", {}).get("value", "unknown")
+            self._devices = []
+            for d in devices:
+                if d["locationId"] == locationId and (roomId == "All" or d.get("roomId") == roomId):
+                    # Fetch device status
+                    status_response = requests.get(f"https://api.smartthings.com/v1/devices/{d['deviceId']}/status", headers=headers)
+                    status_response.raise_for_status()
+                    status_data = status_response.json()
+                    device_entry = {
+                        "locationId": d["locationId"],
+                        "roomId": d.get("roomId", ""),
+                        "deviceId": d["deviceId"],
+                        "label": d["label"],
+                        "capabilities": [c["id"] for c in d["components"][0]["capabilities"]],
+                        "status": self._determineStatus(d, status_data),
+                        "attributes": self._extractAttributes(status_data),
+                        "lastUpdateTime": self._getLatestTimestamp(status_data),
+                        "type": d.get("type", "PHYSICAL")
                     }
-                } for d in devices if d["locationId"] == locationId and (roomId == "All" or d.get("roomId") == roomId)
-            ]
+                    self._devices.append(device_entry)
+                    print(f"Device {device_entry['label']}: status={device_entry['status']}, switch={device_entry['attributes'].get('switch', 'unknown')}")
             self.beginResetModel()
             self.endResetModel()
             self.devicesFetched.emit()
@@ -187,6 +198,49 @@ class SmartThingsClient(QAbstractListModel):
             else:
                 self.errorOccurred.emit(str(err))
             print(f"Error fetching devices: {err}")
+
+    def _determineStatus(self, device, status_data):
+        if device.get("type") == "VIRTUAL":
+            return "online"
+        latest_timestamp = self._getLatestTimestamp(status_data)
+        current_time = time.time()
+        if latest_timestamp < current_time - 300:  # 5 minutes threshold
+            return "offline"
+        return "online"
+
+    def _extractAttributes(self, status_data):
+        attributes = {}
+        main = status_data.get("components", {}).get("main", {})
+        if "switch" in main:
+            attributes["switch"] = main["switch"].get("switch", {}).get("value", "off")
+        if "switchLevel" in main:
+            attributes["level"] = main["switchLevel"].get("level", {}).get("value", 0)
+        if "airConditionerFanMode" in main:
+            attributes["fanMode"] = main["airConditionerFanMode"].get("fanMode", {}).get("value", "auto")
+        if "samsungce.airQualityHealthConcern" in main:
+            attributes["value"] = main["samsungce.airQualityHealthConcern"].get("value", {}).get("value", "unknown")
+        # Set switch to "unknown" if device is offline
+        if status_data.get("status") == "offline":
+            attributes["switch"] = "unknown"
+        return attributes
+
+    def _getLatestTimestamp(self, status_data):
+        latest = 0
+        for comp in status_data.get("components", {}).values():
+            for cap_key in comp:
+                if isinstance(comp[cap_key], dict):
+                    for attr in comp[cap_key]:
+                        if isinstance(comp[cap_key][attr], dict) and "timestamp" in comp[cap_key][attr]:
+                            ts = self._parseTimestamp(comp[cap_key][attr]["timestamp"])
+                            if ts > latest:
+                                latest = ts
+        return latest
+
+    def _parseTimestamp(self, timestamp_str):
+        try:
+            return time.mktime(time.strptime(timestamp_str, "%Y-%m-%dT%H:%M:%S.%fZ"))
+        except ValueError:
+            return 0
 
     @Slot(str, str, str)
     def sendCommand(self, deviceId, capability, value):
@@ -203,6 +257,9 @@ class SmartThingsClient(QAbstractListModel):
         except requests.exceptions.HTTPError as err:
             if err.response.status_code == 401:
                 self.invalidPat.emit()
+            elif err.response.status_code == 409:
+                self.errorOccurred.emit("ConflictError: invalid device state")
+                self._setDeviceStatus(deviceId, "offline")
             else:
                 self.errorOccurred.emit(str(err))
             print(f"Error sending command: {err}")
@@ -211,7 +268,29 @@ class SmartThingsClient(QAbstractListModel):
         for device in self._devices:
             if device["deviceId"] == deviceId:
                 device["attributes"][capability] = value
+                # Re-fetch status to get latest timestamp
+                try:
+                    headers = {"Authorization": f"Bearer {self._pat}"}
+                    status_response = requests.get(f"https://api.smartthings.com/v1/devices/{deviceId}/status", headers=headers)
+                    status_response.raise_for_status()
+                    status_data = status_response.json()
+                    device["status"] = self._determineStatus(device, status_data)
+                    device["attributes"] = self._extractAttributes(status_data)
+                    device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
+                except requests.exceptions.HTTPError as err:
+                    device["status"] = "offline"
+                    device["attributes"]["switch"] = "unknown"
+                    print(f"Error updating status for {deviceId}: {err}")
                 self.deviceStatusChanged.emit(deviceId, device["status"], device["attributes"])
+                break
+
+    def _setDeviceStatus(self, deviceId, status):
+        for device in self._devices:
+            if device["deviceId"] == deviceId:
+                device["status"] = status
+                if status == "offline":
+                    device["attributes"]["switch"] = "unknown"
+                self.deviceStatusChanged.emit(deviceId, status, device["attributes"])
                 break
 
     @Slot()
@@ -229,20 +308,15 @@ class SmartThingsClient(QAbstractListModel):
             return
         try:
             headers = {"Authorization": f"Bearer {self._pat}"}
-            response = requests.get("https://api.smartthings.com/v1/devices", headers=headers)
-            response.raise_for_status()
-            devices = response.json().get("items", [])
             for device in self._devices:
-                for api_device in devices:
-                    if api_device["deviceId"] == device["deviceId"]:
-                        device["status"] = api_device.get("status", "offline")
-                        device["attributes"] = {
-                            "switch": api_device.get("components", [{}])[0].get("switch", {}).get("switch", {}).get("value", "off"),
-                            "level": api_device.get("components", [{}])[0].get("switchLevel", {}).get("level", {}).get("value", 0),
-                            "fanMode": api_device.get("components", [{}])[0].get("airConditionerFanMode", {}).get("fanMode", {}).get("value", "auto"),
-                            "value": api_device.get("components", [{}])[0].get("samsungce.airQualityHealthConcern", {}).get("value", {}).get("value", "unknown")
-                        }
-                        self.deviceStatusChanged.emit(device["deviceId"], device["status"], device["attributes"])
+                status_response = requests.get(f"https://api.smartthings.com/v1/devices/{device['deviceId']}/status", headers=headers)
+                status_response.raise_for_status()
+                status_data = status_response.json()
+                device["status"] = self._determineStatus(device, status_data)
+                device["attributes"] = self._extractAttributes(status_data)
+                device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
+                print(f"Polled device {device['label']}: status={device['status']}, switch={device['attributes'].get('switch', 'unknown')}")
+                self.deviceStatusChanged.emit(device["deviceId"], device["status"], device["attributes"])
             self.beginResetModel()
             self.endResetModel()
             print("Devices polled:", len(self._devices))

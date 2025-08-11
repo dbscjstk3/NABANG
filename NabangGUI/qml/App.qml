@@ -103,10 +103,12 @@ ApplicationWindow {
             if (index === 0) {
                 screenLoader.source = "AppMainScreen.qml"
             } else if (index === 1) {
-                screenLoader.source = "Screen02.qml"
+                screenLoader.source = "ConcentrationMainScreen.qml"
             } else if (index === 2) {
+                screenLoader.source = "EnvironmentInfoMainScreen.qml"
+            } else if (index === 3) {
                 if (screenLoader.item && screenLoader.item.settingScreen) {
-                    screenLoader.item.settingScreen.showSettings()
+                    screenLoader.item.settingScreen.showSettings(0)
                 }
             }
         }

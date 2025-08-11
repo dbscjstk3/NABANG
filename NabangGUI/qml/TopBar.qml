@@ -20,7 +20,7 @@ Item {
     Item {
         width: backImage.width + backImage.x * 2
         height: parent.height
-        opacity: topBar.showBackButton ? 1 : 0
+        opacity: root.showBackButton ? 1 : 0
 
         Behavior on opacity {
             NumberAnimation{}
@@ -38,10 +38,10 @@ Item {
     }
 
     MouseArea {
-        enabled: showBackButton
+        enabled: root.showBackButton
         height: parent.height
         width: label.x + titleText.width
-        onClicked: backClicked()
+        onClicked: root.backClicked()
     }
 
     Item {
@@ -58,10 +58,39 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             font.pixelSize: 32
             color: "#000000"
-            opacity: showBackButton ? 1 : 0
+            opacity: root.showBackButton ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation{}
+            }
+        }
+    }
+
+    Image {
+        id: user
+        visible: opacity > 0
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: parent.left
+        anchors.leftMargin: 32
+        width: 72
+        opacity: root.showBackButton ? 0 : 1
+        source: "qrc:/images/guest.png"
+        fillMode: Image.PreserveAspectFit
+
+        Behavior on opacity {
+            NumberAnimation{}
+        }
+
+        MouseArea {
+            id: ma_user
+            anchors.fill: parent
+            anchors.margins: -15;
+
+            Connections {
+                target: ma_user
+                function onClicked() {
+                    userClicked()
+                }
             }
         }
     }
@@ -139,28 +168,5 @@ Item {
         width: 96
         source: "qrc:/images/nabang-logo.png"
         fillMode: Image.PreserveAspectFit
-    }
-
-    Image {
-        id: user
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
-        anchors.leftMargin: 32
-        width: 72
-        source: "qrc:/images/guest.png"
-        fillMode: Image.PreserveAspectFit
-
-        MouseArea {
-            id: ma_user
-            anchors.fill: parent
-            anchors.margins: -15;
-
-            Connections {
-                target: ma_user
-                function onClicked() {
-                    userClicked()
-                }
-            }
-        }
     }
 }
