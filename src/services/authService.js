@@ -14,8 +14,7 @@ export const authService = {
                 password: signupData.password,
                 nickname: (signupData.nickname ?? '').trim(),
                 // 백엔드가 어느 케이스를 쓰든 맞추도록 둘 다 보냄
-                deviceId,
-                device_id: deviceId,
+                device_id: deviceId
             }
             console.log('🔍 서버로 전송할 데이터:', requestData)
 
