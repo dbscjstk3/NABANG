@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 @FeignClient(
         name = "fastapi-summary",
         contextId = "fastapiSummaryRaw", // 기존 빈과 충돌 방지
-        url = "${FASTAPI_URL:http://fastapi:8000}"
+        url = "${FASTAPI_URL:http://fastapi-server:8000}"
 )
 public interface DailySummaryRawClient {
 

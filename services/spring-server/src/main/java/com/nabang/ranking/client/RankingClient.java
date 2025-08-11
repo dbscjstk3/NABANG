@@ -8,7 +8,7 @@ import java.util.List;
 
 @FeignClient(
         name = "fastapi-ranking",
-        url = "${FASTAPI_BASE_URL:http://fastapi:8000}")
+        url = "${FASTAPI_BASE_URL:http://fastapi-server:8000}")
 public interface RankingClient {
 
     @GetMapping("/api/fastapi/ranking/study_time")

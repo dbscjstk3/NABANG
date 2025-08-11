@@ -75,4 +75,5 @@ logging:
     feign: DEBUG
     org.springframework.cloud.openfeign: DEBUG
 
-FASTAPI_BASE_URL: http://fastapi:8000
+fastapi:
+  base-url: http://fastapi-server:8000/api/fastapi
