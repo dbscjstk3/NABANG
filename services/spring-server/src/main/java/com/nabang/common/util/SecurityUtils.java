@@ -2,6 +2,8 @@ package com.nabang.common.util;
 
 import com.nabang.auth.dto.CustomUserPrincipal;
 import com.nabang.user.entity.Role;
+import com.nabang.user.entity.User;
+import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;

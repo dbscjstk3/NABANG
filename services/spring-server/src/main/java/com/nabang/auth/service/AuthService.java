@@ -1,7 +1,6 @@
 package com.nabang.auth.service;
 
 import com.nabang.auth.dto.LoginRequest;
-import com.nabang.auth.dto.LoginResponse;
 import com.nabang.auth.dto.SignupRequest;
 import com.nabang.auth.dto.TokenDto;
 import com.nabang.auth.entity.RefreshToken;
@@ -21,8 +20,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -97,7 +96,7 @@ public class AuthService {
      * 로그인
      */
     @Transactional
-    public LoginResponse login(LoginRequest loginRequest) {
+    public TokenDto login(LoginRequest loginRequest) {
         String email = loginRequest.getEmail();
         log.info("로그인 시도: {}", email);
 
@@ -112,14 +111,8 @@ public class AuthService {
         TokenDto tokenDto = jwtProvider.generateTokens(email, user.getUserId(), user.getRole());
         saveOrUpdateRefreshToken(user.getUserId(), tokenDto.getRefreshToken());
 
-        return LoginResponse.builder()
-                .accessToken(tokenDto.getAccessToken())
-                .refreshToken(tokenDto.getRefreshToken())
-                .userId(user.getUserId())
-                .email(user.getEmail())
-                .nickname(user.getNickname())
-                .role(user.getRole())
-                .build();
+        log.info("로그인 성공: {}", email);
+        return tokenDto;
     }
 
     /**
@@ -133,33 +126,8 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
-        log.info("로그아웃 시도 - userId: {}, email: {}", user.getUserId(), user.getEmail());
-
-        // 삭제 전에 Refresh Token 존재 여부 확인
-        Optional<RefreshToken> existingToken = refreshTokenRepository.findByUserId(user.getUserId());
-        if (existingToken.isPresent()) {
-            log.info("삭제 대상 Refresh Token 발견 - userId: {}, tokenId: {}",
-                    user.getUserId(), existingToken.get().getId());
-        } else {
-            log.warn("삭제할 Refresh Token이 존재하지 않음 - userId: {}", user.getUserId());
-        }
-
-        // Refresh Token 삭제 - deleteByUserId 사용
-        try {
-            refreshTokenRepository.deleteByUserId(user.getUserId());
-            log.info("Refresh Token 삭제 완료");
-        } catch (Exception e) {
-            log.error("Refresh Token 삭제 중 오류 발생: userId={}, error={}", user.getUserId(), e.getMessage(), e);
-            throw new RuntimeException("로그아웃 처리 중 오류가 발생했습니다.", e);
-        }
-
-        // 삭제 후 검증
-        Optional<RefreshToken> verifyToken = refreshTokenRepository.findByUserId(user.getUserId());
-        if (verifyToken.isEmpty()) {
-            log.info("Refresh Token 삭제 검증 성공 - userId: {}", user.getUserId());
-        } else {
-            log.error("Refresh Token 삭제 검증 실패 - userId: {}, 여전히 토큰이 존재함", user.getUserId());
-        }
+        refreshTokenRepository.findByUserId(user.getUserId())
+                .ifPresent(refreshTokenRepository::delete);
 
         log.info("로그아웃 완료: {}", email);
     }
@@ -216,11 +184,8 @@ public class AuthService {
     }
 
     private void saveOrUpdateRefreshToken(Long userId, String refreshToken) {
-        log.info("Refresh Token 저장/업데이트 시작 - userId: {}", userId);
-
         RefreshToken token = refreshTokenRepository.findByUserId(userId)
                 .map(entity -> {
-                    log.info("기존 Refresh Token 업데이트 - userId: {}, tokenId: {}", userId, entity.getId());
                     entity.updateToken(refreshToken);
                     return entity;
                 })
@@ -229,7 +194,6 @@ public class AuthService {
                         .token(refreshToken)
                         .build());
 
-        RefreshToken savedToken = refreshTokenRepository.save(token);
-        log.info("Refresh Token 저장 완료 - userId: {}, tokenId: {}", userId, savedToken.getId());
+        refreshTokenRepository.save(token);
     }
 }

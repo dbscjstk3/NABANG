@@ -42,6 +42,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    max_age=3600,
 )
         
 # JWT        
@@ -367,9 +368,6 @@ api_router.include_router(summary_router)
 api_router.include_router(focus_router)
 
 app.include_router(api_router)
-app.include_router(realtime_router)
-app.include_router(ranking_router)
-app.include_router(focus_router)
 
 # ---------- 실행용 진입점 (직접 실행 시) ----------
 if __name__ == "__main__":

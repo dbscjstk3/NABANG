@@ -43,6 +43,7 @@ class Settings:
 
     #GMS
     GMS_KEY: str = os.getenv("GMS_KEY")
+    CLAUDE_BASE_URL: str = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
 
     # MongoDB raw credentials
     MONGO_USERNAME_RAW: str = os.getenv("MONGO_USERNAME", "")
