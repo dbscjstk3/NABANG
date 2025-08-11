@@ -76,7 +76,7 @@
             <!-- 채팅 메시지 영역 -->
             <div 
               ref="chatMessagesContainer"
-              class="bg-white rounded-2xl p-4 h-72 overflow-y-auto border border-emerald-200 shadow-sm space-y-3"
+              class="bg-white rounded-2xl p-4 h-[32rem] overflow-y-auto border border-emerald-200 shadow-sm space-y-3"
             >
               <!-- 초기 메시지 -->
               <div v-if="chatMessages.length === 0" class="text-center text-gray-500 text-sm py-8">
