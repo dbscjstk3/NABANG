@@ -6,7 +6,6 @@ from app_config import settings
 
 KST = ZoneInfo("Asia/Seoul")
 
-
 class RedisCacheManager:
     def __init__(self):
         # Redis URL 은 app_config.py 에 설정된 대로
@@ -51,10 +50,13 @@ class RedisCacheManager:
 
     # 자정(UTC)까지 남은 초 (기존 유지: 다른 TTL들에 사용)
     def _seconds_until_midnight_utc(self) -> int:
-        now = datetime.utcnow()
+        await self.redis.expire(key, self._seconds_until_midnight_kst())
+
+    def _seconds_until_midnight_kst(self) -> int:
+        now = datetime.now(KST)
         tomorrow = (now + timedelta(days=1)).date()
-        midnight = datetime.combine(tomorrow, dtime.min)
-        return int((midnight - now).total_seconds())
+        midnight_kst = datetime.combine(tomorrow, dtime.min, tzinfo=KST)
+        return int((midnight_kst - now).total_seconds())
 
     # ✅ KST 기준 오늘 YYYYMMDD 키 생성 (핵심)
     def _today_key_kst(self, prefix: str) -> str:

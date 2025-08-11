@@ -5,7 +5,8 @@ import redis.asyncio as redis
 import logging
 import json
 from typing import List, Optional
-from app_config import settings 
+from app_config import settings
+from websocket_manager import manager
 
 logger = logging.getLogger(__name__)
 
@@ -32,17 +33,23 @@ class RedisStreamReader:
         
     async def connect(self):
         if self.redis is None:
-            self.redis = redis.Redis(
-                host=self.redis_host,
-                port=self.redis_port,
+            # 비번/DB가 포함된 URL을 사용 (settings.REDIS_URL)
+            self.redis = redis.from_url(
+                settings.REDIS_URL,
+                encoding="utf-8",
                 decode_responses=True,
             )
-        try:
-            await self.redis.ping()
-            logger.info(f"[RedisStreamReader] Redis connected at {self.redis_host}:{self.redis_port}")
-        except Exception as e:
-            logger.error(f"[RedisStreamReader] Redis 연결 실패: {e}")
-            raise
+            # URL에 DB 번호가 없을 때도 대비해서 명시적으로 SELECT
+            try:
+                db = int(getattr(settings, "REDIS_DATABASE", 1))
+                await self.redis.execute_command("SELECT", db)
+                logger.info(f"[RedisStreamReader] Selected Redis DB {db}")
+            except Exception as e:
+                logger.debug(f"[RedisStreamReader] DB select skipped/failed: {e}")
+
+        # 연결 확인 및 스트림 키 로그
+        await self.redis.ping()
+        logger.info("[RedisStreamReader] Redis connected via settings.REDIS_URL; stream=%s", self.stream_key)
 
     def parse_stream_message(self, message_id: str, fields: dict) -> dict:
         """Redis Stream 메시지를 파싱하여 JSON 형태로 반환"""
