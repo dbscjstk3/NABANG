@@ -128,13 +128,51 @@ const handleLogin = async () => {
     
   } catch (error) {
     console.error('로그인 실패:', error)
-    
-    if (error.data?.data?.message) {
-      errorMessage.value = error.data.data.message
-    } else if (error.data?.status === 401) {
-      errorMessage.value = '이메일 또는 비밀번호가 올바르지 않습니다.'
+    console.error('에러 상세:', {
+      status: error.response?.status,
+      data: error.response?.data,
+      message: error.message
+    })
+
+    // 다양한 에러 응답 구조에 대응
+    const status = error.response?.status || error.status
+    const errorData = error.response?.data || error.data
+
+    if (status === 401) {
+      // 401 Unauthorized - 인증 실패
+      if (errorData?.message) {
+        errorMessage.value = errorData.message
+      } else if (errorData?.data?.message) {
+        errorMessage.value = errorData.data.message
+      } else {
+        errorMessage.value = '이메일 또는 비밀번호가 올바르지 않습니다.'
+      }
+    } else if (status === 400) {
+      // 400 Bad Request - 잘못된 요청
+      if (errorData?.message) {
+        errorMessage.value = errorData.message
+      } else if (errorData?.data?.message) {
+        errorMessage.value = errorData.data.message
+      } else {
+        errorMessage.value = '입력한 정보를 다시 확인해주세요.'
+      }
+    } else if (status === 404) {
+      errorMessage.value = '존재하지 않는 사용자입니다.'
+    } else if (status === 500) {
+      errorMessage.value = '서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+    } else if (status === 502 || status === 503) {
+      errorMessage.value = '서버에 일시적인 문제가 있습니다. 잠시 후 다시 시도해주세요.'
+    } else if (error.code === 'NETWORK_ERROR' || error.message.includes('Network Error')) {
+      errorMessage.value = '네트워크 연결을 확인해주세요.'
     } else {
-      errorMessage.value = '로그인 중 오류가 발생했습니다. 다시 시도해주세요.'
+      // 기타 오류 - 서버에서 온 메시지가 있다면 사용, 없으면 일반적인 메시지
+      if (errorData?.message) {
+        errorMessage.value = errorData.message
+      } else if (errorData?.data?.message) {
+        errorMessage.value = errorData.data.message
+      } else {
+        errorMessage.value = '로그인 중 오류가 발생했습니다. 다시 시도해주세요.'
+      }
     }
   } finally {
     isLoading.value = false
