@@ -35,7 +35,9 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { fetchProgress } from '../services/challenge.js' // ↓ 아래 3) 추가 파일
+import { fetchProgress } from '../services/challenge.js'
+
+console.log('🔍 ChallengeProgress 컴포넌트 초기화됨')
 
 const challenges = ref([])   // ✅ 템플릿과 이름 일치
 const loading = ref(false)
@@ -132,5 +134,8 @@ async function loadProgress() {
   }
 }
 
-onMounted(loadProgress)
+onMounted(() => {
+  console.log('🔍 ChallengeProgress onMounted 호출됨')
+  loadProgress()
+})
 </script>
