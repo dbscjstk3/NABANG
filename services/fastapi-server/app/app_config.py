@@ -43,7 +43,6 @@ class Settings:
 
     #GMS
     GMS_KEY: str = os.getenv("GMS_KEY")
-    CLAUDE_BASE_URL: str = "https://gms.ssafy.io/gmsapi/api.anthropic.com/v1/messages"
 
     # MongoDB raw credentials
     MONGO_USERNAME_RAW: str = os.getenv("MONGO_USERNAME", "")
@@ -59,7 +58,6 @@ class Settings:
     MONGO_URI: str = os.getenv("MONGO_URI")
     # CORS
     ALLOWED_ORIGINS = [
-        "http://localhost:3000",
         "http://localhost:5173",
         "http://localhost:8080",
         "http://i13a101.p.ssafy.io",      # 운영 도메인

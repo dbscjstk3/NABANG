@@ -51,8 +51,6 @@ public class SecurityConfig {
                         .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/auth/**", "/ws-chat/**", "/actuator/**").permitAll()
-                        .requestMatchers("/test/**").hasRole("USER")
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/user/**").hasRole("USER")
                         .requestMatchers("/challenges/**").hasRole("USER")
                         .requestMatchers("/studyroom/**").hasRole("USER")
