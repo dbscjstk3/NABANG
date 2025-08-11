@@ -30,7 +30,7 @@ public class ChallengeScheduler {
 
         ZoneId KST = ZoneId.of("Asia/Seoul");
         LocalDate today = LocalDate.now(KST);
-        LocalDateTime start = LocalDateTime.of(today, LocalTime.MIDNIGHT);
+        LocalDateTime start = today.atStartOfDay();
         LocalDateTime end   = start.plusDays(1);
 
         service.createChallenge(ChallengeRequestDto.builder()

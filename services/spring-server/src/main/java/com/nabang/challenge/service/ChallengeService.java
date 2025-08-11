@@ -2,6 +2,7 @@ package com.nabang.challenge.service;
 
 import com.nabang.challenge.dto.ChallengeRequestDto;
 import com.nabang.challenge.dto.ChallengeResponseDto;
+import com.nabang.challenge.entity.Challenge;
 
 import java.util.List;
 
