@@ -182,13 +182,20 @@ const newStudy = reactive({
 
 // 백엔드 응답 데이터를 프론트엔드 형식으로 변환
 const transformStudyData = (backendData) => {
-  return backendData.map(study => ({
-    id: study.roomId,                    // roomId → id
-    title: study.title,
-    maxParticipants: study.maxParticipant,     // maxParticipant → maxParticipants
-    currentParticipants: study.currentParticipant, // currentParticipant → currentParticipants
-    createdAt: study.createdAt
-  }))
+  return backendData.map(study => {
+    console.log('🔍 변환 전 스터디 데이터:', study) // 디버깅 로그 추가
+
+    const transformed = {
+      id: study.roomId || study.id || study.studyroomId || study.studyId, // 여러 가능한 ID 필드 확인
+      title: study.title,
+      maxParticipants: study.maxParticipant || study.maxParticipants,
+      currentParticipants: study.currentParticipant || study.currentParticipants,
+      createdAt: study.createdAt
+    }
+
+    console.log('🔍 변환 후 스터디 데이터:', transformed) // 디버깅 로그 추가
+    return transformed
+  })
 }
 
 // 전체 스터디룸 목록 로드
@@ -288,13 +295,13 @@ const joinStudy = async (study) => {
     router.push('/login')
     return
   }
-  
+
   joiningStudyId.value = study.id // 참여 중 상태 표시
   
   try {
     console.log('스터디 참여 시도:', study.id)
     console.log('사용 중인 토큰:', token ? '토큰 있음' : '토큰 없음')
-    
+
     // 스터디룸 참여 API 호출
     const res = await api.post(`/studyroom/${study.id}/join`)
     console.log('API 응답 상태:', res.status)
