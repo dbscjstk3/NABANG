@@ -100,18 +100,21 @@ const handleLogin = (loginData) => {
   console.log('🔍 받은 닉네임:', loginData.nickname)
   console.log('🔍 받은 사용자 ID:', loginData.userId)
   console.log('🔍 받은 역할:', loginData.role)
+  console.log('🔍 받은 티어:', loginData.tier)
 
   // 사용자 정보 업데이트
   user.nickname = loginData.nickname
   user.userId = loginData.userId
   user.email = loginData.email
   user.role = loginData.role
+  user.tier = loginData.tier
 
   // localStorage에 사용자 정보 저장
   localStorage.setItem('userNickname', loginData.nickname)
   localStorage.setItem('userId', loginData.userId)
   localStorage.setItem('userEmail', loginData.email)
   localStorage.setItem('userRole', loginData.role)
+  localStorage.setItem('userTier', loginData.tier)
   localStorage.setItem('user', JSON.stringify(user))
 
   console.log('🔍 업데이트 후 user.nickname:', user.nickname)

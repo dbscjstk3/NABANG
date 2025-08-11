@@ -46,6 +46,7 @@ export const authService = {
                 if (d.user_id ?? d.userId) localStorage.setItem('userId', (d.user_id ?? d.userId))
                 if (d.email)     localStorage.setItem('userEmail', d.email)
                 if (d.role)      localStorage.setItem('userRole', d.role)
+                if (d.tier)      localStorage.setItem('userTier', d.tier)
             }
 
             return res.data
@@ -88,6 +89,7 @@ export const authService = {
             if (d.user_id ?? d.userId) localStorage.setItem('userId', (d.user_id ?? d.userId))
             if (d.email)     localStorage.setItem('userEmail', d.email)
             if (d.role)      localStorage.setItem('userRole', d.role)
+            if (d.tier)      localStorage.setItem('userTier', d.tier)
 
             return response.data
 
@@ -122,6 +124,7 @@ export const authService = {
             localStorage.removeItem('userId')
             localStorage.removeItem('userEmail')
             localStorage.removeItem('userRole')
+            localStorage.removeItem('userTier')
         }
     },
 
