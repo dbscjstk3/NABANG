@@ -1,6 +1,6 @@
 package com.nabang.summary.config;
 
-import com.nabang.summary.client.DailySummaryClient;
+import com.nabang.summary.client.DailySummaryRawClient;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 public class FeignTypeProbe {
     @PostConstruct
     public void probe() throws NoSuchMethodException {
-        var t = DailySummaryClient.class
+        var t = DailySummaryRawClient.class
                 .getMethod("getDailySummary", String.class, int.class)
                 .getGenericReturnType();
         log.info("DailySummaryClient#getDailySummary returnType => {}", t.getTypeName());

@@ -5,10 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nabang.challenge.dto.ChallengeProgressDto;
 import com.nabang.challenge.dto.ChallengeResponseDto;
 import com.nabang.device.service.DeviceMappingService;
-import com.nabang.summary.client.DailySummaryClient;
 import com.nabang.summary.client.DailySummaryDto;
+import com.nabang.summary.client.DailySummaryRawClient;
 import com.nabang.userChallenge.service.UserChallengeService;
-import feign.codec.DecodeException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,9 +24,9 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
 
     private final ChallengeService challengeService;
     private final DeviceMappingService deviceMappingService;
-    private final DailySummaryClient dailySummaryClient;
+    private final DailySummaryRawClient dailySummaryRawClient; // ✅ Raw 문자열 클라이언트
     private final UserChallengeService userChallengeService;
-    private final ObjectMapper objectMapper; // Spring 기본 ObjectMapper 주입
+    private final ObjectMapper objectMapper; // Spring 기본 ObjectMapper
 
     @Override
     public List<ChallengeProgressDto> getTodayProgress(Long userId) {
@@ -43,37 +42,21 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
         // 2) 오늘 활성 챌린지
         List<ChallengeResponseDto> challenges = challengeService.getActiveChallenges();
 
-        // 3) FastAPI 일별 요약 조회
+        // 3) FastAPI에서 일별 요약(최근 1건) 조회: 문자열로 받아 직접 파싱 (디코더 우회)
         int actualTimeMinutes = 0;
         try {
-            // 정상: 배열로 받기
-            final List<DailySummaryDto> summaries = dailySummaryClient.getDailySummary(deviceId, 1);
-            if (summaries != null && !summaries.isEmpty()) {
-                actualTimeMinutes = Math.max(0, summaries.get(0).getSumPureStudyTime());
+            // 우선 daily(limit=1) 호출
+            String json = dailySummaryRawClient.getDailySummaryRaw(deviceId, 1);
+            DailySummaryDto latest = parseLatest(json);
+
+            // 혹시 빈 배열/파싱 실패면 latest 단일 엔드포인트 폴백
+            if (latest == null) {
+                String latestJson = dailySummaryRawClient.getLatestDailySummaryRaw(deviceId);
+                latest = parseLatest(latestJson);
             }
-        } catch (DecodeException de) {
-            // 배열↔단일 불일치 등 디코딩 실패 → latest로 폴백 (문자열 수신 후 직접 파싱)
-            log.warn("DecodeException: daily→latest 폴백. deviceId={} msg={}", deviceId, de.getMessage());
-            try {
-                String json = dailySummaryClient.getLatestDailySummary(deviceId);
-                if (json != null && !json.isBlank()) {
-                    json = json.trim();
-                    DailySummaryDto latest;
-                    if (json.startsWith("[")) {
-                        // 배열이 왔다면 첫 요소 사용
-                        List<DailySummaryDto> arr = objectMapper.readValue(
-                                json, new TypeReference<List<DailySummaryDto>>() {});
-                        latest = (arr != null && !arr.isEmpty()) ? arr.get(0) : null;
-                    } else {
-                        // 단일 객체
-                        latest = objectMapper.readValue(json, DailySummaryDto.class);
-                    }
-                    if (latest != null) {
-                        actualTimeMinutes = Math.max(0, latest.getSumPureStudyTime());
-                    }
-                }
-            } catch (Exception ie) {
-                log.warn("latest 폴백도 실패 deviceId={} msg={}", deviceId, ie.getMessage());
+
+            if (latest != null) {
+                actualTimeMinutes = Math.max(0, latest.getSumPureStudyTime());
             }
         } catch (feign.FeignException.NotFound nf) {
             log.info("FastAPI daily summary 없음: deviceId={}", deviceId);
@@ -81,8 +64,27 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
             log.error("FastAPI daily summary 조회 실패 deviceId={}: {}", deviceId, e.getMessage());
         }
 
-        // 4) 진행률 계산 및 완료 처리
+        // 4) 진행률 + 완료 처리
         return buildWithProgress(challenges, actualTimeMinutes, userId);
+    }
+
+    /**
+     * 배열/단일 JSON 모두를 받아 첫 요소 혹은 객체 하나를 파싱해 반환
+     */
+    private DailySummaryDto parseLatest(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            String s = json.trim();
+            if (s.startsWith("[")) {
+                List<DailySummaryDto> arr = objectMapper.readValue(
+                        s, new TypeReference<List<DailySummaryDto>>() {});
+                return (arr != null && !arr.isEmpty()) ? arr.get(0) : null;
+            }
+            return objectMapper.readValue(s, DailySummaryDto.class);
+        } catch (Exception ex) {
+            log.warn("daily summary 파싱 실패: {}", ex.getMessage());
+            return null;
+        }
     }
 
     private List<ChallengeProgressDto> buildWithProgress(
@@ -102,7 +104,7 @@ public class ChallengeProgressServiceImpl implements ChallengeProgressService {
                 try {
                     userChallengeService.completeChallenge(userId, ch.getChallengeId(), ch.getScore());
                 } catch (Exception ignore) {
-                    // 멱등 처리
+                    // 멱등
                 }
             }
 
