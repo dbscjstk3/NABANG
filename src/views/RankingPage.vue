@@ -193,7 +193,7 @@ async function loadRanking() {
       return
     }
 
-    const raw = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
+    const raw = await fetchStudyTimeRanking(100);
     console.log('🔍 추출된 raw 데이터:', raw)
 
     // 내림차순 정렬(서버가 보장하더라도 안전하게 한 번 더)
