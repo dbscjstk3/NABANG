@@ -47,26 +47,32 @@ console.log('🔍 isLoggedIn:', isLoggedIn.value)
 onMounted(() => {
   const savedLoginState = localStorage.getItem('isLoggedIn')
   const accessToken = localStorage.getItem('accessToken')
-  
+  const userNickname = localStorage.getItem('userNickname')
+
+  console.log('🔍 onMounted 체크:', {
+    savedLoginState,
+    accessToken: !!accessToken,
+    userNickname
+  })
+
   // 토큰과 로그인 상태가 모두 있을 때만 로그인 상태로 설정
   if (savedLoginState === 'true' && accessToken) {
     isLoggedIn.value = true
 
-    // 저장된 사용자 정보 불러오기
-    const savedUser = localStorage.getItem('user')
-    if (savedUser) {
-      Object.assign(user, JSON.parse(savedUser))
+    // localStorage에서 사용자 정보 개별 로드
+    if (userNickname) {
+      user.nickname = userNickname
+      user.userId = localStorage.getItem('userId')
+      user.email = localStorage.getItem('userEmail')
+      user.role = localStorage.getItem('userRole')
+      user.tier = localStorage.getItem('userTier') || '번데기'
     }
+
+    console.log('🔍 로그인 상태 복원 완료:', user.nickname)
   } else {
     // 토큰이 없거나 로그인 상태가 아니면 로그아웃 처리
     isLoggedIn.value = false
-    // localStorage 정리
-    localStorage.removeItem('isLoggedIn')
-    localStorage.removeItem('user')
-    localStorage.removeItem('userNickname')
-    localStorage.removeItem('userId')
-    localStorage.removeItem('userEmail')
-    localStorage.removeItem('userRole')
+    console.log('🔍 로그인 상태가 없어서 로그아웃 상태로 설정')
   }
 
   console.log('🔍 onMounted 후 로그인 상태:', isLoggedIn.value)
