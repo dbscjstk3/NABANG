@@ -61,21 +61,22 @@ export const authService = {
                 password: credentials.password
             })
 
-            // 토큰 저장
-            if (response.data.data.accessToken) {
-                localStorage.setItem('accessToken', response.data.data.accessToken)
-                localStorage.setItem('refreshToken', response.data.data.refreshToken)
+            // 토큰 저장 - 서버 응답 구조에 맞게 수정
+            if (response.data.access_token) {
+                localStorage.setItem('accessToken', response.data.access_token)
+                localStorage.setItem('refreshToken', response.data.refresh_token)
                 localStorage.setItem('isLoggedIn', 'true')
+
+                // API 기본 헤더에 토큰 설정
+                api.defaults.headers.common.Authorization = `Bearer ${response.data.access_token}`
             }
 
-            api.defaults.headers.common.Authorization = `Bearer ${accessToken}`
-
-            // 사용자 정보 저장
-            if (response.data.data.nickname) {
-                localStorage.setItem('userNickname', response.data.data.nickname)
-                localStorage.setItem('userId', response.data.data.userId)
-                localStorage.setItem('userEmail', response.data.data.email)
-                localStorage.setItem('userRole', response.data.data.role)
+            // 사용자 정보 저장 - 서버 응답 구조에 맞게 수정
+            if (response.data.nickname) {
+                localStorage.setItem('userNickname', response.data.nickname)
+                localStorage.setItem('userId', response.data.user_id) // user_id로 수정
+                localStorage.setItem('userEmail', response.data.email)
+                localStorage.setItem('userRole', response.data.role)
             }
 
             return response.data
