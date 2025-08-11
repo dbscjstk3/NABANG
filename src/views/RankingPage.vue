@@ -155,6 +155,7 @@ const currentPage = ref(1)
 const itemsPerPage = 10
 
 // 티어 매핑 (백엔드 enum → 한글/이모지)
+// ※ 현재 FastAPI 랭킹 응답에는 tier/nickname이 없으니, 프런트에서 임시 매핑/기본값 처리
 const TIER_MAP = {
   EGG:         { label: '알',     emoji: '🥚' },
   CATERPILLAR: { label: '애벌레', emoji: '🐛' },
@@ -169,35 +170,43 @@ const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 async function loadRanking() {
   loading.value = true
   try {
+    // fetchStudyTimeRanking는 "배열"을 반환하도록 구현되어 있음
     const res = await fetchStudyTimeRanking(1000)
     console.log('🔍 fetchStudyTimeRanking 응답(배열 예상):', res)
-    const raw = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : (res?.data?.data ?? res?.data?.result ?? []))
+
+    const raw = Array.isArray(res)
+      ? res
+      : (Array.isArray(res?.data) ? res.data : (res?.data?.data ?? res?.data?.result ?? []))
+
     if (!Array.isArray(raw)) {
       console.warn('🔍 랭킹 raw가 배열이 아닙니다:', raw)
       allRanking.value = []
       return
     }
 
-    // 내림차순 정렬(서버가 보장하더라도 안전하게 한 번 더)
+    // 내림차순 정렬(서버도 내림차순이지만 안전하게 한 번 더)
     raw.sort((a, b) =>
       (b?.pureStudyTime ?? b?.pure_study_time ?? b?.studyTime ?? b?.study_time ?? 0) -
       (a?.pureStudyTime ?? a?.pure_study_time ?? a?.studyTime ?? a?.study_time ?? 0)
     )
 
-    // 기대 DTO: { userId?, deviceId?, nickname, pureStudyTime, tier }
+    // 기대 DTO: { device_id, pure_study_time } (FastAPI)
     allRanking.value = raw.map((item, idx) => {
-      const t = mapTier(item?.tier)
-      // 데이터 변환 - snake_case 대응
-      const minutes = Number(item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0)
+      const t = mapTier(item?.tier) // 없으면 기본값 처리
+      const minutes = Number(
+        item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0
+      )
+      const deviceId = item?.deviceId ?? item?.device_id
       return {
-        key: item?.userId ?? item?.user_id ?? item?.deviceId ?? item?.device_id ?? `${item?.nickname ?? '유저'}-${idx}`,
-        nickname: item?.nickname ?? '익명',
+        key: deviceId ?? `${item?.nickname ?? '유저'}-${idx}`,
+        nickname: item?.nickname ?? (deviceId ? String(deviceId) : '익명'),
         tierLabel: t.label,
         tierEmoji: t.emoji,
         minutes,
         hours: minutesToHours(minutes),
       }
     })
+
 
     console.log('🔍 최종 변환된 랭킹 데이터:', allRanking.value)
   } catch (e) {
@@ -243,6 +252,9 @@ const previousPage = () => {
   if (currentPage.value > 1) currentPage.value--
 }
 const getRealIndex = (index) => (currentPage.value - 1) * itemsPerPage + index
+
+// 데이터 변화 시 페이지 리셋
+watch(totalUsers, () => { currentPage.value = totalUsers.value ? 1 : 0 })
 
 // 자동 새로고침(선택): 60초마다
 let timer
