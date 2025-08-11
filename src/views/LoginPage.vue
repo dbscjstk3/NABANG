@@ -112,14 +112,20 @@ const handleLogin = async () => {
     console.log('로그인 성공:', response)
     console.log('🔍 response.data 전체:', JSON.stringify(response.data, null, 2))
 
+    // 서버 응답에서 직접 사용자 정보 추출
+    const responseData = response.data
+    const userInfo = {
+      email: responseData.email || loginForm.email,
+      nickname: responseData.nickname,
+      userId: responseData.user_id, // 서버에서는 user_id로 보내줌
+      role: responseData.role
+    }
+
+    console.log('🔍 추출된 사용자 정보:', userInfo)
+
     // 부모 컴포넌트에 로그인 이벤트 전달
-    emit('login', {
-      email: loginForm.email,
-      nickname: response.data.data?.nickname || response.data.nickname,
-      userId: response.data.data?.userId || response.data.userId,
-      role: response.data.data?.role || response.data.role
-    })
-    
+    emit('login', userInfo)
+
     // 스터디룸으로 이동
     router.push('/study-room')
     

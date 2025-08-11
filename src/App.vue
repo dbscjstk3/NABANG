@@ -32,7 +32,7 @@ const user = reactive({
   userId: localStorage.getItem('userId'),
   email: localStorage.getItem('userEmail'),
   role: localStorage.getItem('userRole'),
-  tier: '번데기',
+  tier: localStorage.getItem('userTier'),
   exp: 750,
   maxExp: 1000,
   expPercent: 75
