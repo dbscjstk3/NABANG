@@ -3,7 +3,7 @@ package com.nabang.userChallenge.controller;
 import com.nabang.common.util.SecurityUtils;
 import com.nabang.userChallenge.dto.UserChallengeDto;
 import com.nabang.userChallenge.entity.UserChallenge;
-import com.nabang.userChallenge.service.UserChallengeServiceImpl;
+import com.nabang.userChallenge.service.UserChallengeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class UserChallengeController {
 
-    private final UserChallengeServiceImpl userChallengeService;
+    private final UserChallengeService userChallengeService;
 
     @PostMapping("/complete/{challengeId}")
     public ResponseEntity<Void> complete(
