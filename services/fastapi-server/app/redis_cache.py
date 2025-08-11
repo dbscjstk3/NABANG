@@ -68,12 +68,14 @@ class RedisCacheManager:
 
     # (참고) 사용자 기준 랭킹도 동일하게 KST로
     async def incr_study_time(self, device_id: str, user_id: str, minutes: float):
+        await self.init()
         key = self._today_key_kst("ranking:study_time")
         await self.redis.zincrby(key, minutes, user_id)
         await self.redis.expire(key, self._seconds_until_midnight_kst())
 
     # 순공 누적(디바이스 기준)
     async def incr_study_time_device(self, device_id: str, minutes: float):
+        await self.init()
         key = self._today_key_kst("ranking:study_time_device")  # ✅ KST 기준
         await self.redis.zincrby(key, minutes, device_id)
         # TTL은 자정(UTC)로 두셔도 되고, KST 24:00로 바꾸고 싶으면 별도 로직 추가
@@ -81,6 +83,7 @@ class RedisCacheManager:
 
     # 랭킹 조회(디바이스 기준)
     async def get_study_time_ranking_device(self, top_n: int):
+        await self.init()
         key = self._today_key_kst("ranking:study_time_device")  # ✅ KST 기준
         return await self.redis.zrevrange(key, 0, top_n - 1, withscores=True)
 
