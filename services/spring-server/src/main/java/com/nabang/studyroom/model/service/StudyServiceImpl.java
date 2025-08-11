@@ -7,8 +7,10 @@ import com.nabang.studyroom.model.entity.StudyParticipant;
 import com.nabang.studyroom.model.entity.StudyParticipantId;
 import com.nabang.studyroom.model.repository.StudyParticipantRepository;
 import com.nabang.studyroom.model.repository.StudyRepository;
+import com.nabang.user.entity.User;
 import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class StudyServiceImpl implements  StudyService {
@@ -111,11 +114,14 @@ public class StudyServiceImpl implements  StudyService {
         Study study = studyRepository.findById(roomId)
                 .orElseThrow(() -> new RuntimeException("해당 스터디가 존재하지 않습니다."));
 
-        String nickname = userRepository.findById(study.getCreatorId())
-                .orElseThrow(() -> new RuntimeException("호스트 유저를 찾을 수 없습니다."))
-                .getNickname();
+        String hostNickname = userRepository.findById(study.getCreatorId())
+                .map(User::getNickname)
+                .orElseGet(() -> {
+                    log.warn("호스트 유저를 찾을 수 없음. roomId={}, creatorId={}", roomId, study.getCreatorId());
+                    return "(탈퇴/미등록 사용자)";
+                });
 
-        return StudyResponseDto.fromEntity(study, nickname);
+        return StudyResponseDto.fromEntity(study, hostNickname);
     }
 
     public FocusResponseDto getFocusScores(Long roomId, Long myUserId, FocusRequestDto request) {
