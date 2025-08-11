@@ -179,8 +179,6 @@ async function loadRanking() {
 
     allRanking.value = raw.map((item, idx) => {
       const t = mapTier(item?.tier)
-      const device  = item?.deviceId ?? item?.device_id ?? ''
-      const nickname = item?.nickname ?? device || '익명'
 
       // 데이터 변환 - snake_case 대응
       const minutes = Number(item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0)
