@@ -176,25 +176,14 @@ const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 async function loadRanking() {
   loading.value = true
   try {
-    console.log('🔍 랭킹 로드 시작')
     const res = await fetchStudyTimeRanking(1000)
-    console.log('🔍 fetchStudyTimeRanking 응답:', res)
-
-    // res가 undefined이거나 data가 없는 경우 처리
-    if (!res) {
-      console.warn('🔍 fetchStudyTimeRanking이 undefined를 반환했습니다')
+    console.log('🔍 fetchStudyTimeRanking 응답(배열 예상):', res)
+    const raw = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : (res?.data?.data ?? res?.data?.result ?? []))
+    if (!Array.isArray(raw)) {
+      console.warn('🔍 랭킹 raw가 배열이 아닙니다:', raw)
       allRanking.value = []
       return
     }
-
-    if (!res.data) {
-      console.warn('🔍 res.data가 undefined입니다:', res)
-      allRanking.value = []
-      return
-    }
-
-    const raw = await fetchStudyTimeRanking(1000);
-    console.log('🔍 추출된 raw 데이터:', raw)
 
     // 내림차순 정렬(서버가 보장하더라도 안전하게 한 번 더)
     raw.sort((a, b) =>
