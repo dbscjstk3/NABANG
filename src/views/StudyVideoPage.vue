@@ -215,20 +215,20 @@ const loadStudyInfo = async (roomId) => {
     const response = await api.get(`/studyroom/${roomId}`)
     
     console.log('스터디 정보 API 응답 상태:', response.status)
-    console.log('백엔드에서 받은 데이터:', response.data)
-    
-    // 백엔드 DTO를 프론트엔드 형식으로 변환
+    console.log('🔍 백엔드에서 받은 원본 데이터:', response.data) // 디버깅 로그 개선
+
+    // 백엔드 DTO를 프론트엔드 형식으로 변환 - snake_case 대응
     studyInfo.value = {
-      id: response.data.roomId,
+      id: response.data.roomId || response.data.room_id || response.data.id,
       title: response.data.title,
-      maxParticipants: response.data.maxParticipant,
-      currentParticipants: response.data.currentParticipant,
-      hostNickname: response.data.hostNickname, // 실제 호스트 닉네임 사용
-      createdAt: response.data.createdAt
+      maxParticipants: response.data.maxParticipant || response.data.max_participant,
+      currentParticipants: response.data.currentParticipant || response.data.current_participant,
+      hostNickname: response.data.hostNickname || response.data.host_nickname,
+      createdAt: response.data.createdAt || response.data.created_at
     }
     
-    console.log('스터디 정보 로드 성공:', studyInfo.value)
-    
+    console.log('🔍 변환된 스터디 정보:', studyInfo.value) // 디버깅 로그 추가
+
   } catch (error) {
     console.error('스터디 정보 로드 중 오류:', error)
     console.error('에러 상세 정보:', {
@@ -353,24 +353,31 @@ const loadParticipants = async () => {
     const response = await api.get(`/studyroom/${roomId}/participants`)
     
     const data = response.data
-    
-    // 현재 사용자 정보 업데이트 (백엔드에서 받은 실제 닉네임 사용)
-    const currentParticipant = data.find(participant => participant.userId === currentUser.value.id)
+    console.log('🔍 참여자 목록 원본 데이터:', data) // 디버깅 로그 추가
+
+    // 현재 사용자 정보 업데이트 (백엔드에서 받은 실제 닉네임 사용) - snake_case 대응
+    const currentParticipant = data.find(participant =>
+      (participant.userId || participant.user_id) === currentUser.value.id
+    )
     if (currentParticipant) {
       currentUser.value.nickname = currentParticipant.nickname
       console.log('현재 사용자 닉네임 업데이트:', currentParticipant.nickname)
     }
     
-    // 현재 사용자를 제외하고 다른 참여자들만 필터링
+    // 현재 사용자를 제외하고 다른 참여자들만 필터링 - snake_case 대응
     participants.value = data
-      .filter(participant => participant.userId !== currentUser.value.id)
+      .filter(participant =>
+        (participant.userId || participant.user_id) !== currentUser.value.id
+      )
       .map(participant => ({
-        id: participant.userId,
+        id: participant.userId || participant.user_id,
         name: participant.nickname,
         emoji: getRandomEmoji(),
-        focusScore: participant.focusScore || 0
+        focusScore: participant.focusScore || participant.focus_score || 0
       }))
-      
+
+    console.log('🔍 변환된 참여자 목록:', participants.value) // 디버깅 로그 추가
+
   } catch (error) {
     console.error('참여자 목록 로드 중 오류:', error)
     console.error('에러 상세 정보:', {
