@@ -123,11 +123,13 @@ async def start_mongo_transfer():
     asyncio.create_task(aggregator.start())
     logger.info("✅ Background tasks started")
 
+@app.on_event("startup")
+async def _init_redis():
+    await redis_cache.init()
 
 # Shutdown cleanup
 @app.on_event("shutdown")
 async def on_shutdown():
-    await redis_cache.init()
     await stream_reader.stop()
     if getattr(mqtt_manager, "is_running", False):
         await mqtt_manager.stop()

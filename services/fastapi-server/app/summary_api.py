@@ -1,5 +1,5 @@
 # app/summary_api.py
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, HTTPException
 from mongo import mongo_db
 
 router = APIRouter(prefix="/summary", tags=["summary"])
