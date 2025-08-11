@@ -66,14 +66,16 @@ export const authService = {
                 localStorage.setItem('accessToken', response.data.data.accessToken)
                 localStorage.setItem('refreshToken', response.data.data.refreshToken)
                 localStorage.setItem('isLoggedIn', 'true')
+            }
 
-                // 사용자 정보 저장
-                if (response.data.data.nickname) {
-                    localStorage.setItem('userNickname', response.data.data.nickname)
-                    localStorage.setItem('userId', response.data.data.userId)
-                    localStorage.setItem('userEmail', response.data.data.email)
-                    localStorage.setItem('userRole', response.data.data.role)
-                }
+            api.defaults.headers.common.Authorization = `Bearer ${accessToken}`
+
+            // 사용자 정보 저장
+            if (response.data.data.nickname) {
+                localStorage.setItem('userNickname', response.data.data.nickname)
+                localStorage.setItem('userId', response.data.data.userId)
+                localStorage.setItem('userEmail', response.data.data.email)
+                localStorage.setItem('userRole', response.data.data.role)
             }
 
             return response.data
