@@ -8,9 +8,11 @@ import com.nabang.auth.entity.RefreshToken;
 import com.nabang.auth.exception.*;
 import com.nabang.auth.jwt.JwtProvider;
 import com.nabang.auth.repository.RefreshTokenRepository;
+import com.nabang.device.service.DeviceMappingService;
 import com.nabang.user.entity.Role;
 import com.nabang.user.entity.User;
 import com.nabang.user.repository.UserRepository;
+import com.nabang.userTier.service.UserTierService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -32,6 +34,8 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final VerificationService verificationService;
+    private final UserTierService userTierService;
+    private final DeviceMappingService deviceMappingService;
 
     /**
      * 회원가입 1단계: 정보 제출 및 인증코드 발송
@@ -67,6 +71,12 @@ public class AuthService {
         TokenDto tokenDto = jwtProvider.generateTokens(email, user.getUserId(), user.getRole());
         saveOrUpdateRefreshToken(user.getUserId(), tokenDto.getRefreshToken());
 
+        // 티어 자동 생성
+        userTierService.createDefaultTier(user.getUserId());
+
+        // 디바이스 저장
+        deviceMappingService.createDeviceUserMapping(user.getUserId(), signupRequest.getDeviceId());
+
         log.info("회원가입 완료: {}", email);
         return tokenDto;
     }
@@ -97,6 +107,9 @@ public class AuthService {
 
         TokenDto tokenDto = jwtProvider.generateTokens(email, user.getUserId(), user.getRole());
         saveOrUpdateRefreshToken(user.getUserId(), tokenDto.getRefreshToken());
+
+        // 티어 저장
+
 
         return LoginResponse.builder()
                 .accessToken(tokenDto.getAccessToken())

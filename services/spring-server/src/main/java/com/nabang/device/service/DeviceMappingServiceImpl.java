@@ -27,4 +27,12 @@ public class DeviceMappingServiceImpl implements DeviceMappingService {
                 .orElseThrow(() -> new EntityNotFoundException("deviceId로 userId 찾기 실패: " + deviceId));
         return ud.getUserId();
     }
+
+    @Override
+    public UserDevice createDeviceUserMapping(Long userId, String deviceId) {
+        return userDeviceRepository.save(UserDevice.builder()
+                        .deviceId(deviceId)
+                        .userId(userId)
+                        .build());
+    }
 }
