@@ -485,7 +485,7 @@ const stopFocusUpdate = () => {
 const connectWebSocket = () => {
   try {
     // 수정된 WebSocket URL 사용
-    const socket = new SockJS('http://localhost:8080/api/spring/ws-chat')
+    const socket = new SockJS('http://i13a101.p.ssafy.io/api/spring/ws-chat')
     stompClient.value = new Client({
       webSocketFactory: () => socket,
       debug: (str) => {
