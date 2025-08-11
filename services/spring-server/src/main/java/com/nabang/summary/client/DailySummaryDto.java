@@ -16,7 +16,8 @@ public class DailySummaryDto {
     @JsonProperty("device_id")
     private String deviceId;
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    @JsonFormat(shape = JsonFormat.Shape.STRING,
+            pattern = "yyyy-MM-dd['T'HH:mm[:ss][.SSS]]")
     private LocalDate date;
 
     @JsonProperty("avg_concentration")
