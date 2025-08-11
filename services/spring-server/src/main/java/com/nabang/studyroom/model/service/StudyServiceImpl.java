@@ -116,10 +116,7 @@ public class StudyServiceImpl implements  StudyService {
 
         String hostNickname = userRepository.findById(study.getCreatorId())
                 .map(User::getNickname)
-                .orElseGet(() -> {
-                    log.warn("호스트 유저를 찾을 수 없음. roomId={}, creatorId={}", roomId, study.getCreatorId());
-                    return "(탈퇴/미등록 사용자)";
-                });
+                .orElse("(탈퇴한 사용자");
 
         return StudyResponseDto.fromEntity(study, hostNickname);
     }

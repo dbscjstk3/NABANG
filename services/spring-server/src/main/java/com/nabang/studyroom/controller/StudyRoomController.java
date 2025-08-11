@@ -53,10 +53,10 @@ public class StudyRoomController {
     // 스터디 종료
     @PatchMapping("/{roomId}/finish")
     public ResponseEntity<StudyResponseDto> finishStudy(
-            @PathVariable Long id,
-            @RequestParam Long userId  // 로그인 유저 ID를 프론트에서 넘겨줌
+            @PathVariable Long roomId
     ) {
-        StudyResponseDto responseDto = studyServiceImpl.finishStudyRoom(id, userId);
+        Long userId = SecurityUtils.getCurrentUserId();
+        StudyResponseDto responseDto = studyServiceImpl.finishStudyRoom(roomId, userId);
         return ResponseEntity.ok(responseDto);
     }
 
