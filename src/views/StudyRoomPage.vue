@@ -613,10 +613,15 @@ import AIChatService from '../services/aiChatService.js'
 const user = reactive({
   nickname: localStorage.getItem('userNickname') || '나방이',
   tier: localStorage.getItem('userTier') || '똥',
-  exp: localStorage.getItem('userExp') || 1,
-  maxExp: 1000,
-  expPercent: 75
+  exp: parseInt(localStorage.getItem('userExp')) || 0,
+  maxExp: parseInt(localStorage.getItem('userMaxExp')) || 1000,
+  expPercent: 0
 })
+
+// 경험치 퍼센트 계산
+user.expPercent = user.maxExp > 0 ? Math.round((user.exp / user.maxExp) * 100) : 0
+
+console.log('🔍 StudyRoomPage user 정보:', user)
 
 const isLoadingAI = ref(false)
 const aiAdvice = ref('')
@@ -936,52 +941,4 @@ const saveGoals = () => {
   weeklyStats.targetTime = goalSettings.weekly
   
   // 달성률 재계산
-  dailyStats.achievement = Math.round((dailyStats.studyTime / dailyStats.targetTime) * 100)
-  weeklyStats.achievement = Math.round((weeklyStats.studyTime / weeklyStats.targetTime) * 100)
-  
-  showGoalModal.value = false
-  console.log('목표 저장됨:', goalSettings)
-}
-
-const getTierEmoji = (tier) => {
-  const tierEmojis = {
-    '알': '🥚',
-    '애벌레': '🐛',
-    '번데기': '🛡️',
-    '나방': '🦋',
-    '팅커벨': '🧚'
-  }
-  return tierEmojis[tier] || '🥚'
-}
-
-// IoT 센서 데이터 (추후 백엔드에서 가져올 예정)
-const sensorData = reactive({
-  temperature: 23.5,
-  humidity: 45,
-  illuminance: 420,
-  noiseLevel: 38
-})
-
-// 마지막 업데이트 시간 포맷팅
-const getLastUpdateTime = () => {
-  const now = new Date()
-  const hours = now.getHours().toString().padStart(2, '0')
-  const minutes = now.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
-}
-
-// 집중도 그래프 데이터
-const miniFocusPoints = ref('')
-const miniFocusY = ref([])
-const averageFocus = ref(0)
-
-const updateMiniFocusGraph = () => {
-  const dates = calendarDates.value.slice(-7) // 최근 7일 데이터만 사용
-  miniFocusY.value = dates.map(date => date.focus)
-  miniFocusPoints.value = dates.map((_, i) => `${i * 13 + 5},${miniFocusY.value[i]}`).join(' ')
-  averageFocus.value = Math.round(miniFocusY.value.reduce((sum, val) => sum + val, 0) / miniFocusY.value.length)
-}
-
-// 컴포넌트 마운트 시 집중도 그래프 업데이트
-updateMiniFocusGraph()
-</script>
+  dailyStats.achievement = Math.round((dailyStats.studyTime / dailyStats.targetTime)
