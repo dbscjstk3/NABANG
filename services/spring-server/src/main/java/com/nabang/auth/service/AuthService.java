@@ -13,6 +13,8 @@ import com.nabang.user.entity.Role;
 import com.nabang.user.entity.User;
 import com.nabang.user.repository.UserRepository;
 import com.nabang.userTier.service.UserTierService;
+import com.nabang.userTier.repository.UserTierRepository;
+import com.nabang.userTier.entity.UserTier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -35,6 +37,7 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final VerificationService verificationService;
     private final UserTierService userTierService;
+    private final UserTierRepository userTierRepository;
     private final DeviceMappingService deviceMappingService;
 
     /**
@@ -108,17 +111,25 @@ public class AuthService {
         TokenDto tokenDto = jwtProvider.generateTokens(email, user.getUserId(), user.getRole());
         saveOrUpdateRefreshToken(user.getUserId(), tokenDto.getRefreshToken());
 
-        // 티어 저장
+        // 유저 티어 정보 조회
+        UserTier userTier = userTierRepository.findByUserId(user.getUserId()).orElse(null);
 
-
-        return LoginResponse.builder()
+        LoginResponse.LoginResponseBuilder responseBuilder = LoginResponse.builder()
                 .accessToken(tokenDto.getAccessToken())
                 .refreshToken(tokenDto.getRefreshToken())
                 .userId(user.getUserId())
                 .email(user.getEmail())
                 .nickname(user.getNickname())
-                .role(user.getRole())
-                .build();
+                .role(user.getRole());
+
+        // 티어 정보가 있으면 추가
+        if (userTier != null) {
+            responseBuilder
+                    .tier(userTier.getTier())
+                    .exPoint(userTier.getExPoint());
+        }
+
+        return responseBuilder.build();
     }
 
     /**
