@@ -40,7 +40,7 @@ class Settings:
         f"redis://{_REDIS_CRED}{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
     )
 
-    REDIS_STREAM_KEY: str = os.getenv("FASTAPI_REDIS_STREAM_KEY", "mqtt_stream")
+    REDIS_STREAM_KEY: str = os.getenv("REDIS_STREAM_KEY", "study_minutes")
     STREAM_MAXLEN: int = 10000
 
     #GMS
