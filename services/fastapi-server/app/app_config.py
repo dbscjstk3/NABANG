@@ -61,6 +61,10 @@ class Settings:
 
     # credentials 부분은 username/password 모두 있을 때만 추가
     MONGO_URI: str = os.getenv("MONGO_URI")
+
+    SPRING_BASE_INTERNAL: str = os.getenv("SPRING_BASE_INTERNAL", "http://spring")  # 도커 네트워크 내 접근 URL
+    SPRING_CHECK_OWNER_PATH: str = os.getenv("SPRING_CHECK_OWNER_PATH", "/api/spring/internal/device/owner")
+
     # CORS
     ALLOWED_ORIGINS = [
         "http://localhost:5173",
