@@ -159,21 +159,21 @@ const itemsPerPage = 10
 const TIER_MAP = {
   EGG:         { label: '알',     emoji: '🥚' },
   CATERPILLAR: { label: '애벌레', emoji: '🐛' },
-  BUTTERFLY:   { label: '나비',   emoji: '🦋' },
-  MOTH:        { label: '나방',   emoji: '🪰' }, // 대체 이모지
+  PUPA:        { label: '번데기', emoji:  '🟠' },
+  MOTH:        { label: '나방',   emoji: '🪰' },
   QUEEN:       { label: '퀸',     emoji: '👑' },
 }
-const mapTier = (t) => TIER_MAP[t] ?? { label: String(t ?? ''), emoji: '🥚' }
+
 const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 
 // 분(minutes)을 받아서 시간 기준으로 티어를 결정하는 함수
 const getTierByMinutes = (minutes) => {
-  const hours = minutesToHours(minutes)
-  
-  if (hours >= 300) return TIER_MAP.MOTH.emoji        // 300시간 이상 → 나방
-  if (hours >= 200) return TIER_MAP.BUTTERFLY.emoji   // 200시간 이상 → 나비  
-  if (hours >= 100) return TIER_MAP.CATERPILLAR.emoji // 100시간 이상 → 애벌레
-  return TIER_MAP.EGG.emoji                           // 그 외 → 알
+  const m = Number(minutes || 0)
+  if (hours >= 400) return TIER_MAP.QUEEN
+  if (hours >= 300) return TIER_MAP.MOTH      // 300시간 이상 → 나방
+  if (hours >= 200) return TIER_MAP.BUTTERFLY   // 200시간 이상 → 나비  
+  if (hours >= 100) return TIER_MAP.CATERPILLAR // 100시간 이상 → 애벌레
+  return TIER_MAP.EGG                           // 그 외 → 알
 }
 
 // 랭킹 로드
