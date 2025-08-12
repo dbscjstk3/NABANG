@@ -79,13 +79,6 @@ class RedisCacheManager:
         today_kst = datetime.now(KST).strftime("%Y%m%d")
         return f"{prefix}:{today_kst}"
 
-    # (참고) 사용자 기준 랭킹도 동일하게 KST로
-    async def incr_study_time(self, device_id: str, user_id: str, minutes: float):
-        await self.init()
-        key = self._today_key_kst("ranking:study_time")
-        await self.redis.zincrby(key, minutes, user_id)
-        await self.redis.expire(key, self._seconds_until_midnight_kst())
-
     # 사용자 기준(참고)
     async def incr_study_time(self, device_id: str, user_id: str, minutes: float):
         await self.init()
