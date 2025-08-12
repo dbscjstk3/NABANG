@@ -69,8 +69,6 @@ class MQTTListenerManager:
                 logger.error(f"[MQTT] 메시지 처리 실패: {e}")
         return on_message
 
-
-
     async def start(self):
         async with self._lock:
             if self.started:
