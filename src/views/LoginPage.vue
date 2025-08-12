@@ -141,12 +141,26 @@ const handleLogin = async () => {
     const status = error.response?.status || error.status
     const errorData = error.response?.data || error.data
 
-    console.log('🔍 파싱된 상태:', status, '데이터:', errorData)
+    // 서버 응답 메시지 파싱
+    let serverMessage = null
+    if (error.request?.response) {
+      try {
+        const responseData = JSON.parse(error.request.response)
+        serverMessage = responseData.message
+      } catch (e) {
+        // JSON 파싱 실패시 무시
+      }
+    }
 
-    // 401 에러 처리 (인증 실패)
-    if (status === 401 || error.code === 'ERR_BAD_REQUEST' && error.message.includes('401')) {
+    console.log('🔍 파싱된 상태:', status, '데이터:', errorData, '서버메시지:', serverMessage)
+
+    // 401 에러 처리 (인증 실패) - 서버 메시지 우선 사용
+    if (status === 401 ||
+        error.message.includes('401') ||
+        (error.code === 'ERR_BAD_REQUEST' && error.message.includes('401'))) {
       console.log('🔍 401 에러 처리 중')
-      errorMessage.value = '이메일 또는 비밀번호가 올바르지 않습니다.'
+      // 서버에서 보낸 메시지가 있으면 사용, 없으면 기본 메시지
+      errorMessage.value = serverMessage || '이메일 또는 비밀번호가 올바르지 않습니다.'
     } else if (status === 400) {
       // 400 Bad Request - 잘못된 요청
       if (errorData?.message) {
@@ -167,15 +181,6 @@ const handleLogin = async () => {
     } else {
       // 기타 오류 처리
       console.log('🔍 기타 오류 처리 - status:', status, 'code:', error.code, 'message:', error.message)
-
-      // 서버에서 온 메시지가 있다면 사용
-      if (errorData?.message) {
-        errorMessage.value = errorData.message
-      } else if (errorData?.data?.message) {
-        errorMessage.value = errorData.data.message
-      } else {
-        errorMessage.value = '로그인 중 오류가 발생했습니다. 다시 시도해주세요.'
-      }
     }
   } finally {
     isLoading.value = false
