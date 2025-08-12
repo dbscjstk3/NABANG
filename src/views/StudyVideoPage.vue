@@ -352,7 +352,8 @@ const updateInterval = ref(null)
 // 참가자 수 실시간 업데이트 함수
 const updateParticipantCount = async () => {
   try {
-    const response = await api.get(`/studyroom/${route.params.roomId}`)
+    const roomId = studyInfo.value.id || route.params.id
+    const response = await api.get(`/studyroom/${roomId}`)
 
     // 참가자 수만 업데이트 (전체 정보를 다시 로드하지 않고 효율적으로)
     const newCurrentParticipants = response.data.currentParticipant || response.data.current_participant
@@ -506,7 +507,7 @@ const sendParticipantIds = async () => {
 // 집중도 점수 업데이트
 const updateFocusScores = (focusData) => {
   console.log('집중도 업데이트 시작:', focusData)
-  
+
   // 내 집중도 업데이트 - 백엔드 응답 키에 맞춤
   if (focusData.my_focus_score !== undefined) {
     myFocusScore.value = focusData.my_focus_score
