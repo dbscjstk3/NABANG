@@ -612,7 +612,7 @@ import AIChatService from '../services/aiChatService.js'
 // 사용자 정보를 직접 관리하거나 localStorage에서 가져오기
 const user = reactive({
   nickname: localStorage.getItem('userNickname') || '나방이',
-  tier: '번데기',
+  tier: localStorage.getItem('userTier') || '알',
   exp: 750,
   maxExp: 1000,
   expPercent: 75
