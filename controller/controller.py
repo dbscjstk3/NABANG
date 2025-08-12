@@ -95,7 +95,7 @@ class IoTController:
         self.running = True
         cam_check = 0
         # 스터디 시작 메시지
-        self.mqtt.publish_decision({"device_id": self.username, "decision": "study_start"})
+        self.mqtt.publish_decision({"device_id": self.username, "decision": "on"})
         move_servo(0)
         while self.running:
             ret, frame = self.capture.read()
@@ -140,6 +140,9 @@ class IoTController:
                 if context["engagement_long_average"] < 6.0 or context["yawn"] > self.eval.yawn_per_3min or context["eye_closed"] > self.eval.blink_per_3min:
                     # ui 구현시 중요, 콜백의 인자로 'CO2', 'NOISE', 'LIGHT', 'TEMP', 'HUMID'와 같이 딕셔너리 전달
                     self.callback_ui(sensor_value)
+                    
+                    # 서버와 웹 프론트에 집중도 하락을 현재 주변 환경 제어중이라는 메시지 전송, 5분마다 한번 전송하므로 프론트 입장에서는 2~3초 정도 띄우고 다시 돌아가게 설계할것
+                    self.mqtt.publish_decision({"device_id": self.username, "decision": "control"})
                     print("Low engagement!")
 
             time_gap = time.time() - self.global_last_time
@@ -158,9 +161,11 @@ class IoTController:
         #stop이 running인 상황에서 끝나면 메시지를 보낸다
         if self.running:
             if legit:
-                self.mqtt.publish_decision({"device_id": self.username, "decision": "study_done"})
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "off"})
             else:
-                self.mqtt.publish_decision({"device_id": self.username, "decision": "study_interrupted"})
+                # 현재 프론트에서 강제 중단하는 것에 대한 구분을 하지 말라고 해서 동일하게 off로 해둠
+                # self.mqtt.publish_decision({"device_id": self.username, "decision": "stop"})
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "off"})
         
         move_servo(180)
 
