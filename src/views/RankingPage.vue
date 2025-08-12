@@ -166,6 +166,16 @@ const TIER_MAP = {
 const mapTier = (t) => TIER_MAP[t] ?? { label: String(t ?? ''), emoji: '🥚' }
 const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 
+// 분(minutes)을 받아서 시간 기준으로 티어를 결정하는 함수
+const getTierByMinutes = (minutes) => {
+  const hours = minutesToHours(minutes)
+  
+  if (hours >= 300) return TIER_MAP.MOTH        // 300시간 이상 → 나방
+  if (hours >= 200) return TIER_MAP.BUTTERFLY   // 200시간 이상 → 나비  
+  if (hours >= 100) return TIER_MAP.CATERPILLAR // 100시간 이상 → 애벌레
+  return TIER_MAP.EGG                           // 그 외 → 알
+}
+
 // 랭킹 로드
 async function loadRanking() {
   loading.value = true
@@ -192,7 +202,7 @@ async function loadRanking() {
 
     // 기대 DTO: { device_id, pure_study_time } (FastAPI)
     allRanking.value = raw.map((item, idx) => {
-      const t = mapTier(item?.tier) // 없으면 기본값 처리
+      const t = getTierByMinutes(minutes) // 없으면 기본값 처리
       const minutes = Number(
         item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0
       )
