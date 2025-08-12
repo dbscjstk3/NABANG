@@ -12,7 +12,5 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FocusRequestDto {
-    private Long roomId;
     private List<Long> participantIds;
-
 }

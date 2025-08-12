@@ -122,10 +122,6 @@ public class StudyServiceImpl implements  StudyService {
     }
 
     public FocusResponseDto getFocusScores(Long roomId, Long myUserId, FocusRequestDto request) {
-        if (!roomId.equals(request.getRoomId())) {
-            throw new IllegalArgumentException("요청의 roomId가 URL과 일치하지 않습니다.");
-        }
-
         try {
             // 1. userId → deviceId 변환
             List<String> deviceIds = request.getParticipantIds().stream()
