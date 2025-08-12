@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 from urllib.parse import quote_plus
+from pydantic import BaseSettings
+from functools import cached_property
 
 load_dotenv()
 
@@ -40,6 +42,7 @@ class Settings:
     )
 
     REDIS_STREAM_KEY: str = os.getenv("FASTAPI_REDIS_STREAM_KEY", "mqtt_stream")
+    STREAM_MAXLEN: int = 10000
 
     #GMS
     GMS_KEY: str = os.getenv("GMS_KEY")
@@ -64,5 +67,12 @@ class Settings:
         "http://i13a101.p.ssafy.io",      # 운영 도메인
         "https://i13a101.p.ssafy.io",
     ]
+
+    @cached_property
+    def url(self) -> str:
+        if self.REDIS_URL:
+            return self.REDIS_URL
+        pwd = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
+        return f"redis://{pwd}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DATABASE}"
 
 settings = Settings()
