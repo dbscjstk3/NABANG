@@ -10,7 +10,7 @@ KST = ZoneInfo("Asia/Seoul")
 class RedisCacheManager:
     def __init__(self):
         # Redis URL 은 app_config.py 에 설정된 대로
-        self.redis = aioredis.from_url(settings.url, encoding="utf-8", decode_responses=True)
+        self.redis = aioredis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
         self._inited = False
 
     async def init(self):

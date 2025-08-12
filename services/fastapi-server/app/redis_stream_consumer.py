@@ -32,7 +32,7 @@ class RedisStreamReader:
 
     async def connect(self):
         if self.redis is None:
-            self.redis = redis.from_url(settings.url, encoding="utf-8", decode_responses=True)
+            self.redis = redis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
             try:
                 await self.redis.execute_command("SELECT", int(settings.REDIS_DATABASE))
                 logger.info(f"[RedisStreamReader] Selected Redis DB {settings.REDIS_DATABASE}")
