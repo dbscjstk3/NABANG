@@ -33,7 +33,11 @@ export const authService = {
         try {
             const res = await api.post('/auth/verify-signup', {email, code})
             
+            console.log('🔍 회원가입 인증 완료 응답 전체:', res.data)
+
             const d = res?.data?.data ?? res?.data ?? {}
+            console.log('🔍 파싱된 사용자 데이터:', d)
+
             const accessToken  = d.access_token  ?? d.accessToken  ?? d.token ?? ''
             const refreshToken = d.refresh_token ?? d.refreshToken ?? ''
 
@@ -42,19 +46,30 @@ export const authService = {
                 if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
                 localStorage.setItem('isLoggedIn', 'true')
 
+                // 데이터 저장 전 각각 로깅
+                console.log('🔍 저장할 닉네임:', d.nickname)
+                console.log('🔍 저장할 티어:', d.tier)
+                console.log('🔍 저장할 사용자ID:', d.user_id ?? d.userId)
+                console.log('🔍 저장할 경험치:', d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)
+
                 if (d.nickname)  localStorage.setItem('userNickname', d.nickname)
-                if (d.user_id ?? d.userId) localStorage.setItem('userId', (d.user_id ?? d.userId))
+                if (d.user_id ?? d.userId) localStorage.setItem('userId', d.user_id ?? d.userId)
                 if (d.email)     localStorage.setItem('userEmail', d.email)
                 if (d.role)      localStorage.setItem('userRole', d.role)
                 if (d.tier)      localStorage.setItem('userTier', d.tier)
-                if (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)  localStorage.setItem('userExp', (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp))
+                if (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)  localStorage.setItem('userExp', String(d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp))
+
+                // 저장 후 확인
+                console.log('🔍 localStorage에 저장된 닉네임:', localStorage.getItem('userNickname'))
+                console.log('🔍 localStorage에 저장된 티어:', localStorage.getItem('userTier'))
             }
 
             return res.data
-            } catch (error) {
+        } catch (error) {
+            console.error('🔍 회원가입 인증 에러:', error.response?.data || error.message)
             throw error
-            }
-        },
+        }
+    },
 
     // 인증 코드 재발송
     async resendCode(email) {
