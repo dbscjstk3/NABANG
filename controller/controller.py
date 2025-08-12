@@ -5,6 +5,33 @@ from sensor.sensor import SensorReader
 import time
 import cv2
 import os
+from adafruit_servokit import ServoKit
+import busio
+import board
+
+# 전역으로 한 번만 초기화 (필요 최소)
+_i2c = busio.I2C(board.SCL, board.SDA)
+_kit = ServoKit(channels=16, i2c=_i2c, address=0x60)
+
+_kit.servo[0].actuation_range = 180
+_kit.servo[0].set_pulse_width_range(1000, 2000)  # 필요하면 600~2400으로 확장
+
+def move_servo(angle: float, channel: int = 0) -> None:
+    """
+    지정한 채널의 서보를 angle(도)로 즉시 이동시킨다.
+    - angle: 0~180 범위를 권장(초과값은 클램프)
+    - channel: PCA9685 서보 채널 번호 (0~15)
+    """
+    # 안전한 범위로 클램프
+    if angle is None:
+        raise ValueError("angle 값이 필요합니다.")
+    angle = max(0, min(180, float(angle)))
+
+    # 채널 범위 체크
+    if not (0 <= channel <= 15):
+        raise ValueError("channel은 0~15 사이여야 합니다.")
+
+    _kit.servo[channel].angle = angle
 
 # 구현 편의상 stop 호출 이후에 다시 접속할 경우 IoTController를 새로 할당받도록 한다
 # qt에서 해당 부분 반영 바람
@@ -15,11 +42,13 @@ class IoTController:
         self.capture = cv2.VideoCapture(0)
         self.ai = AIEngine()
         self.eval = Evaluator()
-        self.sensor = SensorReader(port='COM4') # 젯슨에 올릴때 변경 바람
+        self.sensor = SensorReader(port='/dev/ttyUSB0')
         self.callback_ui = callback_from_ui
         
         self.running = False
         self.ready = False
+
+        move_servo(180)
     
     # qt에서 호출 입력된 비밀번호와 함께 호출
     # qt에서는 만드시 init 이후에 set_mqtt를 호출하고 그 전까지는 main_loop가 실행되지 않도록 주의
@@ -67,6 +96,7 @@ class IoTController:
         cam_check = 0
         # 스터디 시작 메시지
         self.mqtt.publish_decision({"device_id": self.username, "decision": "study_start"})
+        move_servo(0)
         while self.running:
             ret, frame = self.capture.read()
             if not ret:
@@ -132,6 +162,8 @@ class IoTController:
             else:
                 self.mqtt.publish_decision({"device_id": self.username, "decision": "study_interrupted"})
         
+        move_servo(180)
+
         self.running = False
         self.capture.release()
         self.mqtt.client.loop_stop()
@@ -151,15 +183,12 @@ def formatted_float(x):
         return "0.00"
     return f"{x:.2f}"
         
-
 if __name__ == "__main__":
     controller = IoTController()
 
-    controller.set_mqtt("my123")
+    controller.set_mqtt("ssafy1357")
 
     controller.main_loop(30)
-
-
 
 
 #메모

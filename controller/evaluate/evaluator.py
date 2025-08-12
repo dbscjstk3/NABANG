@@ -13,7 +13,7 @@ class Evaluator:
         self.yawn_per_3min = 3 * self.yawn_timer
         # 눈 깜빡임은 평균 0.25초로 보고됨
         self.blink_timer = fps / 4
-        self.blink_per_3min = 60 * self.blink_per_3min
+        self.blink_per_3min = 60 * self.blink_timer
 
         self.eye_window = deque(maxlen=self.long_window_size)
         self.mouth_window = deque(maxlen=self.long_window_size) # 3분 슬라이딩 윈도우
