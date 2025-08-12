@@ -614,87 +614,76 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { onMounted, onUnmounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import RealtimeService from '../services/realtimeService.js'
 import AIChatService from '../services/aiChatService.js'
 
-const deviceId = ref(localStorage.getItem('deviceId') || 'gochi0001')
+/** ====== 실시간 센서 ====== **/
+const deviceId = ref(localStorage.getItem('deviceId') || 'gochi1001')
 
 const sensorStatus = ref('disconnected') // 'connected'|'disconnected'|'error'|'off'
-const lastUpdate = ref(null)
+const lastUpdate = ref<Date|null>(null)
 
-// ws로 업데이트
+// 화면에 찍을 센서 숫자
+const sensorData = reactive({
+  temperature: 0,
+  humidity: 0,
+  illuminance: 0,
+  noiseLevel: 0, // (메시지에 없으니 0 유지)
+})
+
+// 마지막 업데이트 시간 표시 (WS/HTTP로 받은 lastUpdate 기준)
 const getLastUpdateTime = () => {
   if (!lastUpdate.value) return '--:--'
   const d = lastUpdate.value
   return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
 }
 
-const sensorData = reactive({
-  temperature: 0,
-  humidity: 0,
-  illuminance: 0,
-  noiseLevel: 0, // 지금 메시지엔 없음
-})
-
-const handleWSMessage = (msg) => {
-  // 전체 브로드캐스트 중 내 device만 필터
+// WS 브로드캐스트 수신 처리
+const handleWSMessage = (msg: any) => {
   if (msg.device_id !== deviceId.value) return
 
-  // device on/off 이벤트가 따로 있다면 아래와 같이 처리 (지금은 stream만 브로드캐스트)
-  // if (msg.type === 'device_state') {
-  //   sensorStatus.value = msg.data?.state === 'on' ? 'connected' : 'off'
-  //   return
-  // }
-
-  // 센서 데이터 (redis_stream_consumer에서 broadcast_json한 원본)
   const s = msg.sensor || {}
   const tmp = Number(s.tmp ?? 0)
   const hum = Number(s.humidity ?? 0)
   const ill = Number(s.illuminance ?? 0)
 
   sensorData.temperature = Number.isFinite(tmp) ? Number(tmp.toFixed(2)) : 0
-  sensorData.humidity = Number.isFinite(hum) ? Number(hum.toFixed(2)) : 0
+  sensorData.humidity    = Number.isFinite(hum) ? Number(hum.toFixed(2)) : 0
   sensorData.illuminance = Number.isFinite(ill) ? Number(ill.toFixed(2)) : 0
-  // noiseLevel은 미수신 → 그대로 유지
 
   sensorStatus.value = 'connected'
-  lastUpdate.value = new Date() // KST 타임스템프를 쓰고 싶다면: new Date(msg.timestamp_kst)
+  // 서버에서 내려오는 문자열 타임스탬프가 있으면 그것을 사용
+  lastUpdate.value = msg.timestamp_kst ? new Date(msg.timestamp_kst) : new Date()
 }
 
-const handleWSStatus = (st) => {
-  if (st === 'connected' && sensorStatus.value !== 'off') sensorStatus.value = 'connected'
+const handleWSStatus = (st: string) => {
+  if (st === 'connected'    && sensorStatus.value !== 'off') sensorStatus.value = 'connected'
   if (st === 'disconnected' && sensorStatus.value !== 'off') sensorStatus.value = 'disconnected'
   if (st === 'error') sensorStatus.value = 'error'
 }
 
-
-// 사용자 정보를 직접 관리하거나 localStorage에서 가져오기
+/** ====== 사용자 정보 ====== **/
 const user = reactive({
-  nickname: localStorage.getItem('userNickname'),
-  tier: localStorage.getItem('userTier'),
-  exp: parseInt(localStorage.getItem('userExp')),
-  maxExp: 1000,
+  nickname: localStorage.getItem('userNickname') || '나방이',
+  tier:     localStorage.getItem('userTier') || '알',
+  exp:      parseInt(localStorage.getItem('userExp') || '0'),
+  maxExp:   1000,
   expPercent: 0
 })
-
-// 경험치 퍼센트 계산
 user.expPercent = user.maxExp > 0 ? Math.round((user.exp / user.maxExp) * 100) : 0
-
 console.log('🔍 StudyRoomPage user 정보:', user)
 
+/** ====== 챗봇 ====== **/
 const isLoadingAI = ref(false)
 const aiAdvice = ref('')
 const showGoalModal = ref(false)
 
-// 챗봇 관련 변수들
 const showChatbot = ref(false)
 const newMessage = ref('')
-const chatMessages = ref([])
-const chatMessagesContainer = ref(null)
+const chatMessages = ref<any[]>([])
+const chatMessagesContainer = ref<HTMLElement|null>(null)
 
-// 빠른 질문 버튼들
 const quickQuestions = ref([
   '집중력 높이는 방법?',
   '공부 계획 세우기',
@@ -704,142 +693,92 @@ const quickQuestions = ref([
   '시간 관리 팁'
 ])
 
-const dailyStats = reactive({
-  studyTime: 4.5,
-  targetTime: 6,
-  achievement: 75
-})
+/** ====== 데일리/위클리 통계 ====== **/
+const dailyStats = reactive({ studyTime: 4.5, targetTime: 6,  achievement: 75 })
+const weeklyStats = reactive({ studyTime: 28,  targetTime: 35, achievement: 80 })
 
-const weeklyStats = reactive({
-  studyTime: 28,
-  targetTime: 35,
-  achievement: 80
-})
+const goalSettings = reactive({ daily: 6, weekly: 35 })
 
-const goalSettings = reactive({
-  daily: 6,
-  weekly: 35
-})
-
-// 현재 날짜 기준 캘린더 생성 함수
+/** ====== 캘린더 ====== **/
 const generateCalendarDates = () => {
   const now = new Date()
   const year = now.getFullYear()
-  const month = now.getMonth() // 0부터 시작 (0 = 1월)
-
-  // 해당 월의 마지막 날짜 구하기
+  const month = now.getMonth()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
-
-  // 해당 월의 첫 번째 날이 무슨 요일인지 구하기 (0 = 일요일)
   const firstDayOfWeek = new Date(year, month, 1).getDay()
+  const dates:any[] = []
 
-  const dates = []
-
-  // 이전 달의 마지막 날들로 빈 칸 채우기
   const prevMonth = month === 0 ? 11 : month - 1
   const prevYear = month === 0 ? year - 1 : year
   const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate()
-
   for (let i = firstDayOfWeek - 1; i >= 0; i--) {
     const day = daysInPrevMonth - i
     dates.push({
       date: `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-      day: day,
-      hasStudy: Math.random() > 0.7, // 이전 달은 학습 빈도 낮게
-      studyTime: Math.random() > 0.7 ? (Math.random() * 4 + 1).toFixed(1) : 0,
-      focus: Math.random() > 0.7 ? Math.floor(Math.random() * 30) + 50 : 0,
+      day,
+      hasStudy: Math.random() > 0.7,
+      studyTime: 0,
+      focus: 0,
       isCurrentMonth: false
     })
   }
 
-  // 현재 달의 날짜들
   const today = now.getDate()
   for (let day = 1; day <= daysInMonth; day++) {
     const isFutureDate = day > today
     const isToday = day === today
-
-    // 오늘 날짜는 dailyStats 값을 사용, 나머지는 랜덤 생성
     let hasStudy, studyTime, focus
-
     if (isFutureDate) {
-      hasStudy = false
-      studyTime = 0
-      focus = 0
+      hasStudy = false; studyTime = 0; focus = 0
     } else if (isToday) {
-      // 오늘 날짜는 dailyStats 값 사용
-      hasStudy = true // dailyStats가 있다는 것은 학습이 있다는 의미
+      hasStudy = true
       studyTime = dailyStats.studyTime.toString()
-      focus = Math.floor(dailyStats.achievement * 0.8 + 20) // achievement를 기반으로 집중도 계산 (20-100%)
+      focus = Math.floor(dailyStats.achievement * 0.8 + 20)
     } else {
-      // 과거 날짜는 랜덤 생성
       hasStudy = Math.random() > 0.3
       studyTime = hasStudy ? (Math.random() * 6 + 1).toFixed(1) : 0
       focus = hasStudy ? Math.floor(Math.random() * 40) + 60 : 0
     }
-
     dates.push({
       date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-      day: day,
-      hasStudy: hasStudy,
-      studyTime: studyTime,
-      focus: focus,
-      isCurrentMonth: true,
-      isToday: isToday,
-      isFutureDate: isFutureDate
+      day, hasStudy, studyTime, focus,
+      isCurrentMonth: true, isToday, isFutureDate
     })
   }
 
-  // 다음 달의 첫 번째 날들로 나머지 칸 채우기 (총 42칸이 되도록)
-  const totalCells = 42 // 6주 * 7일
+  const totalCells = 42
   const remainingCells = totalCells - dates.length
   const nextMonth = month === 11 ? 0 : month + 1
   const nextYear = month === 11 ? year + 1 : year
-
   for (let day = 1; day <= remainingCells; day++) {
     dates.push({
       date: `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-      day: day,
-      hasStudy: false, // 다음 달은 미래이므로 학습 데이터 없음
-      studyTime: 0,
-      focus: 0,
-      isCurrentMonth: false,
-      isFutureDate: true
+      day, hasStudy: false, studyTime: 0, focus: 0, isCurrentMonth: false, isFutureDate: true
     })
   }
-
   return dates
 }
-
-// Large calendar with study time and focus data
 const calendarDates = ref(generateCalendarDates())
 
-// 현재 월과 연도 표시 함수
 const getCurrentMonthYear = () => {
   const now = new Date()
-  return now.toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: 'long'
-  })
+  return now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })
 }
 
-// 공부 상태 관련 변수
+/** ====== 공부 상태/알림 ====== **/
 const isStudying = ref(false)
 const showNotification = ref(false)
 const notificationMessage = ref('')
 const notificationEnter = ref(false)
-let notificationTimer = null
+let notificationTimer: any = null
 
-// 날짜 상세 팝업 관련 변수
 const showDateDetail = ref(false)
-const selectedDate = ref(null)
+const selectedDate = ref<any|null>(null)
 
-// 날짜 클릭 핸들러
-const openDateDetail = (date) => {
-  // 미래 날짜이거나 학습이 없는 날은 상세 데이터 생성하지 않음
+const openDateDetail = (date:any) => {
   if (date.isFutureDate || !date.hasStudy) {
     selectedDate.value = { ...date }
   } else {
-    // 더 상세한 데이터 생성 (실제로는 API에서 가져올 데이터)
     selectedDate.value = {
       ...date,
       detailedStats: {
@@ -847,230 +786,124 @@ const openDateDetail = (date) => {
         breakTime: (Math.random() * 2).toFixed(1),
         sessionCount: Math.floor(Math.random() * 4) + 1,
         avgSessionTime: (parseFloat(date.studyTime) / (Math.floor(Math.random() * 4) + 1)).toFixed(1),
-        peakFocusTime: `${Math.floor(Math.random() * 12) + 9}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`,
+        peakFocusTime: `${Math.floor(Math.random() * 12) + 9}:${Math.floor(Math.random() * 60).toString().padStart(2,'0')}`,
         subjects: [
-          { name: '수학', time: (Math.random() * 2 + 1).toFixed(1), color: 'bg-blue-100 text-blue-700' },
-          { name: '영어', time: (Math.random() * 2 + 1).toFixed(1), color: 'bg-green-100 text-green-700' },
-          { name: '국어', time: (Math.random() * 1.5 + 0.5).toFixed(1), color: 'bg-purple-100 text-purple-700' }
-        ].slice(0, Math.floor(Math.random() * 3) + 1),
-        hourlyFocus: Array.from({ length: 24 }, (_, i) => ({
-          hour: i,
-          focus: Math.random() > 0.7 ? Math.floor(Math.random() * 40) + 60 : 0
-        })).filter(h => h.focus > 0)
+          { name: '수학', time: (Math.random()*2+1).toFixed(1), color: 'bg-blue-100 text-blue-700' },
+          { name: '영어', time: (Math.random()*2+1).toFixed(1), color: 'bg-green-100 text-green-700' },
+          { name: '국어', time: (Math.random()*1.5+0.5).toFixed(1), color: 'bg-purple-100 text-purple-700' }
+        ].slice(0, Math.floor(Math.random()*3)+1),
+        hourlyFocus: Array.from({length:24},(_,i)=>({hour:i, focus: Math.random() > 0.7 ? Math.floor(Math.random()*40)+60 : 0})).filter(h=>h.focus>0)
       }
     }
   }
   showDateDetail.value = true
 }
+const closeDateDetail = () => { showDateDetail.value = false; selectedDate.value = null }
 
-// 팝업 닫기
-const closeDateDetail = () => {
-  showDateDetail.value = false
-  selectedDate.value = null
-}
-
-// 공부 상태 토글 함수
 const toggleStudy = () => {
   isStudying.value = !isStudying.value
-
-  // 알림 메시지 설정
   notificationMessage.value = isStudying.value ? '공부를 시작합니다!' : '공부를 종료했습니다!'
-
-  // 알림 표시
   showNotification.value = true
-
-  // 애니메이션을 위한 지연
   setTimeout(() => {
     notificationEnter.value = true
-
-    // 5초 후 알림 숨기기
     clearTimeout(notificationTimer)
     notificationTimer = setTimeout(() => {
       notificationEnter.value = false
-
-      // 페이드 아웃 후 완전히 제거
-      setTimeout(() => {
-        showNotification.value = false
-      }, 500)
+      setTimeout(() => { showNotification.value = false }, 500)
     }, 5000)
   }, 10)
 }
 
-// 현재 시간 포맷팅 함수
 const getCurrentTime = () => {
   const now = new Date()
-  const hours = now.getHours().toString().padStart(2, '0')
-  const minutes = now.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
+  return `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
 }
 
-// 챗봇 토글 함수
-const toggleChatbot = () => {
-  showChatbot.value = !showChatbot.value
-}
+/** ====== 챗봇 ====== **/
+const toggleChatbot = () => { showChatbot.value = !showChatbot.value }
 
-// OpenAI API 호출 함수
-const callOpenAI = async (message) => {
-  // 사용자 컨텍스트 정보 수집
+const callOpenAI = async (message:string) => {
   const userContext = {
     dailyStudyTime: `${dailyStats.studyTime}시간`,
     dailyTarget: `${dailyStats.targetTime}시간`,
     weeklyStudyTime: `${weeklyStats.studyTime}시간`,
     focus: `${averageFocus.value}%`
   }
-
-  // 학습 관련 프롬프트로 향상
-  const enhancedMessage = AIChatService.enhancePromptForStudy(message, userContext)
-
-  return await AIChatService.sendMessage(enhancedMessage)
+  const enhanced = AIChatService.enhancePromptForStudy(message, userContext)
+  return await AIChatService.sendMessage(enhanced)
 }
 
-// 메시지 전송 함수
 const sendMessage = async () => {
   if (!newMessage.value.trim() || isLoadingAI.value) return
-
   const userMessage = newMessage.value.trim()
-  const messageId = Date.now()
-
-  // 사용자 메시지 추가
-  chatMessages.value.push({
-    id: messageId,
-    type: 'user',
-    content: userMessage,
-    timestamp: new Date()
-  })
-
-  // 입력창 초기화
+  const id = Date.now()
+  chatMessages.value.push({ id, type: 'user', content: userMessage, timestamp: new Date() })
   newMessage.value = ''
-
-  // 스크롤을 아래로
   scrollToBottom()
-
-  // AI 응답 요청
   isLoadingAI.value = true
-
   try {
     const aiResponse = await callOpenAI(userMessage)
-
-    // AI 응답 추가
-    chatMessages.value.push({
-      id: messageId + 1,
-      type: 'ai',
-      content: aiResponse,
-      timestamp: new Date()
-    })
-
-    // 스크롤을 아래로
+    chatMessages.value.push({ id: id+1, type: 'ai', content: aiResponse, timestamp: new Date() })
     scrollToBottom()
   } finally {
     isLoadingAI.value = false
   }
 }
 
-// 빠른 질문 전송 함수
-const sendQuickMessage = (question) => {
-  newMessage.value = question
-  sendMessage()
-}
-
-// 시간 포맷팅 함수
-const formatTime = (date) => {
-  const hours = date.getHours().toString().padStart(2, '0')
-  const minutes = date.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
-}
-
-// 채팅 스크롤을 아래로 이동
+const sendQuickMessage = (q:string) => { newMessage.value = q; sendMessage() }
+const formatTime = (d:Date) => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
 const scrollToBottom = () => {
-  setTimeout(() => {
-    if (chatMessagesContainer.value) {
-      chatMessagesContainer.value.scrollTop = chatMessagesContainer.value.scrollHeight
-    }
-  }, 100)
+  setTimeout(()=>{ if (chatMessagesContainer.value) chatMessagesContainer.value.scrollTop = chatMessagesContainer.value.scrollHeight }, 100)
 }
 
-const adjustGoal = (type, amount) => {
-  if (type === 'daily') {
-    goalSettings.daily = Math.max(0.5, Math.min(12, goalSettings.daily + amount))
-  } else if (type === 'weekly') {
-    goalSettings.weekly = Math.max(1, Math.min(70, goalSettings.weekly + amount))
-  }
+/** ====== 목표 저장 ====== **/
+const adjustGoal = (type:'daily'|'weekly', amount:number) => {
+  if (type === 'daily')  goalSettings.daily  = Math.max(0.5, Math.min(12, goalSettings.daily  + amount))
+  if (type === 'weekly') goalSettings.weekly = Math.max(1,   Math.min(70, goalSettings.weekly + amount))
 }
-
 const saveGoals = () => {
   dailyStats.targetTime = goalSettings.daily
   weeklyStats.targetTime = goalSettings.weekly
-
-  // 달성률 재계산
   dailyStats.achievement = Math.round((dailyStats.studyTime / dailyStats.targetTime) * 100)
   weeklyStats.achievement = Math.round((weeklyStats.studyTime / weeklyStats.targetTime) * 100)
-
   showGoalModal.value = false
-  console.log('목표 저장됨:', goalSettings)
 }
 
-const getTierEmoji = (tier) => {
-  const tierEmojis = {
-    '알': '🥚',
-    '애벌레': '🐛',
-    '번데기': '🛡️',
-    '나방': '🦋',
-    '팅커벨': '🧚'
-  }
-  return tierEmojis[tier] || '🥚'
-}
+const getTierEmoji = (tier:string) => ({
+  '알':'🥚','애벌레':'🐛','번데기':'🛡️','나방':'🦋','팅커벨':'🧚'
+}[tier] || '🥚')
 
-// IoT 센서 데이터 (추후 백엔드에서 가져올 예정)
-const sensorData = reactive({
-  temperature: 23.5,
-  humidity: 45,
-  illuminance: 420,
-  noiseLevel: 38
-})
-
-// 마지막 업데이트 시간 포맷팅
-const getLastUpdateTime = () => {
-  const now = new Date()
-  const hours = now.getHours().toString().padStart(2, '0')
-  const minutes = now.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
-}
-
-// 집중도 그래프 데이터
+/** ====== 미니 포커스 그래프 ====== **/
 const miniFocusPoints = ref('')
-const miniFocusY = ref([])
+const miniFocusY = ref<number[]>([])
 const averageFocus = ref(0)
-
 const updateMiniFocusGraph = () => {
-  const dates = calendarDates.value.slice(-7) // 최근 7일 데이터만 사용
-  miniFocusY.value = dates.map(date => date.focus)
+  const dates:any[] = calendarDates.value.slice(-7)
+  miniFocusY.value = dates.map(d => d.focus)
   miniFocusPoints.value = dates.map((_, i) => `${i * 13 + 5},${miniFocusY.value[i]}`).join(' ')
-  averageFocus.value = Math.round(miniFocusY.value.reduce((sum, val) => sum + val, 0) / miniFocusY.value.length)
+  const sum = miniFocusY.value.reduce((a,b)=>a+b,0)
+  averageFocus.value = Math.round(sum / (miniFocusY.value.length || 1))
 }
-
-// 컴포넌트 마운트 시 집중도 그래프 업데이트
 updateMiniFocusGraph()
 
+/** ====== 마운트 시 최신값 페치 + WS 연결 ====== **/
 onMounted(async () => {
-  // 초기값(빈 화면 방지): HTTP 최신값 1회
   try {
     const latest = await RealtimeService.fetchLatest(deviceId.value)
     const s = latest.sensor || {}
     sensorData.temperature = Number(Number(s.tmp ?? 0).toFixed(2))
-    sensorData.humidity = Number(Number(s.humidity ?? 0).toFixed(2))
+    sensorData.humidity    = Number(Number(s.humidity ?? 0).toFixed(2))
     sensorData.illuminance = Number(Number(s.illuminance ?? 0).toFixed(2))
     sensorStatus.value = 'connected'
     lastUpdate.value = latest.timestamp_kst ? new Date(latest.timestamp_kst) : new Date()
   } catch {
-    // 데이터 없으면 그대로 두고 WS에서 갱신되길 대기
+    // 데이터가 아직 없을 수 있음 → WS에서 갱신 대기
   }
-
-  // WS 연결
   RealtimeService.connect(handleWSMessage, handleWSStatus)
 })
 
 onUnmounted(() => {
   RealtimeService.disconnect()
 })
-
 </script>
+
