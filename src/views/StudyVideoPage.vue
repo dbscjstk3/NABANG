@@ -320,7 +320,7 @@ const finishStudyRoom = async () => {
     console.log('스터디룸 종료 시도:', studyInfo.value.id)
     
     // 스터디룸 종료 API 호출
-    const response = await api.delete(`/studyroom/${studyInfo.value.id}/finish`)
+    const response = await api.patch(`/studyroom/${studyInfo.value.id}/finish`)
     
     console.log('종료 API 응답 상태:', response.status)
     
