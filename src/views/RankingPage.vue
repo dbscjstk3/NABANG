@@ -170,10 +170,10 @@ const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 const getTierByMinutes = (minutes) => {
   const hours = minutesToHours(minutes)
   
-  if (hours >= 300) return TIER_MAP.MOTH        // 300시간 이상 → 나방
-  if (hours >= 200) return TIER_MAP.BUTTERFLY   // 200시간 이상 → 나비  
-  if (hours >= 100) return TIER_MAP.CATERPILLAR // 100시간 이상 → 애벌레
-  return TIER_MAP.EGG                           // 그 외 → 알
+  if (hours >= 300) return TIER_MAP.MOTH.emoji        // 300시간 이상 → 나방
+  if (hours >= 200) return TIER_MAP.BUTTERFLY.emoji   // 200시간 이상 → 나비  
+  if (hours >= 100) return TIER_MAP.CATERPILLAR.emoji // 100시간 이상 → 애벌레
+  return TIER_MAP.EGG.emoji                           // 그 외 → 알
 }
 
 // 랭킹 로드
