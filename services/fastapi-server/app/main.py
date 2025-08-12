@@ -25,6 +25,7 @@ from ranking_api import router as ranking_router
 from summary_api import router as summary_router
 from routers.focus import router as focus_router
 from redis_cache import redis_cache
+from ranking_sync import sync_mongo_daily_to_redis
 
 from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
@@ -114,6 +115,24 @@ stream_reader = RedisStreamReader(
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
 
+async def _warm_ranking_cache():
+    try:
+        logger.info("[warmup] start: Mongo→Redis ranking sync")
+        await sync_mongo_daily_to_redis(date_str="today", dry_run=False)
+        logger.info("[warmup] done")
+    except Exception as e:
+        logger.exception("[warmup] failed: %s", e)
+
+async def _periodic_sync():
+    # 5분마다 동기화 (선택)
+    while True:
+        try:
+            await sync_mongo_daily_to_redis(date_str="today", dry_run=False)
+            logger.info("[periodic-sync] refreshed")
+        except Exception as e:
+            logger.warning("[periodic-sync] failed: %s", e)
+        await asyncio.sleep(300)
+
 # ---- Startup / Shutdown ----
 @app.on_event("startup")
 async def _startup_tasks():
@@ -128,6 +147,10 @@ async def _startup_tasks():
         asyncio.create_task(aggregator.start())
     if mqtt_manager:
         asyncio.create_task(mqtt_manager.start())
+
+    asyncio.create_task(_warm_ranking_cache())
+    asyncio.create_task(_periodic_sync())
+
     logger.info("✅ Startup tasks launched")
 
 @app.on_event("shutdown")
