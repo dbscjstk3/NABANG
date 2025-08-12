@@ -32,7 +32,7 @@ public class StudyServiceImpl implements  StudyService {
     private final DeviceMappingServiceImpl deviceMappingServiceImpl;
     private final RestTemplate restTemplate;
 
-    @Value("${fastapi.base-url:http://localhost:8000}")
+    @Value("${fastapi.base-url:http://i13a101.p.ssafy.io/api/fastapi}")
     private String fastapiBaseUrl;
 
     public StudyResponseDto createStudyRoom(StudyCreateRequestDto requestDto) {
@@ -156,7 +156,7 @@ public class StudyServiceImpl implements  StudyService {
             }
 
             // 2. FastAPI 서버에 요청
-            String fastApiUrl = fastapiBaseUrl + "/api/fastapi/focus";
+            String fastApiUrl = fastapiBaseUrl + "/focus";
             log.info("FastAPI 서버 요청 URL: {}", fastApiUrl);
             
             FastApiFocusRequestDto fastApiRequest = new FastApiFocusRequestDto(deviceIds);
