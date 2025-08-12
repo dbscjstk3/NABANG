@@ -160,7 +160,7 @@ const TIER_MAP = {
   EGG:         { label: '알',     emoji: '🥚' },
   CATERPILLAR: { label: '애벌레', emoji: '🐛' },
   PUPA:        { label: '번데기', emoji:  '🟠' },
-  MOTH:        { label: '나방',   emoji: '🪰' },
+  MOTH:        { label: '나방',   emoji: '🦋' },
   QUEEN:       { label: '팅커벨',     emoji: '🧚‍♀️✨' },
 }
 
