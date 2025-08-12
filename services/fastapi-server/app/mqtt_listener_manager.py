@@ -10,6 +10,7 @@ from app_config import settings
 from redis_publisher import publish_to_redis
 from websocket_manager import manager
 from zoneinfo import ZoneInfo
+from device_registry import device_registry
 
 KST = ZoneInfo("Asia/Seoul")
 
@@ -31,34 +32,44 @@ class MQTTListenerManager:
         else:
             logger.warning(f"[MQTT] 연결 실패 (rc={rc})")
 
-        def _make_on_message(self, loop):
-            def on_message(client, userdata, msg):
-                try:
-                    payload = msg.payload.decode()
-                    data = json.loads(payload)
-                    topic = msg.topic or ""
+            def _make_on_message(self, loop):
+        def on_message(client, userdata, msg):
+            try:
+                payload = msg.payload.decode()
+                data = json.loads(payload)
+                topic = msg.topic or ""
 
-                    # 공통 정규화
-                    data["device_id"] = str(data.get("device_id", "unknown"))
+                device_id = str(data.get("device_id", "unknown"))
+                data["device_id"] = device_id
 
-                    # decision 토픽이면 WS로 브로드캐스트
-                    if topic.endswith("/decision"):
+                # ✅ decision 토픽: WS 브로드캐스트 (등록 디바이스만)
+                if topic.endswith("/decision"):
+                    async def _handle_decision():
+                        if not await device_registry.is_known_device(device_id):
+                            # 미등록 디바이스면 무시
+                            return
                         evt = {
                             "_type": "decision",
-                            "device_id": data.get("device_id"),
+                            "device_id": device_id,
                             "decision": str(data.get("decision", "")).lower(),
                             "timestamp_kst": datetime.now(KST).isoformat(timespec="seconds"),
                         }
-                        asyncio.run_coroutine_threadsafe(manager.broadcast_json(evt), loop)
+                        await manager.broadcast_json(evt)
+                    asyncio.run_coroutine_threadsafe(_handle_decision(), loop)
+                    return
+
+                # ✅ 센서 데이터: 등록 디바이스만 Redis로 퍼블리시
+                async def _handle_sensor():
+                    if not await device_registry.is_known_device(device_id):
                         return
-
-                    # 그 외(= 센서 데이터 스트림)는 기존대로 Redis로 퍼블리시
                     data["timestamp"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-                    asyncio.run_coroutine_threadsafe(publish_to_redis(data), loop)
+                    await publish_to_redis(data)
+                asyncio.run_coroutine_threadsafe(_handle_sensor(), loop)
 
-                except Exception as e:
-                    logger.error(f"[MQTT] 메시지 처리 실패: {e}")
+            except Exception as e:
+                logger.error(f"[MQTT] 메시지 처리 실패: {e}")
         return on_message
+
 
 
     async def start(self):
