@@ -341,7 +341,7 @@ const currentUser = ref(getUserInfo())
 const participants = ref([])
 
 // 내 집중도 상태
-const myFocusScore = ref(85) // 기본값
+const myFocusScore = ref(0) // 백엔드에서 받아올 값으로 초기화
 
 // 집중도 업데이트 인터벌
 let focusUpdateInterval = null
@@ -469,17 +469,21 @@ const sendParticipantIds = async () => {
 
 // 집중도 점수 업데이트
 const updateFocusScores = (focusData) => {
-  // 내 집중도 업데이트
-  if (focusData.myFocusScore !== undefined) {
-    myFocusScore.value = focusData.myFocusScore
+  console.log('집중도 업데이트 시작:', focusData)
+  
+  // 내 집중도 업데이트 - 백엔드 응답 키에 맞춤
+  if (focusData.my_focus_score !== undefined) {
+    myFocusScore.value = focusData.my_focus_score
+    console.log('내 집중도 업데이트됨:', myFocusScore.value)
   }
   
-  // 다른 참여자들의 집중도 업데이트
-  if (focusData.participantFocusScores) {
+  // 다른 참여자들의 집중도 업데이트 - 백엔드 응답 키에 맞춤
+  if (focusData.participant_focus_scores) {
     participants.value.forEach(participant => {
-      const focusScore = focusData.participantFocusScores[participant.id]
+      const focusScore = focusData.participant_focus_scores[participant.id]
       if (focusScore !== undefined) {
         participant.focusScore = focusScore
+        console.log(`참여자 ${participant.name} 집중도 업데이트됨:`, focusScore)
       }
     })
   }
