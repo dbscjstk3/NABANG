@@ -202,10 +202,10 @@ async function loadRanking() {
 
     // 기대 DTO: { device_id, pure_study_time } (FastAPI)
     allRanking.value = raw.map((item, idx) => {
-      const t = getTierByMinutes(minutes) // 없으면 기본값 처리
       const minutes = Number(
         item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0
       )
+      const t = getTierByMinutes(minutes) // 없으면 기본값 처리
       const deviceId = item?.deviceId ?? item?.device_id
       return {
         key: deviceId ?? `${item?.nickname ?? '유저'}-${idx}`,
