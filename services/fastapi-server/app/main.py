@@ -8,7 +8,6 @@ import uvicorn
 from typing import Optional, Dict, Any, List
 from enum import Enum
 
-import redis.asyncio as redis 
 from fastapi import FastAPI, HTTPException, Depends, WebSocket, WebSocketDisconnect, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -115,30 +114,28 @@ stream_reader = RedisStreamReader(
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
 
-# ------------시작 이벤트--------------------
+# ---- Startup / Shutdown ----
 @app.on_event("startup")
-async def start_mongo_transfer():
-    # 백그라운드에서 Redis -> MongoDB 이관 루프 실행
-    asyncio.create_task(mongo_transfer.transfer_loop())
-    # 시간별/일별 집계 루프 실행
-    asyncio.create_task(aggregator.start())
-    logger.info("✅ Background tasks started")
+async def _startup_tasks():
+    # Redis 초기화
+    await redis_cache.init()
+    # Stream Reader 시작
+    await stream_reader.start()
+    # 선택 모듈들 실행
+    if mongo_transfer:
+        asyncio.create_task(mongo_transfer.transfer_loop())
+    if aggregator:
+        asyncio.create_task(aggregator.start())
+    if mqtt_manager:
+        asyncio.create_task(mqtt_manager.start())
+    logger.info("✅ Startup tasks launched")
 
-@app.on_event("startup")
-async def _init_redis():
-    try:
-        await redis_cache.init()
-        logger.info("✅ Redis init complete (DB selected)")
-    except Exception as e:
-        logger.exception("❌ Redis init failed: %s", e)
-        raise
-
-# Shutdown cleanup
 @app.on_event("shutdown")
-async def on_shutdown():
+async def _shutdown_tasks():
     await stream_reader.stop()
-    if getattr(mqtt_manager, "is_running", False):
+    if mqtt_manager and getattr(mqtt_manager, "is_running", False):
         await mqtt_manager.stop()
+    logger.info("🛑 Shutdown done")
 
 # ---------- 엔드포인트 ----------
 @api_router.get("/health")
@@ -295,16 +292,16 @@ async def verify_token(current_user: dict = Depends(get_current_user)):
 @api_router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
+    # 최근 N개 보내기(옵션)
     try:
         recent_messages = await stream_reader.get_recent_messages(count=5)
         for message in reversed(recent_messages):
-            await manager.send_personal_message(json.dumps(message), websocket)
+            await manager.send_personal_message(json.dumps(message, ensure_ascii=False), websocket)
     except Exception as e:
         logger.warning(f"[WebSocket] 최근 메시지 전송 에러: {e}")
     try:
         while True:
-            data = await websocket.receive_text()
-            logger.info(f"[WebSocket] 클라이언트로부터 수신: {data}")
+            await websocket.receive_text()  # ping 소비
     except WebSocketDisconnect:
         manager.disconnect(websocket)
     except Exception as e:
@@ -314,59 +311,41 @@ async def websocket_endpoint(websocket: WebSocket):
 # WebSocket with JWT auth
 @api_router.websocket("/ws/auth")
 async def websocket_auth_endpoint(websocket: WebSocket, token: Optional[str] = None):
-    if not token:
-        await websocket.close(code=4001, reason="Token required")
+    if not token or not jwt_validator.validate_token(token):
+        await websocket.close(code=4001, reason="Invalid or missing token")
         return
-    if not jwt_validator.validate_token(token):
-        await websocket.close(code=4001, reason="Invalid token")
-        return
-    email = jwt_validator.extract_email(token)
-    if not email:
-        await websocket.close(code=4001, reason="Invalid token payload")
-        return
+    email = jwt_validator.extract_email(token) or "unknown"
     await manager.connect(websocket)
-    logger.info(f"[WebSocket Auth] User {email} connected")
+    logger.info(f"[WebSocket Auth] {email} connected")
     try:
         recent_messages = await stream_reader.get_recent_messages(count=5)
         for message in reversed(recent_messages):
-            await manager.send_personal_message(json.dumps(message), websocket)
-    except Exception as e:
-        logger.warning(f"[WebSocket Auth] Error sending recent messages: {e}")
-    try:
+            await manager.send_personal_message(json.dumps(message, ensure_ascii=False), websocket)
         while True:
-            data = await websocket.receive_text()
-            logger.info(f"[WebSocket Auth] Received from {email}: {data}")
+            await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(websocket)
-        logger.info(f"[WebSocket Auth] User {email} disconnected")
+        logger.info(f"[WebSocket Auth] {email} disconnected")
     except Exception as e:
         logger.error(f"[WebSocket Auth] Connection error for {email}: {e}")
         manager.disconnect(websocket)
 
 
-# ---------- Redis Stream Reader 제어 API ----------
-# Redis Stream Reader control
+
+# ---- Stream Reader control ----
 @api_router.post("/stream_reader/start")
 async def start_stream():
     if stream_reader.running:
         return {"message": "Stream reader already running"}
-    try:
-        await stream_reader.start()
-        return {"message": "Stream reader started"}
-    except Exception as e:
-        logger.error(f"Stream reader 시작 실패: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to start stream reader: {e}")
+    await stream_reader.start()
+    return {"message": "Stream reader started"}
 
 @api_router.post("/stream_reader/stop")
 async def stop_stream():
     if not stream_reader.running:
         return {"message": "Stream reader already stopped"}
-    try:
-        await stream_reader.stop()
-        return {"message": "Stream reader stopped"}
-    except Exception as e:
-        logger.error(f"Stream reader 중지 실패: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to stop stream reader: {e}")
+    await stream_reader.stop()
+    return {"message": "Stream reader stopped"}
 
 @api_router.get("/stream_reader/status")
 def stream_status():
