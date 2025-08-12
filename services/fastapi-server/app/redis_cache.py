@@ -129,4 +129,30 @@ class RedisCacheManager:
         seconds = int((reset_time - now).total_seconds())
         await self.redis.expire(key, seconds)
 
+    async def get_today_device_score_minutes(self, device_id: str) -> int:
+        """KST 키의 ZSCORE(분)"""
+        await self.init()
+        key = self._today_key_kst("ranking:study_time_device")
+        score = await self.redis.zscore(key, device_id)
+        return int(score or 0)
+
+    async def find_latest_by_device_from_stream(self, device_id: str, scan_count: int = 50) -> dict | None:
+        """최근 stream에서 device_id 일치하는 첫 레코드(최신)"""
+        await self.init()
+        entries = await self.redis.xrevrange(settings.REDIS_STREAM_KEY, count=scan_count)
+        for _id, fields in entries:
+            # 역직렬화
+            obj = {"_stream_id": _id}
+            for k, v in fields.items():
+                if isinstance(v, str) and v and v[0] in "{[":
+                    try:
+                        obj[k] = json.loads(v)
+                        continue
+                    except Exception:
+                        pass
+                obj[k] = v
+            if obj.get("device_id") == device_id:
+                return obj
+        return None
+
 redis_cache = RedisCacheManager()
