@@ -1,24 +1,36 @@
-# app/redis_strea_consumer.py
+# app/redis_stream_consumer.py
 
 import asyncio
 import redis.asyncio as redis
 import logging
 import json
-from typing import List
+from typing import List, Optional, Any
 from app_config import settings
 from websocket_manager import manager
+from redis_cache import redis_cache
 
 logger = logging.getLogger(__name__)
 
+def _to_int(val: Any) -> Optional[int]:
+    if val is None:
+        return None
+    try:
+        return int(val)
+    except Exception:
+        try:
+            return int(float(val))
+        except Exception:
+            return None
+
 class RedisStreamReader:
     def __init__(
-        self,
-        redis_host: str = "redis",
-        redis_port: int = 6379,
-        stream_key: str = settings.REDIS_STREAM_KEY,
-        last_id: str = "$",        # 새로 들어오는 것만 (초기 과도한 전송 방지)
-        read_count: int = 10,
-        block_ms: int = 1000,
+            self,
+            redis_host: str = "redis",
+            redis_port: int = 6379,
+            stream_key: str = settings.REDIS_STREAM_KEY,
+            last_id: str = "$",        # 새로 들어오는 것만
+            read_count: int = 10,
+            block_ms: int = 1000,
     ):
         self.redis_host = redis_host
         self.redis_port = redis_port
@@ -26,9 +38,9 @@ class RedisStreamReader:
         self.last_id = last_id
         self.read_count = read_count
         self.block_ms = block_ms
-        self.redis: redis.Redis | None = None
+        self.redis: Optional[redis.Redis] = None
         self.running: bool = False
-        self.task: asyncio.Task | None = None
+        self.task: Optional[asyncio.Task] = None
 
     async def connect(self):
         if self.redis is None:
@@ -45,11 +57,12 @@ class RedisStreamReader:
         data = {"_stream_id": message_id}
         for key, value in fields.items():
             try:
-                if isinstance(value, str) and (value.startswith("{") or value.startswith("[")):
+                if isinstance(value, str) and value and value[0] in "{[":
                     data[key] = json.loads(value)
                 else:
                     data[key] = value
-            except Exception:
+            except Exception as e:
+                logger.debug(f"[RedisStreamReader] JSON parse skip: {key} err={e}")
                 data[key] = value
         return data
 
@@ -65,21 +78,39 @@ class RedisStreamReader:
                     count=self.read_count,
                     block=self.block_ms,
                 )
-                if streams:
-                    for _, entries in streams:
-                        for message_id, fields in entries:
-                            parsed = self.parse_stream_message(message_id, fields)
-                            try:
-                                await manager.broadcast_json(parsed)
-                            except Exception as e:
-                                logger.warning(f"[RedisStreamReader] WebSocket broadcast 실패: {e}")
-                            self.last_id = message_id
+
+                if not streams:
+                    continue
+
+                for _, entries in streams:
+                    for message_id, fields in entries:
+                        parsed = self.parse_stream_message(message_id, fields)
+
+                        # ✅ 랭킹 갱신(오늘 KST 기준) — 최댓값 유지
+                        try:
+                            dev = parsed.get("device_id")
+                            mins_int = _to_int(parsed.get("pure_study_time"))
+                            if dev and mins_int is not None:
+                                await redis_cache.set_study_time_device_max(str(dev), mins_int)
+                        except Exception as e:
+                            logger.warning(f"[RedisStreamReader] ranking update failed: {e}")
+
+                        # ✅ WS 방송
+                        try:
+                            await manager.broadcast_json(parsed)
+                        except Exception as e:
+                            logger.warning(f"[RedisStreamReader] WebSocket broadcast 실패: {e}")
+
+                        # ✅ 오프셋 진전 (에러와 무관하게 최신까지 전진)
+                        self.last_id = message_id
+
             except asyncio.CancelledError:
                 logger.info("[RedisStreamReader] _read_loop 취소됨")
                 break
             except Exception as e:
-                logger.error(f"[RedisStreamReader] 에러 발생: {e}. 1초 후 재시도.")
+                logger.error(f"[RedisStreamReader] 루프 에러: {e}. 1초 후 재시도.")
                 await asyncio.sleep(1)
+
         logger.info("[RedisStreamReader] 읽기 루프 종료")
 
     async def start(self):

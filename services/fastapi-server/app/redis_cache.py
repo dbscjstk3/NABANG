@@ -94,6 +94,18 @@ class RedisCacheManager:
         # KST 자정 만료가 직관적
         await self.redis.expire(key, self._seconds_until_midnight_kst())
 
+    async def set_study_time_device_max(self, device_id: str, minutes: int):
+        """오늘(KST) 디바이스 순공시간(분)을 점수로 설정. 단조 증가 가정 → 최댓값 유지"""
+        await self.init()
+        key = self._today_key_kst("ranking:study_time_device")
+        try:
+            # Redis >=5: GT 사용 가능(더 큰 값만 갱신)
+            await self.redis.zadd(key, {device_id: float(minutes)}, gt=True)
+        except TypeError:
+            # 일부 드라이버에서 gt 옵션 미지원 시, 그냥 세팅
+            await self.redis.zadd(key, {device_id: float(minutes)})
+        await self.redis.expire(key, self._seconds_until_midnight_kst())
+
     async def get_study_time_ranking_device(self, top_n: int):
         await self.init()
         key = self._today_key_kst("ranking:study_time_device")
