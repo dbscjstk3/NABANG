@@ -47,7 +47,7 @@ export const authService = {
                 if (d.email)     localStorage.setItem('userEmail', d.email)
                 if (d.role)      localStorage.setItem('userRole', d.role)
                 if (d.tier)      localStorage.setItem('userTier', d.tier)
-                if (d.ex_point ?? d.exPoint ?? d.exp)  localStorage.setItem('userExp', (d.ex_point ?? d.exPoint ?? d.exp))
+                if (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)  localStorage.setItem('userExp', (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp))
             }
 
             return res.data
@@ -91,7 +91,7 @@ export const authService = {
             if (d.email)     localStorage.setItem('userEmail', d.email)
             if (d.role)      localStorage.setItem('userRole', d.role)
             if (d.tier)      localStorage.setItem('userTier', d.tier)
-            if (d.ex_point ?? d.exPoint ?? d.exp)   localStorage.setItem('userExp', d.ex_point ?? d.exPoint ?? d.exp)
+            if (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)   localStorage.setItem('userExp', d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)
 
             return response.data
 

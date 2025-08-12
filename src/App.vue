@@ -108,7 +108,8 @@ const handleLogin = (loginData) => {
   user.email = loginData.email
   user.role = loginData.role
   user.tier = loginData.tier
-  user.exp = loginData.exp || 750
+  user.exp = loginData.exp || 0
+  user.maxExp = loginData.maxExp || 1000
 
   // localStorage에 사용자 정보 저장
   localStorage.setItem('userNickname', loginData.nickname)
@@ -117,10 +118,12 @@ const handleLogin = (loginData) => {
   localStorage.setItem('userRole', loginData.role)
   localStorage.setItem('userTier', loginData.tier)
   localStorage.setItem('userExp', loginData.exp)
+  localStorage.setItem('userMaxExp', loginData.maxExp || 1000)
   localStorage.setItem('user', JSON.stringify(user))
 
   console.log('🔍 업데이트 후 user.nickname:', user.nickname)
   console.log('🔍 업데이트 후 user.exp:', user.exp)
+  console.log('🔍 업데이트 후 user.maxExp:', user.maxExp)
   console.log('🔍 저장된 localStorage:', localStorage.getItem('userNickname'))
 
   isLoggedIn.value = true

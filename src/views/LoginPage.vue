@@ -120,8 +120,8 @@ const handleLogin = async () => {
       userId: d.user_id ?? d.userId,
       role: d.role,
       tier: d.tier,
-      exp: d.ex_point ?? d.exPoint ?? d.exp,
-      maxExp: 1000
+      exp: d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp ?? 30000,
+      maxExp: 1000,
     }
 
     console.log('🔍 추출된 사용자 정보:', userInfo)
