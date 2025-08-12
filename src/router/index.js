@@ -75,27 +75,38 @@ const router = createRouter({
   routes,
 })
 
-// 로그인 상태 체크
+// 로그인 상태 체크 함수
 const isLoggedIn = () => {
   const savedLoginState = localStorage.getItem("isLoggedIn")
   const accessToken = localStorage.getItem("accessToken")
-  return savedLoginState === "true" && accessToken
+
+  // 로그인 상태와 토큰이 모두 있어야 로그인된 것으로 판단
+  return savedLoginState === "true" && !!accessToken
 }
 
-// 네비게이션 가드
+// 네비게이션 가드 - 페이지 이동 전에 인증 확인
 router.beforeEach((to, from, next) => {
-  // 페이지 타이틀 설정
+  // 페이지 제목 설정
   document.title = to.meta.title || "나방"
 
-  // 로그인이 필요한 페이지 체크
-  if (to.meta.requiresAuth && !isLoggedIn()) {
-    next("/login")
-  } else {
+  // 인증이 필요한 페이지인지 확인
+  if (to.meta.requiresAuth) {
+    if (isLoggedIn()) {
+      // 로그인되어 있으면 정상 진행
+      console.log(`✅ 인증된 사용자의 페이지 접근: ${to.path}`)
       next()
+    } else {
+      // 로그인되어 있지 않으면 로그인 페이지로 리디렉션
+      console.log(`🔒 인증이 필요한 페이지 접근 차단: ${to.path}`)
+      next({
+        name: "Login",
+        query: { redirect: to.fullPath } // 로그인 후 원래 페이지로 돌아갈 수 있도록 경로 저장
+      })
+    }
+  } else {
+    // 인증이 필요하지 않은 페이지는 바로 진행
+    next()
   }
-  
-  // 임시: 모든 페이지 접근 허용 (개발용)
-  next()
 })
 
 export default router
