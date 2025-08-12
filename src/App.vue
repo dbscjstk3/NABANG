@@ -66,6 +66,7 @@ onMounted(() => {
       user.email = localStorage.getItem('userEmail')
       user.role = localStorage.getItem('userRole')
       user.tier = localStorage.getItem('userTier') || '번데기'
+      user.exp = localStorage.getItem('userExp') ? parseInt(localStorage.getItem('userExp')) : 750
     }
 
     console.log('🔍 로그인 상태 복원 완료:', user.nickname)
@@ -101,6 +102,7 @@ const handleLogin = (loginData) => {
   console.log('🔍 받은 사용자 ID:', loginData.userId)
   console.log('🔍 받은 역할:', loginData.role)
   console.log('🔍 받은 티어:', loginData.tier)
+  console.log('🔍 받은 경험치:', loginData.exp)
 
   // 사용자 정보 업데이트
   user.nickname = loginData.nickname
@@ -108,6 +110,7 @@ const handleLogin = (loginData) => {
   user.email = loginData.email
   user.role = loginData.role
   user.tier = loginData.tier
+  user.exp = loginData.exp || 750
 
   // localStorage에 사용자 정보 저장
   localStorage.setItem('userNickname', loginData.nickname)
@@ -115,9 +118,11 @@ const handleLogin = (loginData) => {
   localStorage.setItem('userEmail', loginData.email)
   localStorage.setItem('userRole', loginData.role)
   localStorage.setItem('userTier', loginData.tier)
+  localStorage.setItem('userExp', loginData.exp || 750)
   localStorage.setItem('user', JSON.stringify(user))
 
   console.log('🔍 업데이트 후 user.nickname:', user.nickname)
+  console.log('🔍 업데이트 후 user.exp:', user.exp)
   console.log('🔍 저장된 localStorage:', localStorage.getItem('userNickname'))
 
   isLoggedIn.value = true
