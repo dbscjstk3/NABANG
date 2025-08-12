@@ -11,6 +11,7 @@ import com.nabang.user.entity.User;
 import com.nabang.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -30,6 +31,9 @@ public class StudyServiceImpl implements  StudyService {
     private final UserRepository userRepository;
     private final DeviceMappingServiceImpl deviceMappingServiceImpl;
     private final RestTemplate restTemplate;
+
+    @Value("${fastapi.base-url:http://localhost:8000}")
+    private String fastapiBaseUrl;
 
     public StudyResponseDto createStudyRoom(StudyCreateRequestDto requestDto) {
         Study study = requestDto.toEntity();
@@ -122,21 +126,28 @@ public class StudyServiceImpl implements  StudyService {
     }
 
     public FocusResponseDto getFocusScores(Long roomId, Long myUserId, FocusRequestDto request) {
+        log.info("집중도 요청 시작 - roomId: {}, myUserId: {}, participantIds: {}", roomId, myUserId, request.getParticipantIds());
+        
         try {
             // 1. userId → deviceId 변환
             List<String> deviceIds = request.getParticipantIds().stream()
                     .map(userId -> {
                         try {
-                            return deviceMappingServiceImpl.getDeviceIdForUser(userId);
+                            String deviceId = deviceMappingServiceImpl.getDeviceIdForUser(userId);
+                            log.debug("사용자 {} -> 디바이스 ID: {}", userId, deviceId);
+                            return deviceId;
                         } catch (Exception e) {
-                            // 매핑되지 않은 사용자는 건너뛰기
+                            log.warn("사용자 {}의 디바이스 ID 매핑 실패: {}", userId, e.getMessage());
                             return null;
                         }
                     })
                     .filter(deviceId -> deviceId != null) // null 값 제거
                     .collect(Collectors.toList());
 
+            log.info("변환된 디바이스 ID 목록: {}", deviceIds);
+
             if (deviceIds.isEmpty()) {
+                log.warn("디바이스 ID가 없음 - 기본값 반환");
                 // deviceId가 없으면 기본값 반환
                 return FocusResponseDto.builder()
                         .myFocusScore(0)
@@ -145,12 +156,19 @@ public class StudyServiceImpl implements  StudyService {
             }
 
             // 2. FastAPI 서버에 요청
+            String fastApiUrl = fastapiBaseUrl + "/api/fastapi/focus";
+            log.info("FastAPI 서버 요청 URL: {}", fastApiUrl);
+            
             FastApiFocusRequestDto fastApiRequest = new FastApiFocusRequestDto(deviceIds);
+            log.info("FastAPI 요청 데이터: {}", fastApiRequest);
+            
             ResponseEntity<FastApiFocusResponseDto[]> fastApiResponse = restTemplate.postForEntity(
-                    "http://localhost:8000/api/fastapi/focus",
+                    fastApiUrl,
                     fastApiRequest,
                     FastApiFocusResponseDto[].class
             );
+
+            log.info("FastAPI 응답 상태: {}", fastApiResponse.getStatusCode());
 
             // 3. 응답 처리
             String myDeviceId = null;
