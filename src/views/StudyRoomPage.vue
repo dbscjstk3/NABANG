@@ -497,13 +497,24 @@
           <!-- Sensor Status -->
           <div class="mt-6 p-4 bg-gray-50 rounded-2xl border border-gray-100">
             <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
-                <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                <span class="text-sm font-medium text-gray-700">센서 상태: 정상</span>
-              </div>
-              <div class="text-xs text-gray-500">
-                마지막 업데이트: {{ getLastUpdateTime() }}
-              </div>
+                <div class="flex items-center space-x-2">
+                  <div class="w-3 h-3 rounded-full animate-pulse"
+                      :class="{
+                        'bg-green-500': sensorStatus === 'connected',
+                          'bg-yellow-500': sensorStatus === 'disconnected',
+                          'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
+                        }"></div>
+                  <span class="text-sm font-medium text-gray-700">
+                    센서 상태:
+                    <span v-if="sensorStatus==='connected'">정상</span>
+                    <span v-else-if="sensorStatus==='off'">종료</span>
+                    <span v-else-if="sensorStatus==='disconnected'">연결 대기</span>
+                    <span v-else>오류</span>
+                  </span>
+                </div>
+                <div class="text-xs text-gray-500">
+                  마지막 업데이트: {{ getLastUpdateTime() }}
+                </div>
             </div>
           </div>
         </div>
@@ -604,7 +615,59 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
+import RealtimeService from '../services/realtimeService.js'
 import AIChatService from '../services/aiChatService.js'
+
+const deviceId = ref(localStorage.getItem('deviceId') || 'gochi0001')
+
+const sensorStatus = ref('disconnected') // 'connected'|'disconnected'|'error'|'off'
+const lastUpdate = ref(null)
+
+// ws로 업데이트
+const getLastUpdateTime = () => {
+  if (!lastUpdate.value) return '--:--'
+  const d = lastUpdate.value
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
+}
+
+const sensorData = reactive({
+  temperature: 0,
+  humidity: 0,
+  illuminance: 0,
+  noiseLevel: 0, // 지금 메시지엔 없음
+})
+
+const handleWSMessage = (msg) => {
+  // 전체 브로드캐스트 중 내 device만 필터
+  if (msg.device_id !== deviceId.value) return
+
+  // device on/off 이벤트가 따로 있다면 아래와 같이 처리 (지금은 stream만 브로드캐스트)
+  // if (msg.type === 'device_state') {
+  //   sensorStatus.value = msg.data?.state === 'on' ? 'connected' : 'off'
+  //   return
+  // }
+
+  // 센서 데이터 (redis_stream_consumer에서 broadcast_json한 원본)
+  const s = msg.sensor || {}
+  const tmp = Number(s.tmp ?? 0)
+  const hum = Number(s.humidity ?? 0)
+  const ill = Number(s.illuminance ?? 0)
+
+  sensorData.temperature = Number.isFinite(tmp) ? Number(tmp.toFixed(2)) : 0
+  sensorData.humidity = Number.isFinite(hum) ? Number(hum.toFixed(2)) : 0
+  sensorData.illuminance = Number.isFinite(ill) ? Number(ill.toFixed(2)) : 0
+  // noiseLevel은 미수신 → 그대로 유지
+
+  sensorStatus.value = 'connected'
+  lastUpdate.value = new Date() // KST 타임스템프를 쓰고 싶다면: new Date(msg.timestamp_kst)
+}
+
+const handleWSStatus = (st) => {
+  if (st === 'connected' && sensorStatus.value !== 'off') sensorStatus.value = 'connected'
+  if (st === 'disconnected' && sensorStatus.value !== 'off') sensorStatus.value = 'disconnected'
+  if (st === 'error') sensorStatus.value = 'error'
+}
 
 
 // 사용자 정보를 직접 관리하거나 localStorage에서 가져오기
@@ -987,4 +1050,27 @@ const updateMiniFocusGraph = () => {
 
 // 컴포넌트 마운트 시 집중도 그래프 업데이트
 updateMiniFocusGraph()
+
+onMounted(async () => {
+  // 초기값(빈 화면 방지): HTTP 최신값 1회
+  try {
+    const latest = await RealtimeService.fetchLatest(deviceId.value)
+    const s = latest.sensor || {}
+    sensorData.temperature = Number(Number(s.tmp ?? 0).toFixed(2))
+    sensorData.humidity = Number(Number(s.humidity ?? 0).toFixed(2))
+    sensorData.illuminance = Number(Number(s.illuminance ?? 0).toFixed(2))
+    sensorStatus.value = 'connected'
+    lastUpdate.value = latest.timestamp_kst ? new Date(latest.timestamp_kst) : new Date()
+  } catch {
+    // 데이터 없으면 그대로 두고 WS에서 갱신되길 대기
+  }
+
+  // WS 연결
+  RealtimeService.connect(handleWSMessage, handleWSStatus)
+})
+
+onUnmounted(() => {
+  RealtimeService.disconnect()
+})
+
 </script>
