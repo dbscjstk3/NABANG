@@ -507,16 +507,16 @@ const sendParticipantIds = async () => {
 const updateFocusScores = (focusData) => {
   console.log('집중도 업데이트 시작:', focusData)
   
-  // 내 집중도 업데이트 - 백엔드 응답 키에 맞춤
-  if (focusData.my_focus_score !== undefined) {
-    myFocusScore.value = focusData.my_focus_score
+  // 내 집중도 업데이트 - 백엔드 DTO camelCase에 맞춤
+  if (focusData.myFocusScore !== undefined) {
+    myFocusScore.value = focusData.myFocusScore
     console.log('내 집중도 업데이트됨:', myFocusScore.value)
   }
   
-  // 다른 참여자들의 집중도 업데이트 - 백엔드 응답 키에 맞춤
-  if (focusData.participant_focus_scores) {
+  // 다른 참여자들의 집중도 업데이트 - 백엔드 DTO camelCase에 맞춤
+  if (focusData.participantFocusScores) {
     participants.value.forEach(participant => {
-      const focusScore = focusData.participant_focus_scores[participant.id]
+      const focusScore = focusData.participantFocusScores[participant.id]
       if (focusScore !== undefined) {
         participant.focusScore = focusScore
         console.log(`참여자 ${participant.name} 집중도 업데이트됨:`, focusScore)
