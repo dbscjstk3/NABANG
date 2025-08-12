@@ -425,7 +425,6 @@ const sendParticipantIds = async () => {
     const participantIds = [currentUser.value.id, ...participants.value.map(p => p.id)]
     
     const response = await api.post(`/studyroom/${roomId}/participants/focus`, {
-      roomId: Number(roomId),
       participantIds: participantIds
     })
     
