@@ -1,9 +1,10 @@
 # app/redis_cache.py
-
-import time
 from datetime import datetime, timedelta, time as dtime
+from zoneinfo import ZoneInfo
 import redis.asyncio as aioredis
 from app_config import settings
+
+KST = ZoneInfo("Asia/Seoul")
 
 class RedisCacheManager:
     def __init__(self):
@@ -13,6 +14,14 @@ class RedisCacheManager:
             encoding="utf-8",
             decode_responses=True
         )
+
+    async def init(self):
+        # DB를 확실히 1로 고정
+        try:
+            await self.redis.execute_command("SELECT", int(getattr(settings, "REDIS_DATABASE", 1)))
+        except Exception:
+            # settings.REDIS_DATABASE 없으면 URL에서 /db 쓰는 케이스 -> 그냥 패스
+            pass
 
     # 1) 센서 원시 스트림에 저장 + maxlen + 키 TTL 재설정
     async def add_to_stream(self, data: dict):
@@ -39,31 +48,43 @@ class RedisCacheManager:
         await self.redis.hset(key, mapping=stats)
         await self.redis.expire(key, 5 * 60)
 
-    # 내부 헬퍼: 자정(UTC)까지 남은 초 계산
+    # 자정(UTC)까지 남은 초 (기존 유지: 다른 TTL들에 사용)
     def _seconds_until_midnight_utc(self) -> int:
         now = datetime.utcnow()
         tomorrow = (now + timedelta(days=1)).date()
-        midnight = datetime.combine(tomorrow, dtime.min)
-        return int((midnight - now).total_seconds())
+        midnight_utc = datetime.combine(tomorrow, dtime.min)
+        return int((midnight_utc - now).total_seconds())
 
-    # 4) 순 공부시간 누적합 랭킹: Sorted Set + 자정까지 TTL
-    async def incr_study_time(self, device_id: int, user_id: str, minutes: float):
-        today = datetime.utcnow().strftime("%Y%m%d")
-        key = f"ranking:study_time:{today}"
+    def _seconds_until_midnight_kst(self) -> int:
+        now = datetime.now(KST)
+        tomorrow = (now + timedelta(days=1)).date()
+        midnight_kst = datetime.combine(tomorrow, dtime.min, tzinfo=KST)
+        return int((midnight_kst - now).total_seconds())
+
+    # ✅ KST 기준 오늘 YYYYMMDD 키 생성 (핵심)
+    def _today_key_kst(self, prefix: str) -> str:
+        today_kst = datetime.now(KST).strftime("%Y%m%d")
+        return f"{prefix}:{today_kst}"
+
+    # (참고) 사용자 기준 랭킹도 동일하게 KST로
+    async def incr_study_time(self, device_id: str, user_id: str, minutes: float):
+        await self.init()
+        key = self._today_key_kst("ranking:study_time")
         await self.redis.zincrby(key, minutes, user_id)
-        # 자정에 키 만료되도록 TTL 설정
-        ttl = self._seconds_until_midnight_utc()
-        await self.redis.expire(key, ttl)
+        await self.redis.expire(key, self._seconds_until_midnight_kst())
 
+    # 순공 누적(디바이스 기준)
     async def incr_study_time_device(self, device_id: str, minutes: float):
-        today = datetime.utcnow().strftime("%Y%m%d")
-        key = f"ranking:study_time_device:{today}"
+        await self.init()
+        key = self._today_key_kst("ranking:study_time_device")  # ✅ KST 기준
         await self.redis.zincrby(key, minutes, device_id)
+        # TTL은 자정(UTC)로 두셔도 되고, KST 24:00로 바꾸고 싶으면 별도 로직 추가
         await self.redis.expire(key, self._seconds_until_midnight_utc())
 
+    # 랭킹 조회(디바이스 기준)
     async def get_study_time_ranking_device(self, top_n: int):
-        today = datetime.utcnow().strftime("%Y%m%d")
-        key = f"ranking:study_time_device:{today}"
+        await redis_cache.init()
+        key = self._today_key_kst("ranking:study_time_device")  # ✅ KST 기준
         return await self.redis.zrevrange(key, 0, top_n - 1, withscores=True)
 
     # 5) 실시간 집중도 랭킹: Sorted Set + 자정까지 TTL
