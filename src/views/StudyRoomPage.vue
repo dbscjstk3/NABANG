@@ -10,7 +10,7 @@
           </div>
           <h3 class="text-2xl font-bold text-gray-800 mb-1">{{ user.nickname }}</h3>
           <p class="text-orange-600 font-semibold text-lg mb-4">{{ user.tier }}</p>
-          
+
           <!-- Experience Bar -->
           <div class="mb-6">
             <div class="flex justify-between text-sm text-gray-600 mb-2">
@@ -18,54 +18,54 @@
               <span>{{ user.exp }}/{{ user.maxExp }}</span>
             </div>
             <div class="bg-gray-100 rounded-full h-4 overflow-hidden">
-              <div 
-                class="bg-gradient-to-r from-orange-400 to-orange-500 h-4 rounded-full transition-all duration-500" 
-                :style="`width: ${user.expPercent}%`"
+              <div
+                  class="bg-gradient-to-r from-orange-400 to-orange-500 h-4 rounded-full transition-all duration-500"
+                  :style="`width: ${user.expPercent}%`"
               ></div>
             </div>
           </div>
 
           <!-- Study Button -->
-          <button 
-            @click="toggleStudy"
-            class="w-full py-4 rounded-2xl font-bold text-xl mb-4 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
-            :class="isStudying ? 
-              'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white' : 
+          <button
+              @click="toggleStudy"
+              class="w-full py-4 rounded-2xl font-bold text-xl mb-4 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+              :class="isStudying ?
+              'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white' :
               'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white'"
           >
             {{ isStudying ? '공부 중' : '공부하기' }}
           </button>
 
           <!-- Goal Setting Button -->
-          <button 
-            @click="showGoalModal = true"
-            class="w-full bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white py-3 rounded-2xl font-semibold transition-all transform hover:scale-105 shadow-md hover:shadow-lg"
+          <button
+              @click="showGoalModal = true"
+              class="w-full bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white py-3 rounded-2xl font-semibold transition-all transform hover:scale-105 shadow-md hover:shadow-lg"
           >
             목표 시간 설정
           </button>
         </div>
 
-                         <!-- AI 챗봇 -->
+        <!-- AI 챗봇 -->
         <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-3xl shadow-lg p-6 border border-emerald-200 mb-6">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-xl font-bold text-gray-800">🤖 AI 학습 코치</h3>
-            <button 
-              @click="toggleChatbot"
-              class="text-emerald-600 hover:text-emerald-700 transition-colors text-xl"
+            <button
+                @click="toggleChatbot"
+                class="text-emerald-600 hover:text-emerald-700 transition-colors text-xl"
             >
               {{ showChatbot ? '📥' : '💬' }}
             </button>
           </div>
-          
+
           <!-- 축소된 상태 -->
           <div v-if="!showChatbot" class="text-center">
             <div class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
               <span class="text-white text-xl font-bold">AI</span>
             </div>
             <p class="text-gray-700 text-sm mb-3">학습에 대해 궁금한 것이 있나요?</p>
-            <button 
-              @click="showChatbot = true"
-              class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            <button
+                @click="showChatbot = true"
+                class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
             >
               채팅 시작하기
             </button>
@@ -74,9 +74,9 @@
           <!-- 확장된 채팅 상태 -->
           <div v-if="showChatbot" class="space-y-4">
             <!-- 채팅 메시지 영역 -->
-            <div 
-              ref="chatMessagesContainer"
-              class="bg-white rounded-2xl p-4 h-[32rem] overflow-y-auto border border-emerald-200 shadow-sm space-y-3"
+            <div
+                ref="chatMessagesContainer"
+                class="bg-white rounded-2xl p-4 h-[32rem] overflow-y-auto border border-emerald-200 shadow-sm space-y-3"
             >
               <!-- 초기 메시지 -->
               <div v-if="chatMessages.length === 0" class="text-center text-gray-500 text-sm py-8">
@@ -85,18 +85,18 @@
                 </div>
                 안녕하세요! 학습에 관해 무엇이든 물어보세요 😊
               </div>
-              
+
               <!-- 채팅 메시지들 -->
-              <div 
-                v-for="message in chatMessages" 
-                :key="message.id"
-                class="flex mb-4"
-                :class="message.type === 'user' ? 'justify-end' : 'justify-start'"
+              <div
+                  v-for="message in chatMessages"
+                  :key="message.id"
+                  class="flex mb-4"
+                  :class="message.type === 'user' ? 'justify-end' : 'justify-start'"
               >
-                <div 
-                  class="max-w-xs rounded-2xl px-4 py-3 shadow-sm"
-                  :class="message.type === 'user' 
-                    ? 'bg-emerald-500 text-white' 
+                <div
+                    class="max-w-xs rounded-2xl px-4 py-3 shadow-sm"
+                    :class="message.type === 'user'
+                    ? 'bg-emerald-500 text-white'
                     : 'bg-gray-100 text-gray-800'"
                 >
                   <!-- AI 메시지 헤더 -->
@@ -106,17 +106,17 @@
                     </div>
                     <span class="text-xs text-gray-500">코치</span>
                   </div>
-                  
+
                   <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ message.content }}</p>
-                  <div 
-                    class="text-xs mt-1"
-                    :class="message.type === 'user' ? 'text-emerald-100' : 'text-gray-500'"
+                  <div
+                      class="text-xs mt-1"
+                      :class="message.type === 'user' ? 'text-emerald-100' : 'text-gray-500'"
                   >
                     {{ formatTime(message.timestamp) }}
                   </div>
                 </div>
               </div>
-              
+
               <!-- 로딩 메시지 -->
               <div v-if="isLoadingAI" class="flex justify-start mb-4">
                 <div class="bg-gray-100 rounded-2xl px-4 py-3 shadow-sm">
@@ -140,12 +140,12 @@
 
             <!-- 빠른 질문 버튼들 -->
             <div class="flex flex-wrap gap-2 mb-3">
-              <button 
-                v-for="quickQuestion in quickQuestions"
-                :key="quickQuestion"
-                @click="sendQuickMessage(quickQuestion)"
-                :disabled="isLoadingAI"
-                class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+              <button
+                  v-for="quickQuestion in quickQuestions"
+                  :key="quickQuestion"
+                  @click="sendQuickMessage(quickQuestion)"
+                  :disabled="isLoadingAI"
+                  class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
               >
                 {{ quickQuestion }}
               </button>
@@ -154,17 +154,17 @@
             <!-- 메시지 입력 영역 -->
             <div class="flex space-x-2">
               <input
-                v-model="newMessage"
-                @keypress.enter="sendMessage"
-                :disabled="isLoadingAI"
-                type="text"
-                placeholder="메시지를 입력하세요..."
-                class="flex-1 bg-white border border-emerald-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent disabled:opacity-50"
+                  v-model="newMessage"
+                  @keypress.enter="sendMessage"
+                  :disabled="isLoadingAI"
+                  type="text"
+                  placeholder="메시지를 입력하세요..."
+                  class="flex-1 bg-white border border-emerald-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent disabled:opacity-50"
               />
               <button
-                @click="sendMessage"
-                :disabled="isLoadingAI || !newMessage.trim()"
-                class="bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-300 text-white p-2 rounded-xl transition-colors"
+                  @click="sendMessage"
+                  :disabled="isLoadingAI || !newMessage.trim()"
+                  class="bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-300 text-white p-2 rounded-xl transition-colors"
               >
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
@@ -187,7 +187,7 @@
                 <span class="text-orange-600 text-sm font-bold">DAY</span>
               </div>
             </div>
-            
+
             <div class="text-center mb-6">
               <div class="text-4xl font-bold text-orange-600 mb-2">{{ dailyStats.studyTime }}시간</div>
               <div class="text-gray-500">목표: {{ dailyStats.targetTime }}시간</div>
@@ -201,9 +201,9 @@
                 </span>
               </div>
               <div class="bg-gray-100 rounded-full h-3 overflow-hidden">
-                <div 
-                  class="bg-gradient-to-r from-orange-400 to-orange-500 h-3 rounded-full transition-all duration-500" 
-                  :style="`width: ${Math.min(dailyStats.achievement, 100)}%`"
+                <div
+                    class="bg-gradient-to-r from-orange-400 to-orange-500 h-3 rounded-full transition-all duration-500"
+                    :style="`width: ${Math.min(dailyStats.achievement, 100)}%`"
                 ></div>
               </div>
             </div>
@@ -217,7 +217,7 @@
                 <span class="text-blue-600 text-sm font-bold">WEEK</span>
               </div>
             </div>
-            
+
             <div class="text-center mb-6">
               <div class="text-4xl font-bold text-blue-600 mb-2">{{ weeklyStats.studyTime }}시간</div>
               <div class="text-gray-500">목표: {{ weeklyStats.targetTime }}시간</div>
@@ -231,9 +231,9 @@
                 </span>
               </div>
               <div class="bg-gray-100 rounded-full h-3 overflow-hidden">
-                <div 
-                  class="bg-gradient-to-r from-blue-400 to-blue-500 h-3 rounded-full transition-all duration-500" 
-                  :style="`width: ${Math.min(weeklyStats.achievement, 100)}%`"
+                <div
+                    class="bg-gradient-to-r from-blue-400 to-blue-500 h-3 rounded-full transition-all duration-500"
+                    :style="`width: ${Math.min(weeklyStats.achievement, 100)}%`"
                 ></div>
               </div>
             </div>
@@ -258,40 +258,40 @@
               </div>
             </div>
           </div>
-          
+
           <!-- Calendar Grid -->
           <div class="space-y-4">
             <!-- Days of week -->
             <div class="grid grid-cols-7 gap-3 mb-4">
-              <div v-for="day in ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']" :key="day" 
+              <div v-for="day in ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']" :key="day"
                    class="text-center font-bold text-gray-700 py-3 bg-gray-50 rounded-xl border border-gray-100">
                 {{ day }}
               </div>
             </div>
-            
+
             <!-- Calendar dates -->
             <div class="grid grid-cols-7 gap-3">
               <div v-for="date in calendarDates" :key="date.date" class="aspect-square">
                 <div @click="openDateDetail(date)" class="h-full rounded-2xl p-3 hover:shadow-lg transition-all cursor-pointer border-2 flex flex-col justify-between transform hover:scale-105"
                      :class="[
-                       date.isToday ? 'bg-gradient-to-br from-blue-100 to-blue-200 border-blue-400 ring-2 ring-blue-300' : 
+                       date.isToday ? 'bg-gradient-to-br from-blue-100 to-blue-200 border-blue-400 ring-2 ring-blue-300' :
                        date.isFutureDate ? 'bg-gray-50 border-gray-200 opacity-50' :
-                       date.hasStudy ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:border-orange-300' : 
+                       date.hasStudy ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:border-orange-300' :
                        'bg-gray-50 border-gray-200 hover:border-gray-300 hover:bg-gray-100',
                        !date.isCurrentMonth ? 'opacity-40' : ''
                      ]">
-                  
+
                   <!-- Date number -->
                   <div class="text-right">
                     <span class="font-bold text-lg" :class="[
-                      date.isToday ? 'text-blue-700' : 
+                      date.isToday ? 'text-blue-700' :
                       date.isFutureDate ? 'text-gray-400' :
                       date.hasStudy ? 'text-orange-700' : 'text-gray-500'
                     ]">
                       {{ date.day }}
                     </span>
                   </div>
-                  
+
                   <!-- Study info -->
                   <div v-if="date.hasStudy" class="space-y-1">
                     <div class="text-xs text-orange-600 font-bold bg-orange-100 px-2 py-1 rounded-full text-center">
@@ -301,12 +301,12 @@
                       {{ date.focus }}%
                     </div>
                   </div>
-                  
+
                   <!-- Future date -->
                   <div v-else-if="date.isFutureDate" class="text-xs text-gray-300 text-center font-medium">
                     예정
                   </div>
-                  
+
                   <!-- Empty state -->
                   <div v-else class="text-xs text-gray-400 text-center font-medium">
                     휴식
@@ -327,7 +327,7 @@
                   {{ selectedDate?.date }} 학습 상세
                 </h3>
                 <p class="text-gray-500 mt-1">
-                  {{ selectedDate?.isCurrentMonth ? '현재 달' : '다른 달' }} · 
+                  {{ selectedDate?.isCurrentMonth ? '현재 달' : '다른 달' }} ·
                   {{ selectedDate?.hasStudy ? '학습 완료' : '휴식일' }}
                 </p>
               </div>
@@ -348,7 +348,7 @@
                 <h4 class="text-xl font-semibold text-gray-700 mb-2">미래 날짜</h4>
                 <p class="text-gray-500">아직 도래하지 않은 날짜입니다.</p>
               </div>
-              
+
               <!-- 학습이 없는 날 -->
               <div v-else-if="!selectedDate?.hasStudy" class="text-center py-8">
                 <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -406,7 +406,7 @@
                       과목별 학습시간
                     </h5>
                     <div class="space-y-2">
-                      <div v-for="subject in selectedDate?.detailedStats?.subjects" :key="subject.name" 
+                      <div v-for="subject in selectedDate?.detailedStats?.subjects" :key="subject.name"
                            class="flex items-center justify-between">
                         <div class="flex items-center">
                           <span class="inline-block w-3 h-3 rounded-full mr-2" :class="subject.color.split(' ')[0]"></span>
@@ -425,10 +425,10 @@
                     시간대별 집중도
                   </h5>
                   <div class="grid grid-cols-12 gap-1">
-                    <div v-for="hour in Array.from({length: 24}, (_, i) => i)" :key="hour" 
+                    <div v-for="hour in Array.from({length: 24}, (_, i) => i)" :key="hour"
                          class="text-center">
                       <div class="h-16 bg-gray-200 rounded-lg mb-1 relative overflow-hidden">
-                        <div v-if="selectedDate?.detailedStats?.hourlyFocus?.find(h => h.hour === hour)" 
+                        <div v-if="selectedDate?.detailedStats?.hourlyFocus?.find(h => h.hour === hour)"
                              class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-green-400 to-green-300 rounded-lg transition-all duration-500"
                              :style="{ height: `${(selectedDate.detailedStats.hourlyFocus.find(h => h.hour === hour)?.focus || 0)}%` }">
                         </div>
@@ -447,7 +447,7 @@
 
             <!-- Modal Footer -->
             <div class="sticky bottom-0 bg-white rounded-b-3xl border-t border-gray-100 p-6">
-              <button @click="closeDateDetail" 
+              <button @click="closeDateDetail"
                       class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-2xl transition-colors">
                 닫기
               </button>
@@ -458,7 +458,7 @@
         <!-- IoT Environment Sensors -->
         <div class="bg-white rounded-3xl shadow-lg p-8 border border-gray-100 hover:shadow-xl transition-shadow">
           <h3 class="text-xl font-bold text-gray-800 mb-6">🌡️ 환경 센서 데이터</h3>
-          
+
           <!-- Sensor Grid -->
           <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <!-- Temperature -->
@@ -468,7 +468,7 @@
               <div class="text-gray-700 font-medium">실내 온도</div>
               <div class="text-xs text-gray-500 mt-1">적정: 20-25°C</div>
             </div>
-            
+
             <!-- Humidity -->
             <div class="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl border border-blue-100 hover:shadow-md transition-shadow">
               <div class="text-4xl mb-3">💧</div>
@@ -476,7 +476,7 @@
               <div class="text-gray-700 font-medium">습도</div>
               <div class="text-xs text-gray-500 mt-1">적정: 40-60%</div>
             </div>
-            
+
             <!-- Illuminance -->
             <div class="text-center p-6 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl border border-yellow-100 hover:shadow-md transition-shadow">
               <div class="text-4xl mb-3">💡</div>
@@ -484,7 +484,7 @@
               <div class="text-gray-700 font-medium">조도</div>
               <div class="text-xs text-gray-500 mt-1">적정: 300-500lx</div>
             </div>
-            
+
             <!-- Noise Level -->
             <div class="text-center p-6 bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl border border-purple-100 hover:shadow-md transition-shadow">
               <div class="text-4xl mb-3">🔊</div>
@@ -493,7 +493,7 @@
               <div class="text-xs text-gray-500 mt-1">적정: 30-50dB</div>
             </div>
           </div>
-          
+
           <!-- Sensor Status -->
           <div class="mt-6 p-4 bg-gray-50 rounded-2xl border border-gray-100">
             <div class="flex items-center justify-between">
@@ -511,13 +511,13 @@
     </div>
 
     <!-- Study Notification -->
-    <div 
-      v-if="showNotification" 
-      class="fixed inset-0 flex items-center justify-center z-50 pointer-events-none"
+    <div
+        v-if="showNotification"
+        class="fixed inset-0 flex items-center justify-center z-50 pointer-events-none"
     >
-      <div 
-        class="bg-black bg-opacity-70 text-white px-8 py-6 rounded-2xl shadow-2xl transform transition-all duration-500"
-        :class="notificationEnter ? 'opacity-100 scale-100' : 'opacity-0 scale-90'"
+      <div
+          class="bg-black bg-opacity-70 text-white px-8 py-6 rounded-2xl shadow-2xl transform transition-all duration-500"
+          :class="notificationEnter ? 'opacity-100 scale-100' : 'opacity-0 scale-90'"
       >
         <div class="text-center">
           <div class="text-4xl mb-3">{{ isStudying ? '🚀' : '✅' }}</div>
@@ -542,18 +542,18 @@
           <div>
             <label class="block text-sm font-semibold text-gray-700 mb-3">일일 목표 시간</label>
             <div class="flex items-center space-x-4">
-              <button 
-                @click="adjustGoal('daily', -0.5)"
-                class="w-12 h-12 bg-orange-100 hover:bg-orange-200 rounded-full flex items-center justify-center transition-all border border-orange-200 hover:shadow-md transform hover:scale-110"
+              <button
+                  @click="adjustGoal('daily', -0.5)"
+                  class="w-12 h-12 bg-orange-100 hover:bg-orange-200 rounded-full flex items-center justify-center transition-all border border-orange-200 hover:shadow-md transform hover:scale-110"
               >
                 <span class="text-orange-600 font-bold text-lg">-</span>
               </button>
               <div class="flex-1 text-center bg-orange-50 rounded-2xl py-4 border border-orange-100">
                 <div class="text-3xl font-bold text-orange-600">{{ goalSettings.daily }}시간</div>
               </div>
-              <button 
-                @click="adjustGoal('daily', 0.5)"
-                class="w-12 h-12 bg-orange-100 hover:bg-orange-200 rounded-full flex items-center justify-center transition-all border border-orange-200 hover:shadow-md transform hover:scale-110"
+              <button
+                  @click="adjustGoal('daily', 0.5)"
+                  class="w-12 h-12 bg-orange-100 hover:bg-orange-200 rounded-full flex items-center justify-center transition-all border border-orange-200 hover:shadow-md transform hover:scale-110"
               >
                 <span class="text-orange-600 font-bold text-lg">+</span>
               </button>
@@ -564,18 +564,18 @@
           <div>
             <label class="block text-sm font-semibold text-gray-700 mb-3">주간 목표 시간</label>
             <div class="flex items-center space-x-4">
-              <button 
-                @click="adjustGoal('weekly', -1)"
-                class="w-12 h-12 bg-blue-100 hover:bg-blue-200 rounded-full flex items-center justify-center transition-all border border-blue-200 hover:shadow-md transform hover:scale-110"
+              <button
+                  @click="adjustGoal('weekly', -1)"
+                  class="w-12 h-12 bg-blue-100 hover:bg-blue-200 rounded-full flex items-center justify-center transition-all border border-blue-200 hover:shadow-md transform hover:scale-110"
               >
                 <span class="text-blue-600 font-bold text-lg">-</span>
               </button>
               <div class="flex-1 text-center bg-blue-50 rounded-2xl py-4 border border-blue-100">
                 <div class="text-3xl font-bold text-blue-600">{{ goalSettings.weekly }}시간</div>
               </div>
-              <button 
-                @click="adjustGoal('weekly', 1)"
-                class="w-12 h-12 bg-blue-100 hover:bg-blue-200 rounded-full flex items-center justify-center transition-all border border-blue-200 hover:shadow-md transform hover:scale-110"
+              <button
+                  @click="adjustGoal('weekly', 1)"
+                  class="w-12 h-12 bg-blue-100 hover:bg-blue-200 rounded-full flex items-center justify-center transition-all border border-blue-200 hover:shadow-md transform hover:scale-110"
               >
                 <span class="text-blue-600 font-bold text-lg">+</span>
               </button>
@@ -584,15 +584,15 @@
         </div>
 
         <div class="flex space-x-4 mt-8">
-          <button 
-            @click="showGoalModal = false"
-            class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-semibold transition-all border border-gray-200 hover:shadow-md"
+          <button
+              @click="showGoalModal = false"
+              class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-semibold transition-all border border-gray-200 hover:shadow-md"
           >
             취소
           </button>
-          <button 
-            @click="saveGoals"
-            class="flex-1 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white py-3 rounded-2xl font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+          <button
+              @click="saveGoals"
+              class="flex-1 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white py-3 rounded-2xl font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105"
           >
             저장
           </button>
@@ -665,20 +665,20 @@ const generateCalendarDates = () => {
   const now = new Date()
   const year = now.getFullYear()
   const month = now.getMonth() // 0부터 시작 (0 = 1월)
-  
+
   // 해당 월의 마지막 날짜 구하기
   const daysInMonth = new Date(year, month + 1, 0).getDate()
-  
+
   // 해당 월의 첫 번째 날이 무슨 요일인지 구하기 (0 = 일요일)
   const firstDayOfWeek = new Date(year, month, 1).getDay()
-  
+
   const dates = []
-  
+
   // 이전 달의 마지막 날들로 빈 칸 채우기
   const prevMonth = month === 0 ? 11 : month - 1
   const prevYear = month === 0 ? year - 1 : year
   const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate()
-  
+
   for (let i = firstDayOfWeek - 1; i >= 0; i--) {
     const day = daysInPrevMonth - i
     dates.push({
@@ -690,16 +690,16 @@ const generateCalendarDates = () => {
       isCurrentMonth: false
     })
   }
-  
+
   // 현재 달의 날짜들
   const today = now.getDate()
   for (let day = 1; day <= daysInMonth; day++) {
     const isFutureDate = day > today
     const isToday = day === today
-    
+
     // 오늘 날짜는 dailyStats 값을 사용, 나머지는 랜덤 생성
     let hasStudy, studyTime, focus
-    
+
     if (isFutureDate) {
       hasStudy = false
       studyTime = 0
@@ -715,7 +715,7 @@ const generateCalendarDates = () => {
       studyTime = hasStudy ? (Math.random() * 6 + 1).toFixed(1) : 0
       focus = hasStudy ? Math.floor(Math.random() * 40) + 60 : 0
     }
-    
+
     dates.push({
       date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
       day: day,
@@ -727,13 +727,13 @@ const generateCalendarDates = () => {
       isFutureDate: isFutureDate
     })
   }
-  
+
   // 다음 달의 첫 번째 날들로 나머지 칸 채우기 (총 42칸이 되도록)
   const totalCells = 42 // 6주 * 7일
   const remainingCells = totalCells - dates.length
   const nextMonth = month === 11 ? 0 : month + 1
   const nextYear = month === 11 ? year + 1 : year
-  
+
   for (let day = 1; day <= remainingCells; day++) {
     dates.push({
       date: `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
@@ -745,7 +745,7 @@ const generateCalendarDates = () => {
       isFutureDate: true
     })
   }
-  
+
   return dates
 }
 
@@ -755,9 +755,9 @@ const calendarDates = ref(generateCalendarDates())
 // 현재 월과 연도 표시 함수
 const getCurrentMonthYear = () => {
   const now = new Date()
-  return now.toLocaleDateString('ko-KR', { 
-    year: 'numeric', 
-    month: 'long' 
+  return now.toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: 'long'
   })
 }
 
@@ -811,22 +811,22 @@ const closeDateDetail = () => {
 // 공부 상태 토글 함수
 const toggleStudy = () => {
   isStudying.value = !isStudying.value
-  
+
   // 알림 메시지 설정
   notificationMessage.value = isStudying.value ? '공부를 시작합니다!' : '공부를 종료했습니다!'
-  
+
   // 알림 표시
   showNotification.value = true
-  
+
   // 애니메이션을 위한 지연
   setTimeout(() => {
     notificationEnter.value = true
-    
+
     // 5초 후 알림 숨기기
     clearTimeout(notificationTimer)
     notificationTimer = setTimeout(() => {
       notificationEnter.value = false
-      
+
       // 페이드 아웃 후 완전히 제거
       setTimeout(() => {
         showNotification.value = false
@@ -857,20 +857,20 @@ const callOpenAI = async (message) => {
     weeklyStudyTime: `${weeklyStats.studyTime}시간`,
     focus: `${averageFocus.value}%`
   }
-  
+
   // 학습 관련 프롬프트로 향상
   const enhancedMessage = AIChatService.enhancePromptForStudy(message, userContext)
-  
+
   return await AIChatService.sendMessage(enhancedMessage)
 }
 
 // 메시지 전송 함수
 const sendMessage = async () => {
   if (!newMessage.value.trim() || isLoadingAI.value) return
-  
+
   const userMessage = newMessage.value.trim()
   const messageId = Date.now()
-  
+
   // 사용자 메시지 추가
   chatMessages.value.push({
     id: messageId,
@@ -878,19 +878,19 @@ const sendMessage = async () => {
     content: userMessage,
     timestamp: new Date()
   })
-  
+
   // 입력창 초기화
   newMessage.value = ''
-  
+
   // 스크롤을 아래로
   scrollToBottom()
-  
+
   // AI 응답 요청
   isLoadingAI.value = true
-  
+
   try {
     const aiResponse = await callOpenAI(userMessage)
-    
+
     // AI 응답 추가
     chatMessages.value.push({
       id: messageId + 1,
@@ -898,7 +898,7 @@ const sendMessage = async () => {
       content: aiResponse,
       timestamp: new Date()
     })
-    
+
     // 스크롤을 아래로
     scrollToBottom()
   } finally {
@@ -939,8 +939,46 @@ const adjustGoal = (type, amount) => {
 const saveGoals = () => {
   dailyStats.targetTime = goalSettings.daily
   weeklyStats.targetTime = goalSettings.weekly
-  
+
   // 달성률 재계산
+  dailyStats.achievement = Math.round((dailyStats.studyTime / dailyStats.targetTime) * 100)
+  weeklyStats.achievement = Math.round((weeklyStats.studyTime / weeklyStats.targetTime) * 100)
+
+  showGoalModal.value = false
+  console.log('목표 저장됨:', goalSettings)
+}
+
+const getTierEmoji = (tier) => {
+  const tierEmojis = {
+    '알': '🥚',
+    '애벌레': '🐛',
+    '번데기': '🛡️',
+    '나방': '🦋',
+    '팅커벨': '🧚'
+  }
+  return tierEmojis[tier] || '🥚'
+}
+
+// IoT 센서 데이터 (추후 백엔드에서 가져올 예정)
+const sensorData = reactive({
+  temperature: 23.5,
+  humidity: 45,
+  illuminance: 420,
+  noiseLevel: 38
+})
+
+// 마지막 업데이트 시간 포맷팅
+const getLastUpdateTime = () => {
+  const now = new Date()
+  const hours = now.getHours().toString().padStart(2, '0')
+  const minutes = now.getMinutes().toString().padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
+// 집중도 그래프 데이터
+const miniFocusPoints = ref('')
+const miniFocusY = ref([])
+const averageFocus = ref(0)
 
 const updateMiniFocusGraph = () => {
   const dates = calendarDates.value.slice(-7) // 최근 7일 데이터만 사용
@@ -949,6 +987,6 @@ const updateMiniFocusGraph = () => {
   averageFocus.value = Math.round(miniFocusY.value.reduce((sum, val) => sum + val, 0) / miniFocusY.value.length)
 }
 
-updateMiniFocusGraph();}
-
-  </script>
+// 컴포넌트 마운트 시 집중도 그래프 업데이트
+updateMiniFocusGraph()
+</script>
