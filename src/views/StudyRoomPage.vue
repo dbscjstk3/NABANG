@@ -507,9 +507,9 @@
                   <span class="text-sm font-medium text-gray-700">
                     센서 상태:
                     <span v-if="sensorStatus==='connected'">정상</span>
-                    <span v-else-if="sensorStatus==='off'">종료</span>
-                    <span v-else-if="sensorStatus==='disconnected'">연결 대기</span>
-                    <span v-else>오류</span>
+                    <span v-else-if="sensorStatus==='off'">꺼짐</span>
+                    <span v-else-if="sensorStatus==='control'">제어</span>
+                    <span v-else>연결 대기</span>
                   </span>
                 </div>
                 <div class="text-xs text-gray-500">
