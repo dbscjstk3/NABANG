@@ -108,16 +108,20 @@ const handleLogin = async () => {
   try {
     const data = await authService.login(loginForm)
     console.log('로그인 성공:', data)
+    console.log('🔍 서버 응답 전체:', JSON.stringify(data, null, 2))
 
     // 서버 응답에서 직접 사용자 정보 추출
     const d = data?.data ?? data ?? {}
+    console.log('🔍 추출할 데이터 객체:', JSON.stringify(d, null, 2))
+
     const userInfo = {
       email: d.email || loginForm.email,
       nickname: d.nickname,
       userId: d.user_id ?? d.userId,
       role: d.role,
-      tier: d.userTier ?? d.user_tier ?? d.tier,
-      exp: d.ex_point ?? d.exPoint ?? d.exp
+      tier: d.tier,
+      exp: d.exp_point ?? d.exPoint ?? d.exp,
+      maxExp: d.max_exp ?? d.maxExp,
     }
 
     console.log('🔍 추출된 사용자 정보:', userInfo)
