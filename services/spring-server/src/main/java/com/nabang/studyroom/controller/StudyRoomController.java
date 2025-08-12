@@ -51,7 +51,7 @@ public class StudyRoomController {
 
 
     // 스터디 종료
-    @DeleteMapping("/{roomId}/finish")
+    @PatchMapping("/{roomId}/finish")
     public ResponseEntity<String> finishStudy(
             @PathVariable Long roomId
     ) {
