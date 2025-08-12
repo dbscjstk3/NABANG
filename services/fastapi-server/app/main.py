@@ -27,6 +27,7 @@ from routers.focus import router as focus_router
 from redis_cache import redis_cache
 from ranking_sync import sync_mongo_daily_to_redis
 from control_api import router as control_router
+from studytime_api import router as studytime_router
 
 from pydantic import BaseModel
 # ---------- 로깅 설정 ----------
@@ -401,6 +402,7 @@ api_router.include_router(ranking_router)
 api_router.include_router(summary_router)
 api_router.include_router(focus_router)
 api_router.include_router(control_router)
+api_router.include_router(studytime_router)
 
 app.include_router(api_router)
 
