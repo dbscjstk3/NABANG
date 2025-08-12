@@ -8,6 +8,10 @@ from paho.mqtt import client as mqtt_client
 
 from app_config import settings
 from redis_publisher import publish_to_redis
+from websocket_manager import manager
+from zoneinfo import ZoneInfo
+
+KST = ZoneInfo("Asia/Seoul")
 
 logger = logging.getLogger("mqtt-listener")
 
@@ -21,28 +25,41 @@ class MQTTListenerManager:
     def _on_connect(self, client, userdata, flags, rc):
         if rc == 0:
             logger.info(f"[MQTT] 연결 성공 - {settings.MQTT_BROKER_HOST}:{settings.MQTT_BROKER_PORT}")
-            client.subscribe(settings.MQTT_TOPIC)
-            logger.info(f"[MQTT] 구독 - {settings.MQTT_TOPIC}")
+            client.subscribe(settings.MQTT_TOPIC)  # 기존 /data
+            client.subscribe(settings.MQTT_DECISION_TOPIC)  # ✅ /decision
+            logger.info(f"[MQTT] 구독 - {settings.MQTT_TOPIC}, {settings.MQTT_DECISION_TOPIC}")
         else:
             logger.warning(f"[MQTT] 연결 실패 (rc={rc})")
 
-    def _make_on_message(self, loop):
-        def on_message(client, userdata, msg):
-            try:
-                payload = msg.payload.decode()
-                data = json.loads(payload)
+        def _make_on_message(self, loop):
+            def on_message(client, userdata, msg):
+                try:
+                    payload = msg.payload.decode()
+                    data = json.loads(payload)
+                    topic = msg.topic or ""
 
-                # 1) device_id는 문자열 고정
-                data["device_id"] = str(data.get("device_id", "unknown"))
+                    # 공통 정규화
+                    data["device_id"] = str(data.get("device_id", "unknown"))
 
-                # 2) 서버 수신 시각(UTC, Z 표기) 추가
-                data["timestamp"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+                    # decision 토픽이면 WS로 브로드캐스트
+                    if topic.endswith("/decision"):
+                        evt = {
+                            "_type": "decision",
+                            "device_id": data.get("device_id"),
+                            "decision": str(data.get("decision", "")).lower(),
+                            "timestamp_kst": datetime.now(KST).isoformat(timespec="seconds"),
+                        }
+                        asyncio.run_coroutine_threadsafe(manager.broadcast_json(evt), loop)
+                        return
 
-                # 비동기 안전 전송
-                asyncio.run_coroutine_threadsafe(publish_to_redis(data), loop)
-            except Exception as e:
-                logger.error(f"[MQTT] 메시지 처리 실패: {e}")
+                    # 그 외(= 센서 데이터 스트림)는 기존대로 Redis로 퍼블리시
+                    data["timestamp"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+                    asyncio.run_coroutine_threadsafe(publish_to_redis(data), loop)
+
+                except Exception as e:
+                    logger.error(f"[MQTT] 메시지 처리 실패: {e}")
         return on_message
+
 
     async def start(self):
         async with self._lock:
