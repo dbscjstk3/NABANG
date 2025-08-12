@@ -1,4 +1,5 @@
-import app from './api_fastapi'  // <-- 여기만 변경
+// services/realtimeService.js
+import app from './api_fastapi'  
 
 const WS_URL =
   (location.protocol === 'https:' ? 'wss://' : 'ws://') +
