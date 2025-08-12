@@ -361,6 +361,9 @@ const updateParticipantCount = async () => {
     if (studyInfo.value.currentParticipants !== newCurrentParticipants) {
       console.log('🔍 참가자 수 변경 감지:', studyInfo.value.currentParticipants, '->', newCurrentParticipants)
       studyInfo.value.currentParticipants = newCurrentParticipants
+
+      // 참가자 수가 변경되었으면 참가자 목록도 다시 로드
+      await loadParticipants()
     }
   } catch (error) {
     console.error('참가자 수 업데이트 중 오류:', error)
