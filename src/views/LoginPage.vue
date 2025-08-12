@@ -131,22 +131,22 @@ const handleLogin = async () => {
     console.error('에러 상세:', {
       status: error.response?.status,
       data: error.response?.data,
-      message: error.message
+      message: error.message,
+      code: error.code,
+      name: error.name,
+      fullError: error
     })
 
     // 다양한 에러 응답 구조에 대응
     const status = error.response?.status || error.status
     const errorData = error.response?.data || error.data
 
-    if (status === 401) {
-      // 401 Unauthorized - 인증 실패
-      if (errorData?.message) {
-        errorMessage.value = errorData.message
-      } else if (errorData?.data?.message) {
-        errorMessage.value = errorData.data.message
-      } else {
-        errorMessage.value = '이메일 또는 비밀번호가 올바르지 않습니다.'
-      }
+    console.log('🔍 파싱된 상태:', status, '데이터:', errorData)
+
+    // 401 에러 처리 (인증 실패)
+    if (status === 401 || error.code === 'ERR_BAD_REQUEST' && error.message.includes('401')) {
+      console.log('🔍 401 에러 처리 중')
+      errorMessage.value = '이메일 또는 비밀번호가 올바르지 않습니다.'
     } else if (status === 400) {
       // 400 Bad Request - 잘못된 요청
       if (errorData?.message) {
@@ -165,7 +165,10 @@ const handleLogin = async () => {
     } else if (error.code === 'NETWORK_ERROR' || error.message.includes('Network Error')) {
       errorMessage.value = '네트워크 연결을 확인해주세요.'
     } else {
-      // 기타 오류 - 서버에서 온 메시지가 있다면 사용, 없으면 일반적인 메시지
+      // 기타 오류 처리
+      console.log('🔍 기타 오류 처리 - status:', status, 'code:', error.code, 'message:', error.message)
+
+      // 서버에서 온 메시지가 있다면 사용
       if (errorData?.message) {
         errorMessage.value = errorData.message
       } else if (errorData?.data?.message) {
