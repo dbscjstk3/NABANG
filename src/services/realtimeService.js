@@ -17,18 +17,22 @@ class RealtimeService {
   }
 
   async sendDecision(deviceId, decision) {
+    const token = localStorage.getItem('accessToken') || ''  // 스프링에서 저장한 JWT
     const res = await fetch(`${API_BASE}/control/decision`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      // 필요하면 JWT 붙이세요: 'Authorization': `Bearer ${token}`
-      body: JSON.stringify({ device_id: deviceId, decision })
+        method: 'POST',
+        headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ device_id: deviceId, decision })
     })
     if (!res.ok) {
-      const t = await res.text().catch(() => '')
-      throw new Error(`decision post failed: ${res.status} ${t}`)
+        const t = await res.text().catch(()=>'')
+        throw new Error(`decision post failed: ${res.status} ${t}`)
     }
     return await res.json()
   }
+
 
   connect(onMessage, onStatus) {
     if (this.ws) return
