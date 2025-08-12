@@ -51,13 +51,13 @@ public class StudyRoomController {
 
 
     // 스터디 종료
-    @PatchMapping("/{roomId}/finish")
-    public ResponseEntity<StudyResponseDto> finishStudy(
+    @DeleteMapping("/{roomId}/finish")
+    public ResponseEntity<String> finishStudy(
             @PathVariable Long roomId
     ) {
         Long userId = SecurityUtils.getCurrentUserId();
-        StudyResponseDto responseDto = studyServiceImpl.finishStudyRoom(roomId, userId);
-        return ResponseEntity.ok(responseDto);
+        studyServiceImpl.finishStudyRoom(roomId, userId);
+        return ResponseEntity.ok("스터디룸이 성공적으로 종료되었습니다.");
     }
 
     // 스터디룸 참여

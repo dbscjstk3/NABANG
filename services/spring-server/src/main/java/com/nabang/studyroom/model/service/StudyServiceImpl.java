@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +58,7 @@ public class StudyServiceImpl implements  StudyService {
     }
 
 
-    public StudyResponseDto finishStudyRoom(Long roomId, Long requestUserId) {
+    public void finishStudyRoom(Long roomId, Long requestUserId) {
         Study study = studyRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 스터디룸이 없습니다."));
 
@@ -65,10 +66,12 @@ public class StudyServiceImpl implements  StudyService {
             throw new SecurityException("스터디 종료 권한이 없습니다.");
         }
 
-        study.finishStudy(); // finishedAt = now
-        Study updated = studyRepository.save(study);
-
-        return StudyResponseDto.fromEntity(updated);
+        // 스터디룸과 관련된 참여자 정보 먼저 삭제
+        List<StudyParticipant> participants = studyParticipantRepository.findByRoomId(roomId);
+        studyParticipantRepository.deleteAll(participants);
+        
+        // 스터디룸 삭제
+        studyRepository.deleteById(roomId);
     }
 
     @Override
