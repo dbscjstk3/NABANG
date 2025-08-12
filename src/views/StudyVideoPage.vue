@@ -352,7 +352,8 @@ const updateInterval = ref(null)
 // 참가자 수 실시간 업데이트 함수
 const updateParticipantCount = async () => {
   try {
-    const response = await api.get(`/studyroom/${route.params.roomId}`)
+    const roomId = studyInfo.value.id || route.params.id
+    const response = await api.get(`/studyroom/${roomId}`)
 
     // 참가자 수만 업데이트 (전체 정보를 다시 로드하지 않고 효율적으로)
     const newCurrentParticipants = response.data.currentParticipant || response.data.current_participant
@@ -510,6 +511,7 @@ const updateFocusScores = (focusData) => {
   // 내 집중도 업데이트 - 백엔드 DTO camelCase에 맞춤
   if (focusData.myFocusScore !== undefined) {
     myFocusScore.value = focusData.myFocusScore
+
     console.log('내 집중도 업데이트됨:', myFocusScore.value)
   }
   
