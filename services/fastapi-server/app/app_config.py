@@ -1,7 +1,6 @@
 import os
 from dotenv import load_dotenv
 from urllib.parse import quote_plus
-from pydantic import BaseSettings
 from functools import cached_property
 
 load_dotenv()
