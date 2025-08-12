@@ -614,23 +614,24 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import RealtimeService from '../services/realtimeService.js'
 import AIChatService from '../services/aiChatService.js'
+import SessionsService from '../services/sessionsService.js'
 
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi0001')
 
 const sensorStatus = ref('disconnected') // 'connected'|'disconnected'|'error'|'off'
 const lastUpdate = ref(null)
 
-// ws로 업데이트
+// UI에서 사용하는 "마지막 업데이트" 표시 (HH:mm)
 const getLastUpdateTime = () => {
   if (!lastUpdate.value) return '--:--'
   const d = lastUpdate.value
   return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
 }
 
+// 센서 표시값
 const sensorData = reactive({
   temperature: 0,
   humidity: 0,
@@ -638,50 +639,94 @@ const sensorData = reactive({
   noiseLevel: 0, // 지금 메시지엔 없음
 })
 
-const handleWSMessage = (msg) => {
-  // 전체 브로드캐스트 중 내 device만 필터
-  if (msg.device_id !== deviceId.value) return
-
-  // device on/off 이벤트가 따로 있다면 아래와 같이 처리 (지금은 stream만 브로드캐스트)
-  // if (msg.type === 'device_state') {
-  //   sensorStatus.value = msg.data?.state === 'on' ? 'connected' : 'off'
-  //   return
-  // }
-
-  // 센서 데이터 (redis_stream_consumer에서 broadcast_json한 원본)
-  const s = msg.sensor || {}
-  const tmp = Number(s.tmp ?? 0)
-  const hum = Number(s.humidity ?? 0)
-  const ill = Number(s.illuminance ?? 0)
-
-  sensorData.temperature = Number.isFinite(tmp) ? Number(tmp.toFixed(2)) : 0
-  sensorData.humidity = Number.isFinite(hum) ? Number(hum.toFixed(2)) : 0
-  sensorData.illuminance = Number.isFinite(ill) ? Number(ill.toFixed(2)) : 0
-  // noiseLevel은 미수신 → 그대로 유지
-
-  sensorStatus.value = 'connected'
-  lastUpdate.value = new Date() // KST 타임스템프를 쓰고 싶다면: new Date(msg.timestamp_kst)
-}
-
+// ---- WebSocket 수신 처리 ----
 const handleWSStatus = (st) => {
   if (st === 'connected' && sensorStatus.value !== 'off') sensorStatus.value = 'connected'
   if (st === 'disconnected' && sensorStatus.value !== 'off') sensorStatus.value = 'disconnected'
   if (st === 'error') sensorStatus.value = 'error'
 }
 
+// ===== 오늘 세션(타임라인) =====
+const sessions = ref([])
+const sessionSummary = reactive({ totalMinutes: 0, avgConcentration: null })
+const displayAvgConc = computed(() => {
+  const v = sessionSummary.avgConcentration
+  return v == null ? '-' : Number(v).toFixed(2)
+})
 
-// 사용자 정보를 직접 관리하거나 localStorage에서 가져오기
+async function refreshSessions () {
+  const res = await SessionsService.fetchSessions(deviceId.value)
+  sessions.value = res.sessions || []
+  sessionSummary.totalMinutes = res.total_minutes ?? res.totalMinutes ?? 0
+  sessionSummary.avgConcentration = res.avg_concentration ?? res.avgConcentration ?? null
+}
+
+// WS로 순공 증가가 왔을 때 디바운스로 세션 갱신
+let refreshTimer = null
+function refreshSessionsDebounced () {
+  if (refreshTimer) clearTimeout(refreshTimer)
+  refreshTimer = setTimeout(refreshSessions, 800)
+}
+
+// 공부 상태
+const isStudying = ref(false)
+
+// WS 메인 메시지 핸들러
+const handleWSMessage = (msg) => {
+  if (!msg || msg.device_id !== deviceId.value) return
+
+  // 1) 하드웨어 결정 이벤트 먼저 처리 (센서가 안 딸려올 수 있으므로 조기 return)
+  if (msg.decision) {
+    if (msg.decision === 'on') {
+      isStudying.value = true
+      sensorStatus.value = 'connected'
+    } else if (msg.decision === 'off') {
+      isStudying.value = false
+      sensorStatus.value = 'off'
+    } else if (msg.decision === 'control') {
+      // 제어/대기 상태(노란색)
+      sensorStatus.value = 'disconnected'
+    }
+    lastUpdate.value = msg.timestamp_kst ? new Date(msg.timestamp_kst) : new Date()
+    // on/off도 세션 변화 가능성이 있으므로 갱신
+    refreshSessionsDebounced()
+    return
+  }
+
+  // 2) 순공(분) 변동 → 실시간 세션 갱신 트리거
+  if (msg.pure_study_time != null) {
+    const pst = Number(msg.pure_study_time)
+    if (Number.isFinite(pst) && pst > 0) {
+      isStudying.value = true
+      refreshSessionsDebounced()
+    }
+  }
+
+  // 3) 센서값은 들어온 값만 덮어쓰기 (없으면 기존값 유지)
+  const s = msg.sensor || null
+  if (s) {
+    const tmp = Number(s.tmp)
+    if (Number.isFinite(tmp)) sensorData.temperature = Number(tmp.toFixed(2))
+    const hum = Number(s.humidity)
+    if (Number.isFinite(hum)) sensorData.humidity = Number(hum.toFixed(2))
+    const ill = Number(s.illuminance)
+    if (Number.isFinite(ill)) sensorData.illuminance = Number(ill.toFixed(2))
+    sensorStatus.value = 'connected'
+  }
+
+  // 4) 타임스탬프는 KST 우선
+  lastUpdate.value = msg.timestamp_kst ? new Date(msg.timestamp_kst) : new Date()
+}
+
+/// ---- 사용자/통계/캘린더 ----
 const user = reactive({
-  nickname: localStorage.getItem('userNickname'),
-  tier: localStorage.getItem('userTier'),
-  exp: parseInt(localStorage.getItem('userExp')),
+  nickname: localStorage.getItem('userNickname') || '나방이',
+  tier: localStorage.getItem('userTier') || '알',
+  exp: parseInt(localStorage.getItem('userExp')) || 0,
   maxExp: 1000,
   expPercent: 0
 })
-
-// 경험치 퍼센트 계산
 user.expPercent = user.maxExp > 0 ? Math.round((user.exp / user.maxExp) * 100) : 0
-
 console.log('🔍 StudyRoomPage user 정보:', user)
 
 const isLoadingAI = ref(false)
@@ -721,21 +766,15 @@ const goalSettings = reactive({
   weekly: 35
 })
 
-// 현재 날짜 기준 캘린더 생성 함수
+// 캘린더 데이터 생성
 const generateCalendarDates = () => {
   const now = new Date()
   const year = now.getFullYear()
   const month = now.getMonth() // 0부터 시작 (0 = 1월)
-
-  // 해당 월의 마지막 날짜 구하기
   const daysInMonth = new Date(year, month + 1, 0).getDate()
-
-  // 해당 월의 첫 번째 날이 무슨 요일인지 구하기 (0 = 일요일)
   const firstDayOfWeek = new Date(year, month, 1).getDay()
 
   const dates = []
-
-  // 이전 달의 마지막 날들로 빈 칸 채우기
   const prevMonth = month === 0 ? 11 : month - 1
   const prevYear = month === 0 ? year - 1 : year
   const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate()
@@ -757,9 +796,7 @@ const generateCalendarDates = () => {
   for (let day = 1; day <= daysInMonth; day++) {
     const isFutureDate = day > today
     const isToday = day === today
-
-    // 오늘 날짜는 dailyStats 값을 사용, 나머지는 랜덤 생성
-    let hasStudy, studyTime, focus
+    let hasStudy, studyTime, focus // 오늘 날짜는 dailyStats 값을 사용, 나머지는 랜덤 생성
 
     if (isFutureDate) {
       hasStudy = false
@@ -822,12 +859,22 @@ const getCurrentMonthYear = () => {
   })
 }
 
-// 공부 상태 관련 변수
-const isStudying = ref(false)
+// 알림 (공부 시작/종료)
 const showNotification = ref(false)
 const notificationMessage = ref('')
 const notificationEnter = ref(false)
 let notificationTimer = null
+
+const showToast = (text) => {
+  notificationMessage.value = text
+  showNotification.value = true
+  clearTimeout(notificationTimer)
+  notificationEnter.value = true
+  notificationTimer = setTimeout(() => {
+    notificationEnter.value = false
+    setTimeout(() => { showNotification.value = false }, 500)
+  }, 3000)
+}
 
 // 날짜 상세 팝업 관련 변수
 const showDateDetail = ref(false)
@@ -869,34 +916,26 @@ const closeDateDetail = () => {
   selectedDate.value = null
 }
 
-// 공부 상태 토글 함수
-const toggleStudy = () => {
-  isStudying.value = !isStudying.value
-
-  // 알림 메시지 설정
-  notificationMessage.value = isStudying.value ? '공부를 시작합니다!' : '공부를 종료했습니다!'
-
-  // 알림 표시
+// 공부 버튼 → MQTT decision 전송
+async function onToggleStudy () {
+  const next = !isStudying.value
+  try {
+    await RealtimeService.sendDecision(deviceId.value, next ? 'on' : 'off')
+    isStudying.value = next
+    notificationMessage.value = next ? '공부를 시작합니다!' : '공부를 종료했습니다!'
+  } catch (e) {
+    // 실패 시 롤백 + 에러 표시
+    isStudying.value = !next
+    notificationMessage.value = '작업 실패 😢'
+  }
   showNotification.value = true
-
-  // 애니메이션을 위한 지연
-  setTimeout(() => {
-    notificationEnter.value = true
-
-    // 5초 후 알림 숨기기
-    clearTimeout(notificationTimer)
-    notificationTimer = setTimeout(() => {
-      notificationEnter.value = false
-
-      // 페이드 아웃 후 완전히 제거
-      setTimeout(() => {
-        showNotification.value = false
-      }, 500)
-    }, 5000)
-  }, 10)
+  setTimeout(() => { showNotification.value = false }, 3000)
 }
 
-// 현재 시간 포맷팅 함수
+// 템플릿 호환용(구 핸들러명 유지)
+function toggleStudy () { return onToggleStudy() }
+
+// 현재 시간 표시(알림 창)
 const getCurrentTime = () => {
   const now = new Date()
   const hours = now.getHours().toString().padStart(2, '0')
@@ -1020,8 +1059,7 @@ const getTierEmoji = (tier) => {
   return tierEmojis[tier] || '🥚'
 }
 
-
-// 집중도 그래프 데이터
+// 집중도 미니 그래프(7일 평균)
 const miniFocusPoints = ref('')
 const miniFocusY = ref([])
 const averageFocus = ref(0)
@@ -1032,11 +1070,12 @@ const updateMiniFocusGraph = () => {
   miniFocusPoints.value = dates.map((_, i) => `${i * 13 + 5},${miniFocusY.value[i]}`).join(' ')
   averageFocus.value = Math.round(miniFocusY.value.reduce((sum, val) => sum + val, 0) / miniFocusY.value.length)
 }
-
-// 컴포넌트 마운트 시 집중도 그래프 업데이트
 updateMiniFocusGraph()
 
 onMounted(async () => {
+  // 오늘 세션 초기 로드
+  try { await refreshSessions() } catch (e) {}
+
   // 초기값(빈 화면 방지): HTTP 최신값 1회
   try {
     const latest = await RealtimeService.fetchLatest(deviceId.value)
@@ -1057,5 +1096,4 @@ onMounted(async () => {
 onUnmounted(() => {
   RealtimeService.disconnect()
 })
-
 </script>
