@@ -3,13 +3,13 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-14">
         <div class="flex items-center space-x-6">
-          <div class="flex items-center space-x-2.5">
-            <img 
+          <div class="flex items-center space-x-0">
+            <img
               src="/images/nabang-logo.png" 
               alt="나방 로고" 
               class="w-7 h-7 object-contain"
             />
-            <router-link to="/" class="text-xl font-bold text-gray-900 hover:text-orange-500 transition-colors">
+            <router-link to="/" class="text-xl font-bold text-orange-500 hover:text-red-500 transition-colors">
               나방
             </router-link>
           </div>

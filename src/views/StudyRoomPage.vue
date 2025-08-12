@@ -606,15 +606,13 @@
 import { ref, reactive } from 'vue'
 import AIChatService from '../services/aiChatService.js'
 
-// props 제거 - 더 이상 필요 없음
-// defineProps({ user: Object })
 
 // 사용자 정보를 직접 관리하거나 localStorage에서 가져오기
 const user = reactive({
-  nickname: localStorage.getItem('userNickname') || '나방이',
-  tier: localStorage.getItem('userTier') || '똥',
-  exp: parseInt(localStorage.getItem('userExp')) || 0,
-  maxExp: parseInt(localStorage.getItem('userMaxExp')) || 1000,
+  nickname: localStorage.getItem('userNickname'),
+  tier: localStorage.getItem('userTier'),
+  exp: parseInt(localStorage.getItem('userExp')),
+  maxExp: 1000,
   expPercent: 0
 })
 
