@@ -20,7 +20,7 @@ public interface StudyService {
     List<StudyResponseDto> searchStudyByKeyword(String keyword);
 
     // 스터디 종료 처리
-    StudyResponseDto finishStudyRoom(Long roomId, Long requestUserId);
+    void finishStudyRoom(Long roomId, Long requestUserId);
 
     // 스터디룸 참여
     void joinStudyRoom(Long roomId, Long userId);
