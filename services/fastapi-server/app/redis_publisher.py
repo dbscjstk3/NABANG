@@ -17,7 +17,7 @@ KST = ZoneInfo("Asia/Seoul")
 async def init_redis():
     global _redis_client
     if _redis_client is None:
-        _redis_client = redis.from_url(settings.url, encoding="utf-8", decode_responses=True)
+        _redis_client = redis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
         try:
             await _redis_client.execute_command("SELECT", int(settings.REDIS_DATABASE))
         except Exception:
