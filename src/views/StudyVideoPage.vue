@@ -1,35 +1,35 @@
 <template>
   <div class="h-screen bg-gray-900 flex flex-col">
-         <!-- Header -->
-     <div class="bg-white shadow-md p-4 flex justify-between items-center">
-       <!-- 좌측: 종료하기 버튼 (호스트만 표시) -->
-       <div class="w-20">
-         <button 
-           v-if="isHost"
-           @click="finishStudyRoom"
-           :disabled="isFinishing"
-           class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-         >
-           {{ isFinishing ? '종료 중...' : '종료하기' }}
-         </button>
-       </div>
-       
-       <div class="text-center flex-1">
-         <h1 class="text-xl font-bold text-gray-800">{{ studyInfo.title || '스터디룸' }}</h1>
-         <p class="text-sm text-gray-600">
-           호스트: {{ studyInfo.hostNickname || '호스트' }} | 
-           참여인원: {{ studyInfo.currentParticipants || 1 }}/{{ studyInfo.maxParticipants || 4 }}
-         </p>
-       </div>
-       
-       <button 
-         @click="leaveStudyRoom"
-         :disabled="isLeaving"
-         class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-       >
-         {{ isLeaving ? '나가는 중...' : '나가기' }}
-       </button>
-     </div>
+    <!-- Header -->
+    <div class="bg-white shadow-md p-4 flex justify-between items-center">
+      <!-- 좌측: 종료하기 버튼 (호스트만 표시) -->
+      <div class="w-20">
+        <button
+            v-if="isHost"
+            @click="finishStudyRoom"
+            :disabled="isFinishing"
+            class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+        >
+          {{ isFinishing ? '종료 중...' : '종료하기' }}
+        </button>
+      </div>
+
+      <div class="text-center flex-1">
+        <h1 class="text-xl font-bold text-gray-800">{{ studyInfo.title || '스터디룸' }}</h1>
+        <p class="text-sm text-gray-600">
+          호스트: {{ studyInfo.hostNickname || '호스트' }} |
+          참여인원: {{ studyInfo.currentParticipants || 1 }}/{{ studyInfo.maxParticipants || 4 }}
+        </p>
+      </div>
+
+      <button
+          @click="leaveStudyRoom"
+          :disabled="isLeaving"
+          class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {{ isLeaving ? '나가는 중...' : '나가기' }}
+      </button>
+    </div>
 
     <div class="flex-1 flex">
       <!-- Main Focus Area -->
@@ -43,19 +43,19 @@
             </div>
             <div class="flex-1">
               <h3 class="text-xl font-bold text-white mb-2">{{ currentUser.nickname }} (나)</h3>
-              
+
               <!-- Focus Score -->
               <div class="flex items-center space-x-4">
                 <div class="text-center">
                   <div class="text-2xl font-bold text-orange-400 mb-1">{{ myFocusScore }}점</div>
                   <div class="text-sm text-gray-400">집중도</div>
                 </div>
-                
+
                 <!-- Progress Bar -->
                 <div class="flex-1 bg-gray-700 rounded-full h-4">
-                  <div 
-                    class="bg-orange-500 h-4 rounded-full transition-all duration-500"
-                    :style="{ width: `${myFocusScore}%` }"
+                  <div
+                      class="bg-orange-500 h-4 rounded-full transition-all duration-500"
+                      :style="{ width: `${myFocusScore}%` }"
                   ></div>
                 </div>
               </div>
@@ -66,27 +66,27 @@
           <div class="flex-1">
             <h4 class="text-lg font-bold text-white mb-4">다른 참여자들</h4>
             <div class="flex space-x-4 overflow-x-auto pb-4">
-              <div 
-                v-for="participant in participants" 
-                :key="participant.id" 
-                class="bg-gray-800 rounded-lg shadow-lg p-4 flex flex-col items-center justify-center border border-gray-700 min-w-[200px] flex-shrink-0"
+              <div
+                  v-for="participant in participants"
+                  :key="participant.id"
+                  class="bg-gray-800 rounded-lg shadow-lg p-4 flex flex-col items-center justify-center border border-gray-700 min-w-[200px] flex-shrink-0"
               >
                 <div class="w-16 h-16 bg-purple-500 rounded-full flex items-center justify-center mb-3">
                   <span class="text-2xl">{{ participant.emoji }}</span>
                 </div>
                 <h3 class="text-base font-bold text-white mb-3 text-center">{{ participant.name }}</h3>
-                
+
                 <!-- Focus Score -->
                 <div class="text-center mb-3">
                   <div class="text-xl font-bold text-purple-400 mb-1">{{ participant.focusScore || 0 }}점</div>
                   <div class="text-xs text-gray-400">집중도</div>
                 </div>
-                
+
                 <!-- Progress Bar -->
                 <div class="w-full bg-gray-700 rounded-full h-2">
-                  <div 
-                    class="bg-purple-500 h-2 rounded-full transition-all duration-500"
-                    :style="{ width: `${participant.focusScore || 0}%` }"
+                  <div
+                      class="bg-purple-500 h-2 rounded-full transition-all duration-500"
+                      :style="{ width: `${participant.focusScore || 0}%` }"
                   ></div>
                 </div>
               </div>
@@ -115,9 +115,9 @@
         </div>
 
         <!-- Chat Messages -->
-        <div 
-          ref="chatContainer"
-          class="flex-1 overflow-y-auto p-4 space-y-3"
+        <div
+            ref="chatContainer"
+            class="flex-1 overflow-y-auto p-4 space-y-3"
         >
           <div v-for="message in chatMessages" :key="message.id" class="space-y-2">
             <div class="flex space-x-2">
@@ -130,7 +130,7 @@
               </div>
             </div>
           </div>
-          
+
           <!-- 메시지가 없을 때 -->
           <div v-if="chatMessages.length === 0" class="text-center text-gray-400 py-8">
             <p>아직 메시지가 없습니다.</p>
@@ -141,18 +141,18 @@
         <!-- Chat Input -->
         <div class="p-4 border-t border-gray-200">
           <form @submit.prevent="sendMessage" class="flex space-x-2">
-            <input 
-              v-model="newMessage"
-              type="text" 
-              placeholder="메시지를 입력하세요..."
-              class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
-              maxlength="500"
-              :disabled="!isConnected"
+            <input
+                v-model="newMessage"
+                type="text"
+                placeholder="메시지를 입력하세요..."
+                class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                maxlength="500"
+                :disabled="!isConnected"
             >
-            <button 
-              type="submit"
-              :disabled="!newMessage.trim() || !isConnected"
-              class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            <button
+                type="submit"
+                :disabled="!newMessage.trim() || !isConnected"
+                class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               전송
             </button>
@@ -223,32 +223,32 @@ const isFinishing = ref(false)
 
 // 호스트 여부 확인
 const isHost = computed(() => {
-  return currentUser.value.id == studyInfo.value.hostId || 
-         currentUser.value.nickname === studyInfo.value.hostNickname
+  return currentUser.value.id == studyInfo.value.hostId ||
+      currentUser.value.nickname === studyInfo.value.hostNickname
 })
 
 // API에서 스터디 정보 가져오는 함수
 const loadStudyInfo = async (roomId) => {
   try {
     console.log('스터디 정보 로드 시도:', roomId)
-    
+
     // 백엔드 API 호출 - axios 방식으로 수정
     const response = await api.get(`/studyroom/${roomId}`)
-    
+
     console.log('스터디 정보 API 응답 상태:', response.status)
     console.log('🔍 백엔드에서 받은 원본 데이터:', response.data) // 디버깅 로그 개선
 
-         // 백엔드 DTO를 프론트엔드 형식으로 변환 - snake_case 대응
-     studyInfo.value = {
-       id: response.data.roomId || response.data.room_id || response.data.id,
-       title: response.data.title,
-       maxParticipants: response.data.maxParticipant || response.data.max_participant,
-       currentParticipants: response.data.currentParticipant || response.data.current_participant,
-       hostNickname: response.data.hostNickname || response.data.host_nickname,
-       hostId: response.data.hostId || response.data.host_id,
-       createdAt: response.data.createdAt || response.data.created_at
-     }
-    
+    // 백엔드 DTO를 프론트엔드 형식으로 변환 - snake_case 대응
+    studyInfo.value = {
+      id: response.data.roomId || response.data.room_id || response.data.id,
+      title: response.data.title,
+      maxParticipants: response.data.maxParticipant || response.data.max_participant,
+      currentParticipants: response.data.currentParticipant || response.data.current_participant,
+      hostNickname: response.data.hostNickname || response.data.host_nickname,
+      hostId: response.data.hostId || response.data.host_id,
+      createdAt: response.data.createdAt || response.data.created_at
+    }
+
     console.log('🔍 변환된 스터디 정보:', studyInfo.value) // 디버깅 로그 추가
 
   } catch (error) {
@@ -258,7 +258,7 @@ const loadStudyInfo = async (roomId) => {
       response: error.response?.data,
       status: error.response?.status
     })
-    
+
     if (error.response?.status === 401) {
       alert('로그인이 필요합니다.')
       router.push('/login')
@@ -273,7 +273,7 @@ const loadStudyInfo = async (roomId) => {
       setDefaultStudyInfo(roomId)
       return
     }
-    
+
     // 네트워크 오류 등의 경우 기본값 설정
     setDefaultStudyInfo(roomId)
   }
@@ -300,7 +300,7 @@ const finishStudyRoom = async () => {
     alert('호스트만 스터디룸을 종료할 수 있습니다.')
     return
   }
-  
+
   // 토큰 확인
   const token = localStorage.getItem('accessToken')
   if (!token) {
@@ -308,32 +308,32 @@ const finishStudyRoom = async () => {
     router.push('/login')
     return
   }
-  
+
   // 종료 확인
   if (!confirm('정말로 스터디룸을 종료하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) {
     return
   }
-  
+
   isFinishing.value = true
-  
+
   try {
     console.log('스터디룸 종료 시도:', studyInfo.value.id)
-    
+
     // 스터디룸 종료 API 호출
     const response = await api.patch(`/studyroom/${studyInfo.value.id}/finish`)
-    
+
     console.log('종료 API 응답 상태:', response.status)
-    
+
     const result = response.data
     console.log('스터디룸 종료 성공:', result)
-    
+
     // WebSocket 연결 해제
     disconnectWebSocket()
-    
+
     // 성공 메시지 표시 후 스터디 목록 페이지로 이동
     alert('스터디룸이 성공적으로 종료되었습니다.')
     router.push('/study')
-    
+
   } catch (error) {
     console.error('스터디룸 종료 실패:', error)
     console.error('에러 상세 정보:', {
@@ -341,7 +341,7 @@ const finishStudyRoom = async () => {
       response: error.response?.data,
       status: error.response?.status
     })
-    
+
     if (error.response?.status === 401) {
       alert('로그인이 필요합니다.')
       router.push('/login')
@@ -354,10 +354,10 @@ const finishStudyRoom = async () => {
     }
   } finally {
     isFinishing.value = false
-
+  }
 }
 
-
+// 스터디룸 나가기 함수
 const leaveStudyRoom = async () => {
   // 토큰 확인
   const token = localStorage.getItem('accessToken')
@@ -366,31 +366,31 @@ const leaveStudyRoom = async () => {
     router.push('/login')
     return
   }
-  
+
   // 나가기 확인
   if (!confirm('정말로 스터디룸에서 나가시겠습니까?')) {
     return
   }
-  
+
   isLeaving.value = true
-  
+
   try {
     console.log('스터디룸 나가기 시도:', studyInfo.value.id)
-    
+
     // 스터디룸 나가기 API 호출 - 경로 수정
     const response = await api.delete(`/studyroom/${studyInfo.value.id}/leave`)
-    
+
     console.log('나가기 API 응답 상태:', response.status)
-    
+
     const result = response.data
     console.log('스터디룸 나가기 성공:', result)
-    
+
     // WebSocket 연결 해제
     disconnectWebSocket()
-    
+
     // 스터디 목록 페이지로 이동
     router.push('/study')
-    
+
   } catch (error) {
     console.error('스터디룸 나가기 실패:', error)
     console.error('에러 상세 정보:', {
@@ -398,7 +398,7 @@ const leaveStudyRoom = async () => {
       response: error.response?.data,
       status: error.response?.status
     })
-    
+
     if (error.response?.status === 401) {
       alert('로그인이 필요합니다.')
       router.push('/login')
@@ -478,7 +478,7 @@ const loadParticipants = async () => {
   try {
     const roomId = studyInfo.value.id || route.params.id
     const response = await api.get(`/studyroom/${roomId}/participants`)
-    
+
     const data = response.data
     console.log('🔍 참여자 목록 원본 데이터:', data) // 디버깅 로그 추가
     console.log('🔍 현재 사용자 정보:', currentUser.value) // 디버깅 로그 추가
@@ -489,17 +489,17 @@ const loadParticipants = async () => {
       // 타입 안전성을 위해 문자열로 비교
       return String(participantId) === String(currentUser.value.id)
     })
-    
+
     if (currentParticipant) {
       currentUser.value.nickname = currentParticipant.nickname
       console.log('현재 사용자 닉네임 업데이트:', currentParticipant.nickname)
     }
-    
+
     // 현재 사용자를 제외하고 다른 참여자들만 필터링 - snake_case 대응
     const filteredParticipants = data.filter(participant => {
       const participantId = participant.userId || participant.user_id
       const isCurrentUser = String(participantId) === String(currentUser.value.id)
-      
+
       if (isCurrentUser) {
         console.log('🔍 현재 사용자 제외됨:', {
           participantId,
@@ -507,11 +507,11 @@ const loadParticipants = async () => {
           currentUserId: currentUser.value.id
         })
       }
-      
+
       // 타입 안전성을 위해 문자열로 비교하여 현재 사용자 제외
       return !isCurrentUser
     })
-    
+
     participants.value = filteredParticipants.map(participant => ({
       id: participant.userId || participant.user_id,
       name: participant.nickname,
@@ -529,11 +529,11 @@ const loadParticipants = async () => {
       response: error.response?.data,
       status: error.response?.status
     })
-    
+
     if (error.response?.status === 500) {
       console.error('서버 내부 오류 발생 - 기본 참여자 데이터 사용')
     }
-    
+
     setDefaultParticipants()
   }
 }
@@ -567,17 +567,17 @@ const sendParticipantIds = async () => {
   try {
     const roomId = studyInfo.value.id || route.params.id
     const participantIds = [currentUser.value.id, ...participants.value.map(p => p.id)]
-    
+
     const response = await api.post(`/studyroom/${roomId}/participants/focus`, {
       participantIds: participantIds
     })
-    
+
     const focusData = response.data
     console.log('집중도 데이터 수신:', focusData)
-    
+
     // 집중도 데이터 업데이트
     updateFocusScores(focusData)
-    
+
   } catch (error) {
     console.error('집중도 데이터 요청 중 오류:', error)
     console.error('에러 상세 정보:', {
@@ -585,7 +585,7 @@ const sendParticipantIds = async () => {
       response: error.response?.data,
       status: error.response?.status
     })
-    
+
     if (error.response?.status === 500) {
       console.error('집중도 데이터 서버 오류 - 기본값 사용')
       // 기본 집중도 값 사용
@@ -597,14 +597,14 @@ const sendParticipantIds = async () => {
 // 집중도 점수 업데이트
 const updateFocusScores = (focusData) => {
   console.log('집중도 업데이트 시작:', focusData)
-  
+
   // 내 집중도 업데이트 - 백엔드 DTO camelCase에 맞춤
   if (focusData.myFocusScore !== undefined) {
     myFocusScore.value = focusData.myFocusScore
 
     console.log('내 집중도 업데이트됨:', myFocusScore.value)
   }
-  
+
   // 다른 참여자들의 집중도 업데이트 - 백엔드 DTO camelCase에 맞춤
   if (focusData.participantFocusScores) {
     participants.value.forEach(participant => {
@@ -621,7 +621,7 @@ const updateFocusScores = (focusData) => {
 const startFocusUpdate = () => {
   // 초기 집중도 데이터 요청
   sendParticipantIds()
-  
+
   // 30초마다 집중도 업데이트
   focusUpdateInterval = setInterval(() => {
     sendParticipantIds()
@@ -649,14 +649,14 @@ const connectWebSocket = () => {
       onConnect: (frame) => {
         console.log('STOMP 연결됨:', frame)
         isConnected.value = true
-        
+
         // 채팅방 구독 - 백엔드 구독 경로에 맞춤
         const roomId = studyInfo.value.id || route.params.id
         stompClient.value.subscribe(`/sub/chat/room/${roomId}`, (message) => {
           const messageData = JSON.parse(message.body)
           handleIncomingMessage(messageData)
         })
-        
+
         console.log(`채팅방 구독 완료: /sub/chat/room/${roomId}`)
       },
       onDisconnect: () => {
@@ -668,9 +668,9 @@ const connectWebSocket = () => {
         isConnected.value = false
       }
     })
-    
+
     stompClient.value.activate()
-    
+
   } catch (error) {
     console.error('STOMP 연결 실패:', error)
     isConnected.value = false
@@ -680,26 +680,26 @@ const connectWebSocket = () => {
 // 메시지 전송
 const sendMessage = async () => {
   if (!newMessage.value.trim() || !isConnected.value) return
-  
+
   const roomId = studyInfo.value.id || route.params.id
-  
+
   // 백엔드 ChatMessageDto에 맞는 형태로 메시지 생성
   const chatMessageDto = {
     roomId: Number(roomId), // Long 타입으로 변환
     sender: currentUser.value.nickname, // .value 추가!
     message: newMessage.value.trim()
   }
-  
+
   try {
     // STOMP를 통해 메시지 전송 - 백엔드 전송 경로에 맞춤
     stompClient.value.publish({
       destination: `/app/chat/send/${roomId}`,
       body: JSON.stringify(chatMessageDto)
     })
-    
+
     console.log('메시지 전송:', chatMessageDto)
     newMessage.value = ''
-    
+
   } catch (error) {
     console.error('메시지 전송 실패:', error)
   }
@@ -708,14 +708,14 @@ const sendMessage = async () => {
 // 수신 메시지 처리
 const handleIncomingMessage = (messageData) => {
   console.log('메시지 수신:', messageData)
-  
+
   const message = {
     id: Date.now() + Math.random(), // 고유 ID 생성
     senderNickname: messageData.sender, // 백엔드에서 sender 필드 사용
     message: messageData.message,
     timestamp: getCurrentTime() // 현재 시간으로 설정
   }
-  
+
   chatMessages.value.push(message)
   scrollToBottom()
 }
@@ -731,18 +731,18 @@ const getCurrentTime = () => {
 // 타임스탬프 포맷팅
 const formatTimestamp = (timestamp) => {
   if (!timestamp) return getCurrentTime()
-  
+
   // 이미 HH:MM 형식이면 그대로 반환
   if (typeof timestamp === 'string' && timestamp.includes(':')) {
     return timestamp
   }
-  
+
   try {
     const date = new Date(timestamp)
     if (isNaN(date.getTime())) {
       return getCurrentTime()
     }
-    
+
     const hours = date.getHours().toString().padStart(2, '0')
     const minutes = date.getMinutes().toString().padStart(2, '0')
     return `${hours}:${minutes}`
@@ -779,13 +779,13 @@ onMounted(async () => {
 
   // 스터디 정보를 로드
   await loadStudyInfo(roomId)
-  
+
   // 참여자 목록 로드
   await loadParticipants()
-  
+
   // 집중도 업데이트 시작
   startFocusUpdate()
-  
+
   // 실시간 참가자 수 업데이트 시작
   startRealTimeUpdate()
 
