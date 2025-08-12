@@ -33,10 +33,10 @@ export const authService = {
         try {
             const res = await api.post('/auth/verify-signup', {email, code})
             
-            console.log('🔍 회원가입 인증 완료 응답 전체:', res.data)
+            console.log('🔍 회원가입 인증 완료 응답 전체:', JSON.stringify(res.data, null, 2))
 
             const d = res?.data?.data ?? res?.data ?? {}
-            console.log('🔍 파싱된 사용자 데이터:', d)
+            console.log('🔍 파싱된 사용자 데이터:', JSON.stringify(d, null, 2))
 
             const accessToken  = d.access_token  ?? d.accessToken  ?? d.token ?? ''
             const refreshToken = d.refresh_token ?? d.refreshToken ?? ''
@@ -52,16 +52,47 @@ export const authService = {
                 console.log('🔍 저장할 사용자ID:', d.user_id ?? d.userId)
                 console.log('🔍 저장할 경험치:', d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)
 
+                // 사용자 정보가 있으면 저장
                 if (d.nickname)  localStorage.setItem('userNickname', d.nickname)
-                if (d.user_id ?? d.userId) localStorage.setItem('userId', d.user_id ?? d.userId)
+                if (d.user_id ?? d.userId) localStorage.setItem('userId', String(d.user_id ?? d.userId)) // Long 타입을 String으로 저장
                 if (d.email)     localStorage.setItem('userEmail', d.email)
                 if (d.role)      localStorage.setItem('userRole', d.role)
                 if (d.tier)      localStorage.setItem('userTier', d.tier)
                 if (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)  localStorage.setItem('userExp', String(d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp))
 
+                // 사용자 정보가 응답에 없는 경우, 별도로 사용자 정보를 조회
+                if (!d.nickname || !d.tier) {
+                    console.log('🔍 사용자 정보가 응답에 없어서 별도 조회를 시도합니다.')
+                    try {
+                        const userInfoResponse = await api.get('/auth/me', {
+                            headers: {
+                                'Authorization': `Bearer ${accessToken}`
+                            }
+                        })
+
+                        console.log('🔍 사용자 정보 조회 응답:', JSON.stringify(userInfoResponse.data, null, 2))
+
+                        const userInfo = userInfoResponse?.data?.data ?? userInfoResponse?.data ?? {}
+
+                        if (userInfo.nickname)  localStorage.setItem('userNickname', userInfo.nickname)
+                        if (userInfo.user_id ?? userInfo.userId) localStorage.setItem('userId', String(userInfo.user_id ?? userInfo.userId)) // Long 타입을 String으로 저장
+                        if (userInfo.email)     localStorage.setItem('userEmail', userInfo.email)
+                        if (userInfo.role)      localStorage.setItem('userRole', userInfo.role)
+                        if (userInfo.tier)      localStorage.setItem('userTier', userInfo.tier)
+                        if (userInfo.ex_point ?? userInfo.exp_point ?? userInfo.exPoint ?? userInfo.exp)  localStorage.setItem('userExp', String(userInfo.ex_point ?? userInfo.exp_point ?? userInfo.exPoint ?? userInfo.exp))
+
+                        console.log('🔍 조회한 사용자 정보로 localStorage 업데이트 완료')
+                    } catch (userInfoError) {
+                        console.error('🔍 사용자 정보 조회 실패:', userInfoError.response?.data || userInfoError.message)
+                        // 사용자 정보 조회에 실패해도 회원가입은 성공한 것으로 처리
+                    }
+                }
+
                 // 저장 후 확인
                 console.log('🔍 localStorage에 저장된 닉네임:', localStorage.getItem('userNickname'))
                 console.log('🔍 localStorage에 저장된 티어:', localStorage.getItem('userTier'))
+            } else {
+                console.error('🔍 accessToken이 없습니다. 응답 구조를 확인하세요.')
             }
 
             return res.data
@@ -102,11 +133,11 @@ export const authService = {
 
             // 유저 정보도 snake_case 대응
             if (d.nickname)  localStorage.setItem('userNickname', d.nickname)
-            if (d.user_id ?? d.userId) localStorage.setItem('userId', (d.user_id ?? d.userId))
+            if (d.user_id ?? d.userId) localStorage.setItem('userId', String(d.user_id ?? d.userId)) // Long 타입을 String으로 저장
             if (d.email)     localStorage.setItem('userEmail', d.email)
             if (d.role)      localStorage.setItem('userRole', d.role)
             if (d.tier)      localStorage.setItem('userTier', d.tier)
-            if (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)   localStorage.setItem('userExp', d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)
+            if (d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp)   localStorage.setItem('userExp', String(d.ex_point ?? d.exp_point ?? d.exPoint ?? d.exp))
 
             return response.data
 
