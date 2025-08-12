@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
@@ -58,7 +59,10 @@ public class StudyServiceImpl implements  StudyService {
     }
 
 
+    @Transactional
     public void finishStudyRoom(Long roomId, Long requestUserId) {
+        log.info("스터디룸 종료 시작 - roomId: {}, requestUserId: {}", roomId, requestUserId);
+        
         Study study = studyRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 스터디룸이 없습니다."));
 
@@ -66,12 +70,26 @@ public class StudyServiceImpl implements  StudyService {
             throw new SecurityException("스터디 종료 권한이 없습니다.");
         }
 
+        log.info("스터디룸 권한 확인 완료 - creatorId: {}", study.getCreatorId());
+
         // 스터디룸과 관련된 참여자 정보 먼저 삭제
         List<StudyParticipant> participants = studyParticipantRepository.findByRoomId(roomId);
+        log.info("참여자 정보 삭제 시작 - 참여자 수: {}", participants.size());
         studyParticipantRepository.deleteAll(participants);
+        log.info("참여자 정보 삭제 완료");
         
         // 스터디룸 삭제
+        log.info("스터디룸 삭제 시작 - roomId: {}", roomId);
         studyRepository.deleteById(roomId);
+        log.info("스터디룸 삭제 완료 - roomId: {}", roomId);
+        
+        // 삭제 확인
+        boolean isDeleted = !studyRepository.existsById(roomId);
+        log.info("스터디룸 삭제 확인 - roomId: {}, 삭제됨: {}", roomId, isDeleted);
+        
+        if (!isDeleted) {
+            throw new RuntimeException("스터디룸 삭제에 실패했습니다.");
+        }
     }
 
     @Override
