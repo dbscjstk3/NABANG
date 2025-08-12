@@ -1,64 +1,74 @@
-// services/realtimeService.js
-const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/fastapi/ws';
-const API_BASE = (location.protocol === 'https:' ? 'https://' : 'http://') + location.host + '/api/fastapi';
+// src/services/realtimeService.js
+const ORIGIN = (location.protocol === 'https:' ? 'https://' : 'http://') + location.host
+const API_BASE = ORIGIN + '/api/fastapi'
+const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/fastapi/ws'
 
 class RealtimeService {
   constructor() {
-    this.ws = null;
-    this.handlers = [];
-    this.reconnectTimer = null;
-    this.heartbeat = null;
+    this.ws = null
+    this.reconnectTimer = null
+    this.heartbeat = null
   }
 
   async fetchLatest(deviceId) {
-    const res = await fetch(`${API_BASE}/realtime/latest/${encodeURIComponent(deviceId)}`);
-    if (!res.ok) throw new Error('latest fetch failed');
-    return await res.json();
+    const res = await fetch(`${API_BASE}/realtime/latest/${encodeURIComponent(deviceId)}`)
+    if (!res.ok) throw new Error('latest fetch failed')
+    return await res.json()
+  }
+
+  async sendDecision(deviceId, decision) {
+    const res = await fetch(`${API_BASE}/control/decision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // 필요하면 JWT 붙이세요: 'Authorization': `Bearer ${token}`
+      body: JSON.stringify({ device_id: deviceId, decision })
+    })
+    if (!res.ok) {
+      const t = await res.text().catch(() => '')
+      throw new Error(`decision post failed: ${res.status} ${t}`)
+    }
+    return await res.json()
   }
 
   connect(onMessage, onStatus) {
-    if (this.ws) return;
+    if (this.ws) return
 
     const open = () => {
-      this.ws = new WebSocket(WS_URL);
+      this.ws = new WebSocket(WS_URL)
 
       this.ws.onopen = () => {
-        onStatus?.('connected');
+        onStatus && onStatus('connected')
         this.heartbeat = setInterval(() => {
-          try { this.ws.send('ping'); } catch {}
-        }, 25000);
-      };
+          try { this.ws && this.ws.send('ping') } catch {}
+        }, 25000)
+      }
 
       this.ws.onmessage = (evt) => {
         try {
-          const msg = JSON.parse(evt.data); // redis_stream_consumer.broadcast_json 포맷
-          onMessage?.(msg);
-        } catch {
-          // 무시
-        }
-      };
+          const data = JSON.parse(evt.data)
+          onMessage && onMessage(data)
+        } catch {}
+      }
 
-      this.ws.onerror = () => {
-        onStatus?.('error');
-      };
+      this.ws.onerror = () => onStatus && onStatus('error')
 
       this.ws.onclose = () => {
-        onStatus?.('disconnected');
-        if (this.heartbeat) clearInterval(this.heartbeat);
-        this.ws = null;
-        this.reconnectTimer = setTimeout(open, 1500);
-      };
-    };
+        onStatus && onStatus('disconnected')
+        if (this.heartbeat) clearInterval(this.heartbeat)
+        this.ws = null
+        this.reconnectTimer = setTimeout(open, 1500)
+      }
+    }
 
-    open();
+    open()
   }
 
   disconnect() {
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    if (this.heartbeat) clearInterval(this.heartbeat);
-    try { this.ws?.close(); } catch {}
-    this.ws = null;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    if (this.heartbeat) clearInterval(this.heartbeat)
+    try { this.ws && this.ws.close() } catch {}
+    this.ws = null
   }
 }
 
-export default new RealtimeService();
+export default new RealtimeService()
