@@ -68,6 +68,10 @@ class Settings:
         "https://i13a101.p.ssafy.io",
     ]
 
+    @property
+    def REDIS_DATABASE(self) -> str:
+        return self.REDIS_DB
+
     @cached_property
     def url(self) -> str:
         if self.REDIS_URL:
