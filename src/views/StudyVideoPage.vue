@@ -184,7 +184,7 @@ const getUserInfo = () => {
 
   if (nickname && userId) {
     return {
-      id: parseInt(userId),
+      id: userId, // parseInt 제거하여 원본 타입 유지
       nickname: nickname
     }
   }
@@ -354,29 +354,46 @@ const loadParticipants = async () => {
     
     const data = response.data
     console.log('🔍 참여자 목록 원본 데이터:', data) // 디버깅 로그 추가
+    console.log('🔍 현재 사용자 정보:', currentUser.value) // 디버깅 로그 추가
 
     // 현재 사용자 정보 업데이트 (백엔드에서 받은 실제 닉네임 사용) - snake_case 대응
-    const currentParticipant = data.find(participant =>
-      (participant.userId || participant.user_id) === currentUser.value.id
-    )
+    const currentParticipant = data.find(participant => {
+      const participantId = participant.userId || participant.user_id
+      // 타입 안전성을 위해 문자열로 비교
+      return String(participantId) === String(currentUser.value.id)
+    })
+    
     if (currentParticipant) {
       currentUser.value.nickname = currentParticipant.nickname
       console.log('현재 사용자 닉네임 업데이트:', currentParticipant.nickname)
     }
     
     // 현재 사용자를 제외하고 다른 참여자들만 필터링 - snake_case 대응
-    participants.value = data
-      .filter(participant =>
-        (participant.userId || participant.user_id) !== currentUser.value.id
-      )
-      .map(participant => ({
-        id: participant.userId || participant.user_id,
-        name: participant.nickname,
-        emoji: getRandomEmoji(),
-        focusScore: participant.focusScore || participant.focus_score || 0
-      }))
+    const filteredParticipants = data.filter(participant => {
+      const participantId = participant.userId || participant.user_id
+      const isCurrentUser = String(participantId) === String(currentUser.value.id)
+      
+      if (isCurrentUser) {
+        console.log('🔍 현재 사용자 제외됨:', {
+          participantId,
+          participantName: participant.nickname,
+          currentUserId: currentUser.value.id
+        })
+      }
+      
+      // 타입 안전성을 위해 문자열로 비교하여 현재 사용자 제외
+      return !isCurrentUser
+    })
+    
+    participants.value = filteredParticipants.map(participant => ({
+      id: participant.userId || participant.user_id,
+      name: participant.nickname,
+      emoji: getRandomEmoji(),
+      focusScore: participant.focusScore || participant.focus_score || 0
+    }))
 
     console.log('🔍 변환된 참여자 목록:', participants.value) // 디버깅 로그 추가
+    console.log('🔍 현재 사용자 ID:', currentUser.value.id) // 디버깅 로그 추가
 
   } catch (error) {
     console.error('참여자 목록 로드 중 오류:', error)
