@@ -3,10 +3,14 @@ package com.nabang.device.service;
 import com.nabang.device.entity.UserDevice;
 import com.nabang.device.repository.UserDeviceRepository;
 
+import com.nabang.user.event.UserDeletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
 
@@ -57,5 +61,22 @@ public class DeviceOwnershipSyncService {
             redis.delete(deviceOwnerKey(deviceId));
             redis.opsForSet().remove(userDeviceKey(userId), deviceId);
         });
+    }
+
+    /** 유저 삭제 시: DB는 서비스에서 처리하고, 이 메서드는 Redis만 정리 */
+    public void cleanupRedisForUser(Long userId, String deviceId) {
+        if (deviceId == null) {
+            // 그래도 user:devices:{userId} 세트는 지워주자 (유령키 방지)
+            redis.delete(userDeviceKey(userId));
+            return;
+        }
+        redis.delete(userDeviceKey(userId));
+    }
+
+    // 이벤트 리스너 (AFTER_COMMIT)
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onUserDeleted(UserDeletedEvent event) {
+        cleanupRedisForUser(event.getUserId(), event.getDeviceId());
     }
 }

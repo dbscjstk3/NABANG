@@ -18,4 +18,6 @@ public interface UserDeviceRepository extends JpaRepository<UserDevice, String> 
 
     // ★ 배치 조회 (deviceId IN)
     List<UserDevice> findAllByDeviceIdIn(Collection<String> deviceIds);
+
+    void deleteAllByUserId(Long userId);
 }
