@@ -11,7 +11,6 @@
       <router-view
           :user="user"
           @login="handleLogin"
-          @signup="handleSignup"
           @join-study="joinStudy"
       />
     </main>
@@ -125,40 +124,6 @@ const handleLogin = (loginData) => {
   console.log('🔍 업데이트 후 user.exp:', user.exp)
   console.log('🔍 업데이트 후 user.maxExp:', user.maxExp)
   console.log('🔍 저장된 localStorage:', localStorage.getItem('userNickname'))
-
-  isLoggedIn.value = true
-  router.push('/study-room')
-}
-
-const handleSignup = (signupData) => {
-  console.log('회원가입 시도:', signupData)
-
-  // localStorage에서 실제 저장된 사용자 정보를 가져와서 사용
-  const storedNickname = localStorage.getItem('userNickname')
-  const storedTier = localStorage.getItem('userTier')
-  const storedUserId = localStorage.getItem('userId')
-  const storedEmail = localStorage.getItem('userEmail')
-  const storedRole = localStorage.getItem('userRole')
-  const storedExp = localStorage.getItem('userExp')
-
-  console.log('🔍 회원가입 완료 - 저장된 정보 확인:')
-  console.log('🔍 저장된 닉네임:', storedNickname)
-  console.log('🔍 저장된 티어:', storedTier)
-  console.log('🔍 저장된 사용자ID:', storedUserId)
-
-  // localStorage에 저장된 정보가 있으면 그것을 사용, 없으면 폼 데이터 사용
-  user.nickname = storedNickname || signupData.nickname
-  user.userId = storedUserId || null // 문자열로 그대로 사용
-  user.email = storedEmail || signupData.email
-  user.role = storedRole || 'USER'
-  user.tier = storedTier || 'BRONZE'
-  user.exp = storedExp ? parseInt(storedExp) : 0
-
-  console.log('🔍 최종 설정된 사용자 정보:')
-  console.log('🔍 닉네임:', user.nickname)
-  console.log('🔍 티어:', user.tier)
-  console.log('🔍 경험치:', user.exp)
-  console.log('🔍 사용자ID (문자열):', user.userId)
 
   isLoggedIn.value = true
   router.push('/study-room')

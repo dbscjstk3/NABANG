@@ -195,6 +195,40 @@
         </router-link>
       </div>
     </div>
+
+    <!-- 로그인 페이지 이동 확인 모달 -->
+    <div v-if="showLoginRedirectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm">
+      <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 border border-gray-200 shadow-2xl transform transition-all">
+        <div class="text-center mb-6">
+          <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <span class="text-white text-xl">🎉</span>
+          </div>
+          <h2 class="text-2xl font-bold text-gray-800 mb-2">회원가입 완료!</h2>
+          <p class="text-gray-600">성공적으로 회원가입이 완료되었습니다.</p>
+        </div>
+
+        <div class="bg-orange-50 rounded-2xl p-4 mb-6 border border-orange-100">
+          <p class="text-center text-orange-700 font-medium">
+            로그인 페이지로 이동하시겠습니까?
+          </p>
+        </div>
+
+        <div class="flex space-x-4">
+          <button
+              @click="stayOnPage"
+              class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-semibold transition-all border border-gray-200 hover:shadow-md"
+          >
+            아니오
+          </button>
+          <button
+              @click="goToLogin"
+              class="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white py-3 rounded-2xl font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+          >
+            예, 로그인하러 가기
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -352,17 +386,25 @@ const allowOnlyAlphanumeric = (event) => {
 const handleSignup = async () => {
   // 이미 인증이 완료된 상태이므로 회원가입은 이미 완료됨
   if (verificationStatus.value === 'success') {
-    successMessage.value = '회원가입이 완료되었습니다! 로그인 페이지로 이동하시겠습니까?'
-    
-    // 부모 컴포넌트에 회원가입 이벤트 전달
-    emit('signup', signupForm)
-    
-    // 자동 리다이렉트 제거 - 사용자가 직접 선택하도록 함
-    // setTimeout(() => {
-    //   router.push('/login')
-    // }, 2000)
+    successMessage.value = '회원가입이 완료되었습니다!'
+    showLoginRedirectModal.value = true // 모달 표시
+
   } else {
     errorMessage.value = '이메일 인증을 완료해주세요.'
   }
+}
+
+// 로그인 페이지 이동 확인 모달 관련 상태
+const showLoginRedirectModal = ref(false)
+
+// 로그인 페이지로 이동
+const goToLogin = () => {
+  showLoginRedirectModal.value = false
+  router.push('/login')
+}
+
+// 현재 페이지에 머무르기
+const stayOnPage = () => {
+  showLoginRedirectModal.value = false
 }
 </script>
