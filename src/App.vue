@@ -32,10 +32,8 @@ const user = reactive({
   userId: localStorage.getItem('userId'),
   email: localStorage.getItem('userEmail'),
   role: localStorage.getItem('userRole'),
-  tier: localStorage.getItem('userTier') || '똥',
-  exp: parseInt(localStorage.getItem('userExp')) || 750,
-  maxExp: parseInt(localStorage.getItem('userMaxExp')) || 1000,
-  expPercent: 75
+  tier: localStorage.getItem('userTier') ?? '똥',
+  exp: parseInt(localStorage.getItem('userExp')) ?? localStorage.getItem('userExp') ?? 2147483647
 })
 
 console.log('🔍 초기 사용자 정보:', user.nickname)
@@ -118,7 +116,7 @@ const handleLogin = (loginData) => {
   localStorage.setItem('userEmail', loginData.email)
   localStorage.setItem('userRole', loginData.role)
   localStorage.setItem('userTier', loginData.tier)
-  localStorage.setItem('userExp', loginData.exp || 750)
+  localStorage.setItem('userExp', loginData.exp)
   localStorage.setItem('user', JSON.stringify(user))
 
   console.log('🔍 업데이트 후 user.nickname:', user.nickname)
@@ -154,7 +152,7 @@ const handleLogout = async () => {
       email: null,
       role: null,
       tier: '번데기',
-      exp: 750,
+      exp: 0,
       maxExp: 1000,
       expPercent: 75
     })
