@@ -16,7 +16,6 @@ KST = ZoneInfo("Asia/Seoul")
 
 logger = logging.getLogger("mqtt-listener")
 
-
 class MQTTListenerManager:
     def __init__(self):
         self.client: mqtt_client.Client | None = None
