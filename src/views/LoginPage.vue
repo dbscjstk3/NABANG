@@ -154,6 +154,15 @@ const handleLogin = async () => {
 
     console.log('🔍 파싱된 상태:', status, '데이터:', errorData, '서버메시지:', serverMessage)
 
+    // 조건 확인을 위한 상세 로그
+    console.log('🔍 조건 확인:', {
+      'status === 401': status === 401,
+      'error.message.includes("401")': error.message.includes('401'),
+      'error.code === "ERR_BAD_REQUEST"': error.code === 'ERR_BAD_REQUEST',
+      'error.message': error.message,
+      'combined condition': status === 401 || error.message.includes('401') || (error.code === 'ERR_BAD_REQUEST' && error.message.includes('401'))
+    })
+
     // 401 에러 처리 (인증 실패) - 서버 메시지 우선 사용
     if (status === 401 ||
         error.message.includes('401') ||
@@ -162,6 +171,7 @@ const handleLogin = async () => {
       // 서버에서 보낸 메시지가 있으면 사용, 없으면 기본 메시지
       errorMessage.value = serverMessage || '이메일 또는 비밀번호가 올바르지 않습니다.'
     } else if (status === 400) {
+      console.log('🔍 400 에러 처리 중')
       // 400 Bad Request - 잘못된 요청
       if (errorData?.message) {
         errorMessage.value = errorData.message
@@ -171,16 +181,32 @@ const handleLogin = async () => {
         errorMessage.value = '입력한 정보를 다시 확인해주세요.'
       }
     } else if (status === 404) {
+      console.log('🔍 404 에러 처리 중')
       errorMessage.value = '존재하지 않는 사용자입니다.'
     } else if (status === 500) {
+      console.log('🔍 500 에러 처리 중')
       errorMessage.value = '서버 내부 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
     } else if (status === 502 || status === 503) {
+      console.log('🔍 502/503 에러 처리 중')
       errorMessage.value = '서버에 일시적인 문제가 있습니다. 잠시 후 다시 시도해주세요.'
     } else if (error.code === 'NETWORK_ERROR' || error.message.includes('Network Error')) {
+      console.log('🔍 네트워크 에러 처리 중')
       errorMessage.value = '네트워크 연결을 확인해주세요.'
     } else {
+      console.log('🔍 기타 오류 처리 중')
       // 기타 오류 처리
       console.log('🔍 기타 오류 처리 - status:', status, 'code:', error.code, 'message:', error.message)
+
+      // 서버에서 온 메시지가 있다면 사용, 없으면 일반적인 메시지
+      if (serverMessage) {
+        errorMessage.value = serverMessage
+      } else if (errorData?.message) {
+        errorMessage.value = errorData.message
+      } else if (errorData?.data?.message) {
+        errorMessage.value = errorData.data.message
+      } else {
+        errorMessage.value = 'ㅎㅇㅎㅇ'
+      }
     }
   } finally {
     isLoading.value = false
