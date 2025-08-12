@@ -31,70 +31,65 @@ public class RankingServiceImpl implements RankingService {
 
     @Override
     public List<UserRankingDto> getUserStudyTimeRanking(int topN) {
-        // 0) 입력 보정
         final int limit = Math.min(Math.max(topN, 1), 1000);
 
-        // 1) FastAPI 랭킹 호출 (네트워크/디코딩 실패 시 빈 리스트로 안전 복귀)
         List<DeviceRankingDto> ranks;
         try {
             ranks = rankingClient.getStudyTimeRanking(limit);
-        } catch (FeignException e) {
-            log.error("FastAPI ranking 호출 실패(topN={}): {}", limit, e.getMessage());
-            return Collections.emptyList();
         } catch (Exception e) {
-            log.error("FastAPI ranking 예기치 못한 오류(topN={}): {}", limit, e.getMessage(), e);
+            log.error("FastAPI ranking 실패(topN={}): {}", limit, e.getMessage(), e);
             return Collections.emptyList();
         }
         if (ranks == null || ranks.isEmpty()) return Collections.emptyList();
 
-        // 2) deviceId 수집
+        // 1) deviceIds 수집(+trim)
         List<String> deviceIds = ranks.stream()
                 .map(DeviceRankingDto::getDeviceId)
                 .filter(Objects::nonNull)
+                .map(String::trim)
                 .distinct()
                 .toList();
-        if (deviceIds.isEmpty()) return Collections.emptyList();
 
-        // 3) deviceId -> userId 매핑
-        List<UserDevice> mappings = userDeviceRepository.findAllByDeviceIdIn(deviceIds);
-        Map<String, Long> deviceToUser = mappings.stream()
-                .collect(Collectors.toMap(UserDevice::getDeviceId, UserDevice::getUserId, (a, b) -> a));
+        // 2) deviceId -> userId
+        Map<String, Long> deviceToUser = userDeviceRepository.findAllByDeviceIdIn(deviceIds).stream()
+                .collect(Collectors.toMap(
+                        ud -> ud.getDeviceId() == null ? "" : ud.getDeviceId().trim(),
+                        UserDevice::getUserId,
+                        (a, b) -> a));
 
-        // 4) userId 수집
-        Set<Long> userIds = deviceToUser.values().stream()
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        if (userIds.isEmpty()) return Collections.emptyList();
-
-        // 5) userId -> nickname
+        // 3) userId -> nickname / tier
+        Set<Long> userIds = deviceToUser.values().stream().filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, String> nicknameMap = userRepository.findNicknamesByUserIdIn(userIds).stream()
                 .collect(Collectors.toMap(UserIdNickname::getUserId, UserIdNickname::getNickname));
+        Map<Long, Tier> tierMap = userTierRepository.findByUserIdIn(userIds).stream()
+                .collect(Collectors.toMap(UserTier::getUserId, UserTier::getTier));
 
-        // 6) userId -> tier
-        Map<Long, UserTier> tierMap = userTierRepository.findByUserIdIn(userIds).stream()
-                .collect(Collectors.toMap(UserTier::getUserId, Function.identity()));
+        log.info("[ranking] fastapi={}, mappedDevices={}, mappedUsers={}",
+                ranks.size(), deviceToUser.size(), userIds.size());
 
-        // 7) 최종 조립 (FastAPI 순서 유지)
-        return ranks.stream()
-                .map(dr -> {
-                    String deviceId = dr.getDeviceId();
-                    Long userId = deviceToUser.get(deviceId);
-                    if (userId == null) return null; // 매핑 없는 디바이스는 스킵
+        // 4) 최종 조립(매핑 없으면 기본값으로 노출)
+        return ranks.stream().map(dr -> {
+            String deviceId = Optional.ofNullable(dr.getDeviceId()).map(String::trim).orElse("(unknown)");
+            Long userId = deviceToUser.get(deviceId);
 
-                    String nickname = nicknameMap.getOrDefault(userId, "(미등록)");
-                    Tier tier = Optional.ofNullable(tierMap.get(userId))
-                            .map(UserTier::getTier)
-                            .orElse(Tier.EGG);
+            String nickname;
+            Tier tier;
+            if (userId == null) {
+                // ✅ 매핑이 없어도 보여주기(임시)
+                nickname = deviceId;     // 또는 "익명"
+                tier = Tier.EGG;
+            } else {
+                nickname = Optional.ofNullable(nicknameMap.get(userId)).orElse(deviceId);
+                tier = Optional.ofNullable(tierMap.get(userId)).orElse(Tier.EGG);
+            }
 
-                    int minutes = (int) Math.max(0, dr.getPureStudyTime()); // 음수 방지
-
-                    return UserRankingDto.builder()
-                            .nickname(nickname)
-                            .pureStudyTime(minutes) // 분 단위
-                            .tier(tier)
-                            .build();
-                })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+            int minutes = (int) Math.max(0, dr.getPureStudyTime());
+            return UserRankingDto.builder()
+                    .nickname(nickname)
+                    .pureStudyTime(minutes)
+                    .tier(tier)
+                    .build();
+        }).collect(Collectors.toList());
     }
+
 }
