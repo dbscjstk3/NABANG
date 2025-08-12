@@ -14,6 +14,8 @@ public interface UserDeviceRepository extends JpaRepository<UserDevice, String> 
 
     Optional<UserDevice> findByUserId(Long userId);
 
+    List<UserDevice> findAllByUserId(Long userId);
+
     // ★ 배치 조회 (deviceId IN)
     List<UserDevice> findAllByDeviceIdIn(Collection<String> deviceIds);
 }

@@ -46,7 +46,7 @@ spring:
       host: redis
       port: 6379
       password: ${SPRING_REDIS_PASSWORD}
-      database: ${SPRING_REDIS_DATABASE:0}
+      database: ${SPRING_REDIS_DATABASE:1}
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 4) 프로파일별 분리 (옵션)

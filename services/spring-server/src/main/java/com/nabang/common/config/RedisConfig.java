@@ -23,6 +23,9 @@ public class RedisConfig {
     @Value(("${spring.data.redis.password}"))
     private String redisPassword;
 
+    @Value("${spring.data.redis.database:1}")
+    private int redisDatabase;
+
 
     @Bean
     public RedisConnectionFactory redisConnectionFactory() {
@@ -30,20 +33,20 @@ public class RedisConfig {
         if (redisPassword != null && !redisPassword.isEmpty()) {
             redisConfig.setPassword(redisPassword);
         }
+        redisConfig.setDatabase(redisDatabase);
         return new LettuceConnectionFactory(redisConfig);
     }
 
     @Bean
-    public RedisTemplate<String, Object> redisTemplate() {
-        RedisTemplate<String, Object> template = new RedisTemplate<>();
-        template.setConnectionFactory(redisConnectionFactory());
-        template.setKeySerializer(new StringRedisSerializer());
-        template.setHashKeySerializer(new StringRedisSerializer());
-        // 기본 직렬화 방식으로 Object를 문자열로 변환
-        template.setValueSerializer(new StringRedisSerializer());
-        template.setHashValueSerializer(new StringRedisSerializer());
-        template.afterPropertiesSet();
-        return template;
+    public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory cf) {
+        RedisTemplate<String, Object> t = new RedisTemplate<>();
+        t.setConnectionFactory(cf);
+        t.setKeySerializer(new StringRedisSerializer());
+        t.setHashKeySerializer(new StringRedisSerializer());
+        t.setValueSerializer(new StringRedisSerializer());
+        t.setHashValueSerializer(new StringRedisSerializer());
+        t.afterPropertiesSet();
+        return t;
     }
 
     @Bean
