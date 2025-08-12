@@ -613,7 +613,7 @@ import AIChatService from '../services/aiChatService.js'
 const user = reactive({
   nickname: localStorage.getItem('userNickname') || '나방이',
   tier: localStorage.getItem('userTier') || '알',
-  exp: 750,
+  exp: localStorage.getItem('userExp') || -100,
   maxExp: 1000,
   expPercent: 75
 })

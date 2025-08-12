@@ -116,6 +116,8 @@ const handleLogin = async () => {
       nickname: d.nickname,
       userId: d.user_id ?? d.userId,
       role: d.role,
+      tier: d.userTier ?? d.user_tier ?? d.tier,
+      exp: d.ex_point ?? d.exPoint ?? d.exp
     }
 
     console.log('🔍 추출된 사용자 정보:', userInfo)
