@@ -346,6 +346,42 @@ const myFocusScore = ref(0) // 백엔드에서 받아올 값으로 초기화
 // 집중도 업데이트 인터벌
 let focusUpdateInterval = null
 
+// 스터디 정보 주기적 업데이트를 위한 변수
+const updateInterval = ref(null)
+
+// 참가자 수 실시간 업데이트 함수
+const updateParticipantCount = async () => {
+  try {
+    const response = await api.get(`/studyroom/${route.params.roomId}`)
+
+    // 참가자 수만 업데이트 (전체 정보를 다시 로드하지 않고 효율적으로)
+    const newCurrentParticipants = response.data.currentParticipant || response.data.current_participant
+
+    if (studyInfo.value.currentParticipants !== newCurrentParticipants) {
+      console.log('🔍 참가자 수 변경 감지:', studyInfo.value.currentParticipants, '->', newCurrentParticipants)
+      studyInfo.value.currentParticipants = newCurrentParticipants
+    }
+  } catch (error) {
+    console.error('참가자 수 업데이트 중 오류:', error)
+  }
+}
+
+// 실시간 업데이트 시작 함수
+const startRealTimeUpdate = () => {
+  // 5초마다 참가자 수 확인
+  updateInterval.value = setInterval(updateParticipantCount, 5000)
+  console.log('실시간 참가자 수 업데이트 시작')
+}
+
+// 실시간 업데이트 중지 함수
+const stopRealTimeUpdate = () => {
+  if (updateInterval.value) {
+    clearInterval(updateInterval.value)
+    updateInterval.value = null
+    console.log('실시간 참가자 수 업데이트 중지')
+  }
+}
+
 // 참여자 목록 및 집중도 로드 함수
 const loadParticipants = async () => {
   try {
@@ -658,6 +694,9 @@ onMounted(async () => {
   // 집중도 업데이트 시작
   startFocusUpdate()
   
+  // 실시간 참가자 수 업데이트 시작
+  startRealTimeUpdate()
+
   // WebSocket 연결
   setTimeout(() => {
     connectWebSocket()
@@ -668,5 +707,6 @@ onMounted(async () => {
 onUnmounted(() => {
   disconnectWebSocket()
   stopFocusUpdate()
+  stopRealTimeUpdate()
 })
 </script>
