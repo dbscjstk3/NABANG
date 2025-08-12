@@ -92,6 +92,8 @@ class SmartThingsClient(QAbstractListModel):
             return device["lastUpdateTime"]
         elif role == Qt.UserRole + 7:
             return device["type"]
+        elif role == Qt.UserRole + 8:
+            return device["categories"]
         return None
 
     def roleNames(self):
@@ -104,7 +106,8 @@ class SmartThingsClient(QAbstractListModel):
             Qt.UserRole + 4: b"status",
             Qt.UserRole + 5: b"attributes",
             Qt.UserRole + 6: b"lastUpdateTime",
-            Qt.UserRole + 7: b"type"
+            Qt.UserRole + 7: b"type",
+            Qt.UserRole + 8: b"categories"
         }
 
     @Property(list, notify=locationsFetched)
@@ -175,6 +178,13 @@ class SmartThingsClient(QAbstractListModel):
                     status_response = requests.get(f"https://api.smartthings.com/v1/devices/{d['deviceId']}/status", headers=headers)
                     status_response.raise_for_status()
                     status_data = status_response.json()
+
+                    categories = []
+                    if "components" in d and d["components"]:
+                        comp_cats = d["components"][0].get("categories", [])
+                        if comp_cats:
+                            categories = [cat.get("name", "") for cat in comp_cats if "name" in cat]
+
                     device_entry = {
                         "locationId": d["locationId"],
                         "roomId": d.get("roomId", ""),
@@ -184,7 +194,8 @@ class SmartThingsClient(QAbstractListModel):
                         "status": self._determineStatus(d, status_data),
                         "attributes": self._extractAttributes(status_data),
                         "lastUpdateTime": self._getLatestTimestamp(status_data),
-                        "type": d.get("type", "PHYSICAL")
+                        "type": d.get("type", "PHYSICAL"),
+                        "categories": categories
                     }
                     self._devices.append(device_entry)
                     print(f"Device {device_entry['label']}: status={device_entry['status']}, switch={device_entry['attributes'].get('switch', 'unknown')}")

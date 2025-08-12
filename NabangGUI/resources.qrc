@@ -129,5 +129,9 @@
         <file>images/wifi-off.png</file>
         <file>images/wifi-on.png</file>
         <file>images/wifi-on-switch-off.png</file>
+        <file>images/unknown.png</file>
+        <file>qml/Card.qml.HrQxWV</file>
+        <file>qml/DeviceControlButton.qml</file>
+        <file>qml/UpDownButton.qml</file>
     </qresource>
 </RCC>

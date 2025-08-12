@@ -77,10 +77,28 @@ Item {
             anchors.centerIn: parent
             width: 100 * scaleFactor
             height: 100 * scaleFactor
-            source: device ? (device.capabilities.includes("switchLevel") ? "qrc:/images/light.png" :
-                 device.capabilities.includes("airConditionerFanMode") ? "qrc:/images/air-purifier.png" :
-                 device.capabilities.includes("icemaker") ? "qrc:/images/fridge.png" :
-                 "qrc:/images/switch.png") : "qrc:/images/switch.png"
+            source: {
+                if(!device || !device.categories || device.categories.length === 0){
+                    return "qrc:/images/unknown.png"
+                }
+                var category = device.categories[0]
+                if (category === "Switch") {
+                    if (device.capabilities && device.capabilities.includes("switchLevel")) {
+                        return "qrc:/images/light.png"
+                    }
+                    return "qrc:/images/switch.png"
+                }
+                if (category === "Refrigerator") {
+                    return "qrc:/images/fridge.png"
+                }
+                if (category === "Thermostat") {
+                    return "qrc:/images/air-conditioner.png"
+                }
+                if (category === "AirPurifier") {
+                    return "qrc:/images/air-purifier.png"
+                }
+                return "qrc:/images/unknown.png"
+            }
             fillMode: Image.PreserveAspectFit
         }
 
@@ -95,7 +113,7 @@ Item {
             source: "qrc:/images/auto-card.png"
         }
 
-        // Icons for up to 4 available capabilities when not auto
+        // Capability icons
         Row {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
@@ -104,7 +122,7 @@ Item {
             visible: device && !device.auto_ && device.capabilities
 
             Repeater {
-                model: device.capabilities.slice(0, 4)
+                model: device && device.capabilities ? device.capabilities.slice(0, 4) : []
                 ColorizedImage {
                     source: modelData === "switch" ? "qrc:/images/switch-icon.png" :
                             modelData === "switchLevel" ? "qrc:/images/light-icon.png" :
@@ -126,9 +144,9 @@ Item {
             spacing: 5 * scaleFactor
 
             Text {
-                text: device ? (device.status === "online" ? (device.attributes.switch === "on" ? "ON" : "WiFi ON, Switch OFF") : (device.status === "offline" ? "No WiFi" : "OFF")) : "OFF"
+                text: device ? (device.status === "online" ? (device.attributes.switch === "on" ? "ON" : "OFF") : (device.status === "offline" ? "OFFLINE" : "OFF")) : "OFF"
                 font.pixelSize: 16 * scaleFactor
-                color: device.status === "online" ? (device.attributes.switch === "on" ? "green" : "orange") : "red"
+                color: device.status === "online" ? (device.attributes.switch === "on" ? "#3c94eb" : ColorStyle.pinkyRed) : ColorStyle.greyDark1
             }
 
             Image {
