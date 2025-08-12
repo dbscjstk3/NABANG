@@ -1,5 +1,5 @@
 // AI 챗봇 API 서비스
-const API_BASE_URL = 'http://i13a101.p.ssafy.io/api/fastapi'
+const API_BASE_URL = 'https://i13a101.p.ssafy.io/api/fastapi'
 
 export class AIChatService {
   /**

@@ -354,10 +354,10 @@ const finishStudyRoom = async () => {
     }
   } finally {
     isFinishing.value = false
-  }
+
 }
 
-// 스터디룸 나가기 함수
+
 const leaveStudyRoom = async () => {
   // 토큰 확인
   const token = localStorage.getItem('accessToken')
@@ -640,7 +640,7 @@ const stopFocusUpdate = () => {
 const connectWebSocket = () => {
   try {
     // 수정된 WebSocket URL 사용
-    const socket = new SockJS('http://i13a101.p.ssafy.io/api/spring/ws-chat')
+    const socket = new SockJS('https://i13a101.p.ssafy.io/api/spring/ws-chat')
     stompClient.value = new Client({
       webSocketFactory: () => socket,
       debug: (str) => {
