@@ -236,6 +236,7 @@ async def test_claude_api(request: MessageRequest):
     payload = {
         "model": "claude-3-7-sonnet-latest",
         "max_tokens": 1024,
+        "system": f"Today is {datetime.now().strftime('%Y-%m-%d')}.",
         "messages": [
             {
                 "role": "user",
