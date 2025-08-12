@@ -5,7 +5,7 @@ import redis.asyncio as aioredis
 from app_config import settings
 from typing import List, Dict
 
-router = APIRouter(prefix="/realtime")
+router = APIRouter(prefix="/realtime", tags=["realtime"])
 
 # Redis 클라이언트
 _redis = aioredis.from_url(
@@ -49,3 +49,23 @@ async def get_series(device_id: int, limit: int = 288) -> List[Dict]:
             if len(series) >= limit:
                 break
     return list(reversed(series))
+
+@router.get("/latest/{device_id}")
+async def get_latest_realtime(device_id: str):
+    """
+    최신 센서/집중도 + 순공시간(분) 합쳐서 반환
+    """
+    # 최근 스트림에서 최신
+    latest = await redis_cache.find_latest_by_device_from_stream(device_id, scan_count=100)
+    # 순공시간(분)
+    minutes = await redis_cache.get_today_device_score_minutes(device_id)
+
+    # 없더라도 최소 형태는 유지
+    return {
+        "device_id": device_id,
+        "timestamp_kst": latest.get("timestamp_kst") if latest else None,
+        "concentration": latest.get("concentration") if latest else None,
+        "sensor": latest.get("sensor") if latest else None,
+        "pure_study_time": minutes,
+        "_raw": latest or {}
+    }
