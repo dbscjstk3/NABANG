@@ -941,4 +941,14 @@ const saveGoals = () => {
   weeklyStats.targetTime = goalSettings.weekly
   
   // 달성률 재계산
-  dailyStats.achievement = Math.round((dailyStats.studyTime / dailyStats.targetTime)
+
+const updateMiniFocusGraph = () => {
+  const dates = calendarDates.value.slice(-7) // 최근 7일 데이터만 사용
+  miniFocusY.value = dates.map(date => date.focus)
+  miniFocusPoints.value = dates.map((_, i) => `${i * 13 + 5},${miniFocusY.value[i]}`).join(' ')
+  averageFocus.value = Math.round(miniFocusY.value.reduce((sum, val) => sum + val, 0) / miniFocusY.value.length)
+}
+
+updateMiniFocusGraph();}
+
+  </script>
