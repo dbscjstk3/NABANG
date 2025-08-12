@@ -1,23 +1,35 @@
 <template>
   <div class="h-screen bg-gray-900 flex flex-col">
-    <!-- Header -->
-    <div class="bg-white shadow-md p-4 flex justify-between items-center">
-      <div class="w-20"></div> <!-- 좌측 공간 확보 (뒤로가기 버튼 제거됨) -->
-      <div class="text-center flex-1">
-        <h1 class="text-xl font-bold text-gray-800">{{ studyInfo.title || '스터디룸' }}</h1>
-        <p class="text-sm text-gray-600">
-          호스트: {{ studyInfo.hostNickname || '호스트' }} | 
-          참여인원: {{ studyInfo.currentParticipants || 1 }}/{{ studyInfo.maxParticipants || 4 }}
-        </p>
-      </div>
-      <button 
-        @click="leaveStudyRoom"
-        :disabled="isLeaving"
-        class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {{ isLeaving ? '나가는 중...' : '나가기' }}
-      </button>
-    </div>
+         <!-- Header -->
+     <div class="bg-white shadow-md p-4 flex justify-between items-center">
+       <!-- 좌측: 종료하기 버튼 (호스트만 표시) -->
+       <div class="w-20">
+         <button 
+           v-if="isHost"
+           @click="finishStudyRoom"
+           :disabled="isFinishing"
+           class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+         >
+           {{ isFinishing ? '종료 중...' : '종료하기' }}
+         </button>
+       </div>
+       
+       <div class="text-center flex-1">
+         <h1 class="text-xl font-bold text-gray-800">{{ studyInfo.title || '스터디룸' }}</h1>
+         <p class="text-sm text-gray-600">
+           호스트: {{ studyInfo.hostNickname || '호스트' }} | 
+           참여인원: {{ studyInfo.currentParticipants || 1 }}/{{ studyInfo.maxParticipants || 4 }}
+         </p>
+       </div>
+       
+       <button 
+         @click="leaveStudyRoom"
+         :disabled="isLeaving"
+         class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+       >
+         {{ isLeaving ? '나가는 중...' : '나가기' }}
+       </button>
+     </div>
 
     <div class="flex-1 flex">
       <!-- Main Focus Area -->
@@ -155,7 +167,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
@@ -206,6 +218,15 @@ const studyInfo = ref({
 // 나가기 상태 관리
 const isLeaving = ref(false)
 
+// 종료하기 상태 관리
+const isFinishing = ref(false)
+
+// 호스트 여부 확인
+const isHost = computed(() => {
+  return currentUser.value.id == studyInfo.value.hostId || 
+         currentUser.value.nickname === studyInfo.value.hostNickname
+})
+
 // API에서 스터디 정보 가져오는 함수
 const loadStudyInfo = async (roomId) => {
   try {
@@ -217,15 +238,16 @@ const loadStudyInfo = async (roomId) => {
     console.log('스터디 정보 API 응답 상태:', response.status)
     console.log('🔍 백엔드에서 받은 원본 데이터:', response.data) // 디버깅 로그 개선
 
-    // 백엔드 DTO를 프론트엔드 형식으로 변환 - snake_case 대응
-    studyInfo.value = {
-      id: response.data.roomId || response.data.room_id || response.data.id,
-      title: response.data.title,
-      maxParticipants: response.data.maxParticipant || response.data.max_participant,
-      currentParticipants: response.data.currentParticipant || response.data.current_participant,
-      hostNickname: response.data.hostNickname || response.data.host_nickname,
-      createdAt: response.data.createdAt || response.data.created_at
-    }
+         // 백엔드 DTO를 프론트엔드 형식으로 변환 - snake_case 대응
+     studyInfo.value = {
+       id: response.data.roomId || response.data.room_id || response.data.id,
+       title: response.data.title,
+       maxParticipants: response.data.maxParticipant || response.data.max_participant,
+       currentParticipants: response.data.currentParticipant || response.data.current_participant,
+       hostNickname: response.data.hostNickname || response.data.host_nickname,
+       hostId: response.data.hostId || response.data.host_id,
+       createdAt: response.data.createdAt || response.data.created_at
+     }
     
     console.log('🔍 변환된 스터디 정보:', studyInfo.value) // 디버깅 로그 추가
 
@@ -265,9 +287,74 @@ const setDefaultStudyInfo = (roomId) => {
     maxParticipants: 4,
     currentParticipants: 1,
     hostNickname: '호스트',
+    hostId: null, // 기본값에서는 호스트 ID를 null로 설정
     createdAt: new Date().toISOString()
   }
   console.log('기본값으로 스터디 정보 설정:', studyInfo.value)
+}
+
+// 스터디룸 종료 함수 (호스트만 사용 가능)
+const finishStudyRoom = async () => {
+  // 호스트 권한 확인
+  if (!isHost.value) {
+    alert('호스트만 스터디룸을 종료할 수 있습니다.')
+    return
+  }
+  
+  // 토큰 확인
+  const token = localStorage.getItem('accessToken')
+  if (!token) {
+    alert('로그인이 필요합니다.')
+    router.push('/login')
+    return
+  }
+  
+  // 종료 확인
+  if (!confirm('정말로 스터디룸을 종료하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) {
+    return
+  }
+  
+  isFinishing.value = true
+  
+  try {
+    console.log('스터디룸 종료 시도:', studyInfo.value.id)
+    
+    // 스터디룸 종료 API 호출
+    const response = await api.delete(`/studyroom/${studyInfo.value.id}/finish`)
+    
+    console.log('종료 API 응답 상태:', response.status)
+    
+    const result = response.data
+    console.log('스터디룸 종료 성공:', result)
+    
+    // WebSocket 연결 해제
+    disconnectWebSocket()
+    
+    // 성공 메시지 표시 후 스터디 목록 페이지로 이동
+    alert('스터디룸이 성공적으로 종료되었습니다.')
+    router.push('/study')
+    
+  } catch (error) {
+    console.error('스터디룸 종료 실패:', error)
+    console.error('에러 상세 정보:', {
+      message: error.message,
+      response: error.response?.data,
+      status: error.response?.status
+    })
+    
+    if (error.response?.status === 401) {
+      alert('로그인이 필요합니다.')
+      router.push('/login')
+    } else if (error.response?.status === 403) {
+      alert('호스트만 스터디룸을 종료할 수 있습니다.')
+    } else if (error.response?.status === 500) {
+      alert('서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.')
+    } else {
+      alert('스터디룸 종료에 실패했습니다. 다시 시도해주세요.')
+    }
+  } finally {
+    isFinishing.value = false
+  }
 }
 
 // 스터디룸 나가기 함수
