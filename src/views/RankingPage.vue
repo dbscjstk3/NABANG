@@ -169,9 +169,10 @@ const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 // 분(minutes)을 받아서 시간 기준으로 티어를 결정하는 함수
 const getTierByMinutes = (minutes) => {
   const m = Number(minutes || 0)
+  const hours = m / 60
   if (hours >= 400) return TIER_MAP.QUEEN
   if (hours >= 300) return TIER_MAP.MOTH      // 300시간 이상 → 나방
-  if (hours >= 200) return TIER_MAP.BUTTERFLY   // 200시간 이상 → 나비  
+  if (hours >= 200) return TIER_MAP.PUPA   // 200시간 이상 → 나비  
   if (hours >= 100) return TIER_MAP.CATERPILLAR // 100시간 이상 → 애벌레
   return TIER_MAP.EGG                           // 그 외 → 알
 }
