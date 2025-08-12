@@ -169,10 +169,10 @@ const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10
 // 분(minutes)을 받아서 시간 기준으로 티어를 결정하는 함수
 const getTierByMinutes = (minutes) => {
   const m = Number(minutes || 0)
-  if (hours >= 400) return TIER_MAP.QUEEN
-  if (hours >= 300) return TIER_MAP.MOTH      // 300시간 이상 → 나방
-  if (hours >= 200) return TIER_MAP.BUTTERFLY   // 200시간 이상 → 나비  
-  if (hours >= 100) return TIER_MAP.CATERPILLAR // 100시간 이상 → 애벌레
+  if (m >= 400) return TIER_MAP.QUEEN
+  if (m >= 300) return TIER_MAP.MOTH      // 300시간 이상 → 나방
+  if (m >= 200) return TIER_MAP.PUPA   // 200시간 이상 → 나비  
+  if (m >= 100) return TIER_MAP.CATERPILLAR // 100시간 이상 → 애벌레
   return TIER_MAP.EGG                           // 그 외 → 알
 }
 
@@ -202,13 +202,16 @@ async function loadRanking() {
 
     // 기대 DTO: { device_id, pure_study_time } (FastAPI)
     allRanking.value = raw.map((item, idx) => {
-      const minutes = Number(
-        item?.pureStudyTime ?? item?.pure_study_time ?? item?.studyTime ?? item?.study_time ?? 0
-      )
-      const t = getTierByMinutes(minutes) // 없으면 기본값 처리
+      const minutesRaw =
+        item?.pureStudyTime ?? item?.pure_study_time ??
+        item?.studyTime ?? item?.study_time ?? 0
+
+      const minutes = Number.isFinite(Number(minutesRaw)) ? Number(minutesRaw) : 0
+      const t = getTierByMinutes(minutes) || TIER_MAP.EGG
       const deviceId = item?.deviceId ?? item?.device_id
+
       return {
-        key: deviceId ?? `${item?.nickname ?? '유저'}-${idx}`,
+        key: String(deviceId ?? `${item?.nickname ?? '유저'}-${idx}`), // key는 문자열 보장
         nickname: item?.nickname ?? (deviceId ? String(deviceId) : '익명'),
         tierLabel: t.label,
         tierEmoji: t.emoji,
@@ -216,7 +219,6 @@ async function loadRanking() {
         hours: minutesToHours(minutes),
       }
     })
-
 
     console.log('🔍 최종 변환된 랭킹 데이터:', allRanking.value)
   } catch (e) {
@@ -246,9 +248,6 @@ const visiblePages = computed(() => {
   for (let i = start; i <= end; i++) pages.push(i)
   return pages
 })
-
-// 데이터 변화 시 페이지 리셋
-watch(totalUsers, () => { currentPage.value = totalUsers.value ? 1 : 0 })
 
 // 페이지네이션 함수
 const goToPage = (page) => {

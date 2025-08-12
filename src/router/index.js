@@ -87,17 +87,12 @@ router.beforeEach((to, from, next) => {
   // 페이지 타이틀 설정
   document.title = to.meta.title || "나방"
 
-  // 개발 편의를 위해 인증 가드 비활성화
-  // 로그아웃 상태는 유지하되 모든 페이지 접근 허용
-  // TODO: 실제 서비스 배포 시에는 아래 주석을 해제하고 활성화
-  /*
   // 로그인이 필요한 페이지 체크
   if (to.meta.requiresAuth && !isLoggedIn()) {
     next("/login")
   } else {
-    next()
+      next()
   }
-  */
   
   // 임시: 모든 페이지 접근 허용 (개발용)
   next()
