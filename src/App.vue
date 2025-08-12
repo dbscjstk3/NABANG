@@ -29,11 +29,11 @@ const isLoggedIn = ref(false) // 기본적으로 로그아웃 상태
 
 const user = reactive({
   nickname: localStorage.getItem('userNickname'),
-  userId: localStorage.getItem('userId'),
+  userId: localStorage.getItem('userId'), // 문자열로 그대로 사용
   email: localStorage.getItem('userEmail'),
   role: localStorage.getItem('userRole'),
-  tier: localStorage.getItem('userTier') ?? '똥',
-  exp: parseInt(localStorage.getItem('userExp')) ?? localStorage.getItem('userExp') ?? 2147483647
+  tier: localStorage.getItem('userTier') ?? 'BRONZE',
+  exp: parseInt(localStorage.getItem('userExp')) || 0 // 경험치만 숫자로 파싱
 })
 
 console.log('🔍 초기 사용자 정보:', user.nickname)
@@ -60,11 +60,11 @@ onMounted(() => {
     // localStorage에서 사용자 정보 개별 로드
     if (userNickname) {
       user.nickname = userNickname
-      user.userId = localStorage.getItem('userId')
+      user.userId = localStorage.getItem('userId') // 문자열로 그대로 사용
       user.email = localStorage.getItem('userEmail')
       user.role = localStorage.getItem('userRole')
-      user.tier = localStorage.getItem('userTier') || '번데기'
-      user.exp = localStorage.getItem('userExp') ? parseInt(localStorage.getItem('userExp')) : 750
+      user.tier = localStorage.getItem('userTier') || 'BRONZE'
+      user.exp = localStorage.getItem('userExp') ? parseInt(localStorage.getItem('userExp')) : 0
     }
 
     console.log('🔍 로그인 상태 복원 완료:', user.nickname)
@@ -132,7 +132,34 @@ const handleLogin = (loginData) => {
 
 const handleSignup = (signupData) => {
   console.log('회원가입 시도:', signupData)
-  user.nickname = signupData.nickname
+
+  // localStorage에서 실제 저장된 사용자 정보를 가져와서 사용
+  const storedNickname = localStorage.getItem('userNickname')
+  const storedTier = localStorage.getItem('userTier')
+  const storedUserId = localStorage.getItem('userId')
+  const storedEmail = localStorage.getItem('userEmail')
+  const storedRole = localStorage.getItem('userRole')
+  const storedExp = localStorage.getItem('userExp')
+
+  console.log('🔍 회원가입 완료 - 저장된 정보 확인:')
+  console.log('🔍 저장된 닉네임:', storedNickname)
+  console.log('🔍 저장된 티어:', storedTier)
+  console.log('🔍 저장된 사용자ID:', storedUserId)
+
+  // localStorage에 저장된 정보가 있으면 그것을 사용, 없으면 폼 데이터 사용
+  user.nickname = storedNickname || signupData.nickname
+  user.userId = storedUserId || null // 문자열로 그대로 사용
+  user.email = storedEmail || signupData.email
+  user.role = storedRole || 'USER'
+  user.tier = storedTier || 'BRONZE'
+  user.exp = storedExp ? parseInt(storedExp) : 0
+
+  console.log('🔍 최종 설정된 사용자 정보:')
+  console.log('🔍 닉네임:', user.nickname)
+  console.log('🔍 티어:', user.tier)
+  console.log('🔍 경험치:', user.exp)
+  console.log('🔍 사용자ID (문자열):', user.userId)
+
   isLoggedIn.value = true
   router.push('/study-room')
 }
