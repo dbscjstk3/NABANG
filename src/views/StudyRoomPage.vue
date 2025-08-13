@@ -501,15 +501,17 @@
                   <div class="w-3 h-3 rounded-full animate-pulse"
                       :class="{
                         'bg-green-500': sensorStatus === 'connected',
-                          'bg-yellow-500': sensorStatus === 'disconnected',
-                          'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
-                        }"></div>
+                        'bg-yellow-500': sensorStatus === 'control',
+                        'bg-yellow-500': sensorStatus === 'disconnected',
+                        'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
+                      }"></div>
                   <span class="text-sm font-medium text-gray-700">
                     센서 상태:
                     <span v-if="sensorStatus==='connected'">정상</span>
                     <span v-else-if="sensorStatus==='off'">꺼짐</span>
                     <span v-else-if="sensorStatus==='control'">제어</span>
-                    <span v-else>연결 대기</span>
+                    <span v-else-if="sensorStatus==='disconnected'">연결 대기</span>
+                    <span v-else>오류</span>
                   </span>
                 </div>
                 <div class="text-xs text-gray-500">
@@ -673,50 +675,47 @@ const isStudying = ref(false)
 
 // WS 메인 메시지 핸들러
 const handleWSMessage = (msg) => {
-  if (!msg || msg.device_id !== deviceId.value) return
+  if (msg.device_id !== deviceId.value) return
 
-  // 1) 하드웨어 결정 이벤트 먼저 처리 (센서가 안 딸려올 수 있으므로 조기 return)
-  if (msg.decision) {
-    if (msg.decision === 'on') {
+  // ✅ 하드웨어 → 서버의 decision 이벤트
+  if (msg._type === 'decision') {
+    const dec = String(msg.decision || '').toLowerCase()
+    if (dec === 'on') {
       isStudying.value = true
       sensorStatus.value = 'connected'
-    } else if (msg.decision === 'off') {
+      // msg.target_time(분) 들어옴. 필요하면 상태에 저장/표시 가능.
+      // 예: 목표 시간 카운트다운 구현 시 활용
+    } else if (dec === 'off') {
       isStudying.value = false
       sensorStatus.value = 'off'
-    } else if (msg.decision === 'control') {
-      // 제어/대기 상태(노란색)
-      sensorStatus.value = 'disconnected'
+    } else if (dec === 'control') {
+      // 제어 이벤트는 하드웨어→서버 전용 (WS만 수신)
+      sensorStatus.value = 'control'
     }
-    lastUpdate.value = msg.timestamp_kst ? new Date(msg.timestamp_kst) : new Date()
-    // on/off도 세션 변화 가능성이 있으므로 갱신
-    refreshSessionsDebounced()
+    lastUpdate.value = new Date(msg.timestamp_kst || Date.now())
     return
   }
 
-  // 2) 순공(분) 변동 → 실시간 세션 갱신 트리거
-  if (msg.pure_study_time != null) {
-    const pst = Number(msg.pure_study_time)
-    if (Number.isFinite(pst) && pst > 0) {
-      isStudying.value = true
-      refreshSessionsDebounced()
-    }
+  // ✅ 스트림 센서 데이터
+  const pst = Number(msg.pure_study_time ?? 0)
+  if (pst > 0) {
+    isStudying.value = true
+    refreshSessionsDebounced && refreshSessionsDebounced()
   }
 
-  // 3) 센서값은 들어온 값만 덮어쓰기 (없으면 기존값 유지)
-  const s = msg.sensor || null
-  if (s) {
-    const tmp = Number(s.tmp)
-    if (Number.isFinite(tmp)) sensorData.temperature = Number(tmp.toFixed(2))
-    const hum = Number(s.humidity)
-    if (Number.isFinite(hum)) sensorData.humidity = Number(hum.toFixed(2))
-    const ill = Number(s.illuminance)
-    if (Number.isFinite(ill)) sensorData.illuminance = Number(ill.toFixed(2))
-    sensorStatus.value = 'connected'
-  }
+  const s = msg.sensor || {}
+  const tmp = Number(s.tmp ?? 0)
+  const hum = Number(s.humidity ?? 0)
+  const ill = Number(s.illuminance ?? 0)
 
-  // 4) 타임스탬프는 KST 우선
-  lastUpdate.value = msg.timestamp_kst ? new Date(msg.timestamp_kst) : new Date()
+  sensorData.temperature = Number.isFinite(tmp) ? Number(tmp.toFixed(2)) : 0
+  sensorData.humidity = Number.isFinite(hum) ? Number(hum.toFixed(2)) : 0
+  sensorData.illuminance = Number.isFinite(ill) ? Number(ill.toFixed(2)) : 0
+
+  sensorStatus.value = 'connected'
+  lastUpdate.value = new Date()
 }
+
 
 /// ---- 사용자/통계/캘린더 ----
 const user = reactive({
@@ -917,20 +916,32 @@ const closeDateDetail = () => {
 }
 
 // 공부 버튼 → MQTT decision 전송
-async function onToggleStudy () {
+const toggleStudy = async () => {
   const next = !isStudying.value
-  try {
-    await RealtimeService.sendDecision(deviceId.value, next ? 'on' : 'off')
-    isStudying.value = next
-    notificationMessage.value = next ? '공부를 시작합니다!' : '공부를 종료했습니다!'
-  } catch (e) {
-    // 실패 시 롤백 + 에러 표시
-    isStudying.value = !next
-    notificationMessage.value = '작업 실패 😢'
-  }
+  isStudying.value = next
+
+  // 알림 메시지
+  notificationMessage.value = next ? '공부를 시작합니다!' : '공부를 종료했습니다!'
   showNotification.value = true
-  setTimeout(() => { showNotification.value = false }, 3000)
+  setTimeout(() => {
+    notificationEnter.value = true
+    clearTimeout(notificationTimer)
+    notificationTimer = setTimeout(() => {
+      notificationEnter.value = false
+      setTimeout(() => { showNotification.value = false }, 500)
+    }, 5000)
+  }, 10)
+
+  // ✅ 서버에 decision 전송 (서버가 MQTT로 퍼블리시)
+  try {
+    const decision = next ? 'on' : 'off'
+    const targetMinutes = next ? Math.round((goalSettings.daily || 0) * 60) : undefined
+    await RealtimeService.sendDecision(deviceId.value, decision, targetMinutes)
+  } catch (e) {
+    console.error('[decision] send failed', e)
+  }
 }
+
 
 // 템플릿 호환용(구 핸들러명 유지)
 function toggleStudy () { return onToggleStudy() }
