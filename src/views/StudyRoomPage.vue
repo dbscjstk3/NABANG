@@ -499,11 +499,11 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
                   <div class="w-3 h-3 rounded-full animate-pulse"
-                      :class="{
-                        'bg-green-500': sensorStatus === 'connected',
-                        'bg-yellow-500': sensorStatus === 'control' || 'bg-yellow-500': sensorStatus === 'disconnected',
-                        'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
-                      }"></div>
+                    :class="{
+                      'bg-green-500': sensorStatus === 'connected',
+                      'bg-yellow-500': sensorStatus === 'control' || sensorStatus === 'disconnected',
+                      'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
+                    }"></div>
                   <span class="text-sm font-medium text-gray-700">
                     센서 상태:
                     <span v-if="sensorStatus==='connected'">정상</span>
