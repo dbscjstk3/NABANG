@@ -23,11 +23,8 @@ ApplicationWindow {
     Loader {
         id: screenLoader
         anchors.fill: parent
-        source: "InitialScreen.qml"
+        source: "qrc:/qml/InitialScreen.qml"
         z: 1
-        Component.onCompleted: {
-            // screenLoader.setContextProperty("SmartThingsClient", SmartThingsClient)
-        }
         onSourceChanged: {
             var sourceStr = screenLoader.source.toString()
             if (sourceStr.endsWith("InitialScreen.qml")) {
@@ -37,32 +34,29 @@ ApplicationWindow {
         }
         onLoaded: {
             if (item) {
-                if (item.settingScreenItem) {
-                } else {
-                }
                 if (item.loginButtonClicked) {
                     item.loginButtonClicked.connect(function() {
-                        screenLoader.source = "LoginScreen.qml"
+                        screenLoader.source = "qrc:/qml/LoginScreen.qml"
                     })
                 }
                 if (item.registerButtonClicked) {
                     item.registerButtonClicked.connect(function() {
-                        screenLoader.source = "QrCode_Register.qml"
+                        screenLoader.source = "qrc:/qml/QrCode_Register.qml"
                     })
                 }
                 if (item.guestButtonClicked) {
                     item.guestButtonClicked.connect(function() {
-                        screenLoader.source = "AppMainScreen.qml"
+                        screenLoader.source = "qrc:/qml/AppMainScreen.qml"
                     })
                 }
                 if (item.loginRegisterButtonClicked) {
                     item.loginRegisterButtonClicked.connect(function() {
-                        screenLoader.source = "LoginRegisterMenu.qml"
+                        screenLoader.source = "qrc:/qml/LoginRegisterMenu.qml"
                     })
                 }
                 if (item.pwFindButtonClicked) {
                     item.pwFindButtonClicked.connect(function() {
-                        screenLoader.source = "QrCode_PWFind.qml"
+                        screenLoader.source = "qrc:/qml/QrCode_PWFind.qml"
                     })
                 }
             }
@@ -100,31 +94,15 @@ ApplicationWindow {
         target: screenLoader.item && screenLoader.item.bottomBar ? screenLoader.item.bottomBar : null
         function onViewSwitched(index) {
             if (index === 0) {
-                screenLoader.source = "AppMainScreen.qml"
+                screenLoader.source = "qrc:/qml/AppMainScreen.qml"
             } else if (index === 1) {
-                screenLoader.source = "ConcentrationMainScreen.qml"
+                screenLoader.source = "qrc:/qml/ConcentrationMainScreen.qml"
             } else if (index === 2) {
-                screenLoader.source = "EnvironmentInfoMainScreen.qml"
+                screenLoader.source = "qrc:/qml/EnvironmentInfoMainScreen.qml"
             } else if (index === 3) {
                 if (screenLoader.item && screenLoader.item.settingScreen) {
                     screenLoader.item.settingScreen.showSettings(0)
                 }
-            }
-        }
-    }
-
-    StackView {
-        id: stackView
-        anchors.fill: parent
-        initialItem: "qrc:/LoginView.qml"
-
-        // Forward lowEngagement signal to current screen
-        Connections {
-            target: stackView.currentItem
-            function onLowEngagement(sensorValue) {
-                console.log("Main: Propagating lowEngagement:", JSON.stringify(sensorValue))
-                lowEngagementOverlay.visible = true
-                overlayTimer.start()
             }
         }
     }
@@ -138,7 +116,7 @@ ApplicationWindow {
             GradientStop { position: 1.0; color: "#ff0000" }
         }
         opacity: 0.3
-        z: 1000
+        z: 10000
         Timer {
             id: overlayTimer
             interval: 3000
@@ -150,13 +128,13 @@ ApplicationWindow {
     Connections {
         target: iotManager
         function onLowEngagement(sensorValue) {
-            console.log("Main: Low engagement:", JSON.stringify(sensorValue))
-            lowEngagementOverlay.visible = true
-            overlayTimer.start()
-            if (stackView.currentItem) {
-                stackView.currentItem.lowEngagement(sensorValue)
-            }
-        }
+	    var sourceStr = screenLoader.source.toString()
+	    if (sourceStr.endsWith("AppMainScreen.qml") || sourceStr.endsWith("ConcentrationMainScreen.qml") || sourceStr.endsWith("EnvironmentInfoMainScreen.qml")){
+		    console.log("Main: Low engagement:", JSON.stringify(sensorValue))
+		    lowEngagementOverlay.visible = true
+		    overlayTimer.start()
+    			}
+    		}
         function onElapsedTimeChanged() {
             console.log("Elapsed Time:", iotManager.elapsedTime)
         }

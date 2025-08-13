@@ -1,61 +1,117 @@
+from PySide6.QtCore import QObject, Signal, Slot, QThread, Property
 from script.edge_ai.ai_engine import AIEngine
 from script.mqtt.mqtt_client import MQTTHandler
 from script.evaluate.evaluator import Evaluator
 from script.sensor.sensor import SensorReader
-from PySide6.QtCore import Slot
 import time
 import cv2
 import os
+from adafruit_servokit import ServoKit
+import busio
+import board
 
-class IoTController:
-    def __init__(self, callback_from_ui=None, progress_callback=None):
+# 전역으로 한 번만 초기화 (필요 최소)
+_i2c = busio.I2C(board.SCL, board.SDA)
+_kit = ServoKit(channels=16, i2c=_i2c, address=0x60)
+
+_kit.servo[0].actuation_range = 180
+_kit.servo[0].set_pulse_width_range(1000, 2000)  # 필요하면 600~2400으로 확장
+
+def move_servo(angle: float, channel: int = 0) -> None:
+    """
+    지정한 채널의 서보를 angle(도)로 즉시 이동시킨다.
+    - angle: 0~180 범위를 권장(초과값은 클램프)
+    - channel: PCA9685 서보 채널 번호 (0~15)
+    """
+    # 안전한 범위로 클램프
+    if angle is None:
+        raise ValueError("angle 값이 필요합니다.")
+    angle = max(0, min(180, float(angle)))
+
+    # 채널 범위 체크
+    if not (0 <= channel <= 15):
+        raise ValueError("channel은 0~15 사이여야 합니다.")
+
+    _kit.servo[channel].angle = angle
+
+# 구현 편의상 stop 호출 이후에 다시 접속할 경우 IoTController를 새로 할당받도록 한다
+# qt에서 해당 부분 반영 바람
+# 시간 되면 고침
+# callback_from_ui에 콜백 등록 controller에서 집중도 하락시에 이벤트를 전달하기 위해 사용
+class IoTController(QObject):
+    elapsedTimeChanged = Signal(float)
+    validTimeChanged = Signal(float)
+    sensorValueChanged = Signal(dict)
+    lowEngagement = Signal(dict)
+    stopped = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.capture = cv2.VideoCapture(0)
         self.ai = AIEngine()
         self.eval = Evaluator()
-        self.sensor = SensorReader(port='COM4')
-        self.callback_ui = callback_from_ui
-        self.progress_callback = progress_callback
-
+        self.sensor = SensorReader(port='/dev/ttyUSB0')
+        
         self.running = False
         self.ready = False
+        self._last_sensor_value = {}
+        self._last_sensor_update = 0
 
+        move_servo(180)
+    
+    # qt에서 호출 입력된 비밀번호와 함께 호출
+    # qt에서는 만드시 init 이후에 set_mqtt를 호출하고 그 전까지는 main_loop가 실행되지 않도록 주의
+    # 필요한 멤버 변수들 초기화 되지 않음
+    @Slot(str, result=str)
     def set_mqtt(self, passwd):
+        # 환경변수로부터 디바이스 id 불러옴
         self.username = os.getenv("DEVICE_ID", "default_device")
         self.passwd = passwd
         self.mqtt = MQTTHandler(self.username, self.passwd, tls = False)
-
-        for _ in range(50):
+        # 실제 서비스 시에 tls는 무조건 true
+        
+        # mqtt 서버에서 기다림 동기적
+        # 연결 완료될 때까지 대기 (최대 5초)
+        for _ in range(50):  # 0.1s * 50 = 5초
             if self.mqtt.status is not None:
                 break
             time.sleep(0.1)
 
         rc = self.mqtt.status
-        # "MQTT connection timeout"
         if rc is None:
-            return -1
-        # "Bad username or password"
+            return "MQTT connection timeout"
         elif rc == 4:
-            return -1
-        # "Connection failed"
+            return "Bad username or password"
         elif rc != 0:
-            return -1
-
+            return "Connection failed"
+        
         self.ready = True
-        return 0
+        return "Success"
 
+    # qt에서 목표 시간 입력받도록 설정
+    # target_time이 지나고 valid_time이 target_time의 90% 이상일 경우 종료
+    # target_time은 실수인 초 단위로 입력, ui에서 입력과 출력 때 주의
+    @Slot(float)
     def main_loop(self, target_time):
-        if self.ready != True:
+        if not self.ready:
             return "error"
 
+        # elapsed_time은 경과한 시간
         self.elapsed_time = 0
+        # valid_time은 집중한 시간
         self.valid_time = 0
         self.global_last_time = time.time()
         self.last_mqtt_time = time.time()
         self.last_smartthings_time = time.time()
+        self.last_time_update = time.time()
 
         self.running = True
         cam_check = 0
-        self.mqtt.publish_decision({"device_id": self.username, "decision": "study_start"})
+
+        # 스터디 시작 메시지
+        # decision이 on일 경우(시작할 경우)에는 target 시간, 그 외의 경우에는 -1
+        self.mqtt.publish_decision({"device_id": self.username, "decision": "on", "target_time": int(target_time / 60)})
+        move_servo(0)
         while self.running:
             ret, frame = self.capture.read()
             if not ret:
@@ -67,14 +123,28 @@ class IoTController:
             else :
                 cam_check = 0
 
+            # cv2에서의 read는 스레드 세이프하지 않아 현재 루프의 프레임을 복사해 전달
             frame_copy = frame.copy()
             sensor_value = self.sensor.get_average()
 
+            # AI 추론
             engagement_score = self.ai.predict_current_frame(frame_copy)
             features = self.ai.get_featrues(frame_copy)
 
+            # 상태 업데이트
             self.eval.update(engagement_score, features)
+            current_time = time.time()
+            if current_time - self.last_time_update >= 5.0:
+                self.elapsedTimeChanged.emit(self.elapsed_time)
+                self.validTimeChanged.emit(self.valid_time)
+                self.last_time_update = current_time
 
+            if (sensor_value != self._last_sensor_value and current_time - self._last_sensor_update >= 10.0):
+                self._last_sensor_value = sensor_value.copy()
+                self._last_sensor_update = current_time
+                self.sensorValueChanged.emit(sensor_value)
+
+            # MQTT 전송 조건 확인
             if time.time() - self.last_mqtt_time > 5.0:
                 self.last_mqtt_time = time.time()
                 self.mqtt.publish_data({
@@ -84,70 +154,174 @@ class IoTController:
                                "humidity": f"{sensor_value['HUMID']:.2f}",
                                "illuminance": f"{sensor_value['LIGHT']:.2f}",
                                "co2": f"{sensor_value['CO2']:.2f}"},
-                    "pure_study_time": int(self.valid_time / 60)})
-
+                    "pure_study_time": int(self.valid_time / 60)}) #분 단위 정수
+            
+            # 5분마다 환경 제어 결정
             if time.time() - self.last_smartthings_time > 300.0:
                 self.last_smartthings_time = time.time()
 
                 context = self.eval.get_status()
+                # 평균 집중도가 6.0 미만, 하품 혹은 눈깜빡임으로 감지된 프레임이 기준치 이상일 경우 콜백
                 if context["engagement_long_average"] < 6.0 or context["yawn"] > self.eval.yawn_per_3min or context["eye_closed"] > self.eval.blink_per_3min:
-                    self.callback_ui(sensor_value)
+                    # ui 구현시 중요, 콜백의 인자로 'CO2', 'NOISE', 'LIGHT', 'TEMP', 'HUMID'와 같이 딕셔너리 전달
+                    self.lowEngagement.emit(sensor_value)
+                    
+                    # 서버와 웹 프론트에 집중도 하락을 현재 주변 환경 제어중이라는 메시지 전송, 5분마다 한번 전송하므로 프론트 입장에서는 2~3초 정도 띄우고 다시 돌아가게 설계할것
+                    self.mqtt.publish_decision({"device_id": self.username, "decision": "control", "target_time": -1})
                     print("Low engagement!")
 
             time_gap = time.time() - self.global_last_time
             self.global_last_time = time.time()
             self.elapsed_time += time_gap
+            # 집중도 6 이상일 경우 valid_time에 가산
             if engagement_score >= 6.0:
                 self.valid_time += time_gap
-
-            if self.progress_callback:
-                try:
-                    self.progress_callback(self.elapsed_time, self.valid_time)
-                except Exception:
-                    pass
+            
+            # 정지조건
             if self.elapsed_time >= target_time:
                 if self.valid_time >= target_time * 0.9:
                     self.stop(legit=True)
 
     def stop(self, legit=False):
+        #stop이 running인 상황에서 끝나면 메시지를 보낸다
         if self.running:
             if legit:
-                self.mqtt.publish_decision({"device_id": self.username, "decision": "study_done"})
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "off", "target_time": -1})
             else:
-                self.mqtt.publish_decision({"device_id": self.username, "decision": "study_interrupted"})
+                # 현재 프론트에서 강제 중단하는 것에 대한 구분을 하지 말라고 해서 동일하게 off로 해둠
+                # self.mqtt.publish_decision({"device_id": self.username, "decision": "stop"})
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "off", "target_time": -1})
+        
+        move_servo(180)
 
         self.running = False
         self.capture.release()
         self.mqtt.client.loop_stop()
         self.mqtt.client.disconnect()
         self.sensor.stop()
+        self.stopped.emit()
 
     def mqtt_callback(self, message):
+        # 메시지 파스, rtc 빠져서 현재 쓸데 없음
         if message == "start_something":
             pass
         elif message == "stop_something":
             pass
 
-# @staticmethod
+@staticmethod
 def formatted_float(x):
     if x is None or x <= 0:
         return "0.00"
     return f"{x:.2f}"
-
-
+        
 if __name__ == "__main__":
     controller = IoTController()
 
-    controller.set_mqtt("my123")
+    controller.set_mqtt("ssafy1357")
 
     controller.main_loop(30)
 
 
-
-
-#Memo
+#메모
 #ai
 #mqtt
 #evaluate
 #sensor
 #smartthings
+
+class IoTManager(QObject):
+    loginResult = Signal(bool, str)
+    targetTimeChanged = Signal()
+    elapsedTimeChanged = Signal()
+    validTimeChanged = Signal()
+    sensorValueChanged = Signal(dict)
+    lowEngagement = Signal(dict)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._controller = None
+        self._thread = None
+        self._passwd = ""
+        self._target_time = 0
+        self._elapsed_time = 0
+        self._valid_time = 0
+        self._sensor_value = {}
+        self.createController()
+
+    def createController(self):
+        if self._controller:
+            self._controller.stop()
+            self._thread.quit()
+            self._thread.wait()
+            self._controller.deleteLater()
+            self._thread.deleteLater()
+        self._thread = QThread()
+        self._controller = IoTController()
+        self._controller.moveToThread(self._thread)
+        self._controller.elapsedTimeChanged.connect(self.onElapsedTimeChanged)
+        self._controller.validTimeChanged.connect(self.onValidTimeChanged)
+        self._controller.sensorValueChanged.connect(self.onSensorValueChanged)
+        self._controller.lowEngagement.connect(self.lowEngagement)
+        self._controller.stopped.connect(self.onControllerStopped)
+        self._thread.start()
+        if self._passwd:
+            self.tryLogin(self._passwd)
+
+    @Slot(float)
+    def onElapsedTimeChanged(self, value):
+        if self._elapsed_time != value:
+            self._elapsed_time = value
+            self.elapsedTimeChanged.emit()
+
+    @Slot(float)
+    def onValidTimeChanged(self, value):
+        if self._valid_time != value:
+            self._valid_time = value
+            self.validTimeChanged.emit()
+
+    @Slot(dict)
+    def onSensorValueChanged(self, value):
+        if self._sensor_value != value:
+            self._sensor_value = value
+            self.sensorValueChanged.emit(value)
+
+    @Slot()
+    def onControllerStopped(self):
+        self.createController()
+
+    @Property(float, notify=targetTimeChanged)
+    def targetTime(self):
+        return self._target_time
+
+    @targetTime.setter
+    def targetTime(self, value):
+        if self._target_time != value:
+            self._target_time = value
+            self.targetTimeChanged.emit()
+
+    @Property(float, notify=elapsedTimeChanged)
+    def elapsedTime(self):
+        return self._elapsed_time
+
+    @Property(float, notify=validTimeChanged)
+    def validTime(self):
+        return self._valid_time
+
+    @Property(dict, notify=sensorValueChanged)
+    def sensorValue(self):
+        return self._sensor_value
+
+    @Slot(str)
+    def tryLogin(self, passwd):
+        self._passwd = passwd
+        result = self._controller.set_mqtt(passwd)
+        success = result == "Success"
+        self.loginResult.emit(success, result)
+
+    @Slot()
+    def startMainLoop(self):
+        self._controller.main_loop(self._target_time)
+
+    @Slot()
+    def stop(self):
+        self._controller.stop()

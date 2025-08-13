@@ -23,7 +23,6 @@ Item {
         }
         opacity: 0.3
         z: 1000
-
         Timer {
             id: overlayTimer
             interval: 3000
@@ -72,7 +71,11 @@ Item {
             console.log("AppMainScreen: Low engagement:", JSON.stringify(sensorValue))
             lowEngagementOverlay.visible = true
             overlayTimer.start()
-            root.lowEngagement(sensorValue) // Propagate to parent
+            root.lowEngagement(sensorValue) // Propagate to App.qml and sub-views
+            // Propagate to sub-views if loaded
+            if (subViewLoader.item && subViewLoader.item.lowEngagement) {
+                subViewLoader.item.lowEngagement(sensorValue)
+            }
         }
         function onElapsedTimeChanged() {
             console.log("Elapsed Time:", iotManager.elapsedTime)

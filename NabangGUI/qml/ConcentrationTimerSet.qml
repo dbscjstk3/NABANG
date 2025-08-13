@@ -7,10 +7,16 @@ Item {
     property int hours: 0
     property int minutes: 0
 
-    width: 400
-    height: 300
+    width: parent.width
+    height: parent.height
 
     readonly property int delegateHeight: 40
+    readonly property real targetTime: hours * 3600 + minutes * 60
+    readonly property real timeDiff: targetTime - iotManager.elapsedTime
+    readonly property int displayHours: Math.floor(Math.abs(timeDiff) / 3600)
+    readonly property int displayMinutes: Math.floor((Math.abs(timeDiff) % 3600) / 60)
+    readonly property int displaySeconds: Math.floor(Math.abs(timeDiff) % 60)
+    readonly property real validPercentage: targetTime > 0 ? (iotManager.validTime / targetTime) * 100 : 0
 
     Row {
         anchors.centerIn: parent
@@ -132,6 +138,66 @@ Item {
             }
         }
     }
+    
+    // Digital timer
+    Text {
+        id: timerDisplay
+        anchors.right: parent.right
+        anchors.rightMargin: 20
+        anchors.verticalCenter: parent.verticalCenter
+        font.pixelSize: 40
+        font.bold: true
+        color: "#FE7709"
+        text: {
+            var h = displayHours < 10 ? "0" + displayHours : displayHours
+            var m = displayMinutes < 10 ? "0" + displayMinutes : displayMinutes
+            var s = displaySeconds < 10 ? "0" + displaySeconds : displaySeconds
+            return (timeDiff >= 0 ? "" : "+") + h + ":" + m + ":" + s
+        }
+        Connections {
+            target: iotManager
+            function onElapsedTimeChanged() {
+                timerDisplay.text = Qt.binding(function() {
+                    var h = displayHours < 10 ? "0" + displayHours : displayHours
+                    var m = displayMinutes < 10 ? "0" + displayMinutes : displayMinutes
+                    var s = displaySeconds < 10 ? "0" + displaySeconds : displaySeconds
+                    return (timeDiff >= 0 ? "" : "+") + h + ":" + m + ":" + s
+                })
+            }
+        }
+    }
+    
+    // Progress bar and percentage
+    Column {
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 50
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 10
+        Rectangle {
+            width: 300
+            height: 20
+            color: "#e0e0e0"
+            Rectangle {
+                width: parent.width * (validPercentage / 100)
+                height: parent.height
+                color: "#FE7709"
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: validPercentage.toFixed(0) + "%"
+            font.pixelSize: 20
+            font.bold: true
+            color: "#FE7709"
+        }
+        Connections {
+            target: iotManager
+            function onValidTimeChanged() {
+                // Update progress bar and percentage
+            }
+        }
+    }
+
 
     // Start and stop buttons
     Row {
@@ -143,7 +209,8 @@ Item {
         Button {
             text: "공부 시작"
             onClicked: {
-                console.log("QML Start pressed. hours=", root.hours, "minutes=", root.minutes)
+                console.log("QML Start pressed. hours=", root.hours, "minutes=", root.minutes, "targetTime=", root.targetTime)
+                iotManager.targetTime = root.targetTime
                 iotManager.startMainLoop()
             }
         }
