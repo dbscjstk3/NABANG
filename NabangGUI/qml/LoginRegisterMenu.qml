@@ -62,7 +62,7 @@ Item {
         y: 462
         width: 456
         height: 72
-        visible: false
+        visible: true
         text: qsTr("게스트 모드 접속")
         backgroundColor: "#f8f098"
         enabled: true
