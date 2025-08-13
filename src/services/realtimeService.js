@@ -1,6 +1,10 @@
 // services/realtimeService.js
-const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/fastapi/ws';
-const API_BASE = (location.protocol === 'https:' ? 'https://' : 'http://') + location.host + '/api/fastapi';
+const WS_URL =
+  (location.protocol === 'https:' ? 'wss://' : 'ws://') +
+  location.host +
+  '/ws-chat';
+
+const API_BASE = '/api/fastapi';
 
 class RealtimeService {
   constructor() {
@@ -10,9 +14,38 @@ class RealtimeService {
     this.heartbeat = null;
   }
 
+  // === 여기가 호출부에서 쓰던 이름들 ===
+  async connectSensor(deviceId) {
+    if (!deviceId) throw new Error('connectSensor: deviceId is required');
+    const res = await fetch(`${API_BASE}/realtime/connect/${encodeURIComponent(deviceId)}`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      const t = await res.text().catch(() => '');
+      throw new Error(`connectSensor failed: ${res.status} ${t}`);
+    }
+    return res.json();
+  }
+
+  async getSessionsWindow(username, hours = 12) {
+    if (!username) throw new Error('getSessionsWindow: username is required');
+    const url =
+      `${API_BASE}/realtime/sessions/${encodeURIComponent(username)}` +
+      `/window?hours=${encodeURIComponent(hours)}`;
+
+    const res = await fetch(url);
+    if (!res.ok) {
+      const t = await res.text().catch(() => '');
+      throw new Error(`getSessionsWindow failed: ${res.status} ${t}`);
+    }
+    return res.json();
+  }
+  // === 여기까지 추가 ===
+
   async fetchLatest(deviceId) {
+    if (!deviceId) throw new Error('fetchLatest: deviceId is required');
     const res = await fetch(`${API_BASE}/realtime/latest/${encodeURIComponent(deviceId)}`);
-    if (!res.ok) throw new Error('latest fetch failed');
+    if (!res.ok) throw new Error(`latest fetch failed: ${res.status}`);
     return await res.json();
   }
 
@@ -31,10 +64,11 @@ class RealtimeService {
 
       this.ws.onmessage = (evt) => {
         try {
-          const msg = JSON.parse(evt.data); // redis_stream_consumer.broadcast_json 포맷
+          // 서버에서 주는 JSON 메시지만 처리
+          const msg = JSON.parse(evt.data);
           onMessage?.(msg);
         } catch {
-          // 무시
+          // ping/pong 등 텍스트는 무시
         }
       };
 
