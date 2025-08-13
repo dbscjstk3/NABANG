@@ -149,75 +149,16 @@ class QtController(QObject):
     # --- login/auth ---
     @Slot(str)
     def tryLogin(self, password):
-        """
-        Attempt a lightweight login/auth check using MQTTHandler so we don't
-        instantiate IoTController (camera/sensor) unnecessarily.
-        This blocks up to ~5 seconds (same as your set_mqtt wait).
-        """
-        try:
-            username = os.getenv("DEVICE_ID", "default_device")
-            mqtt = None
-            try:
-                mqtt = MQTTHandler(username, password, tls=False)
-            except Exception:
-                traceback.print_exc()
-                self.loginResult.emit(False, "Failed to create MQTT client")
-                return
-
-            # Wait a reasonable amount of time for mqtt.status to be set
-            for _ in range(50):  # 50 * 0.1s = 5s
-                if getattr(mqtt, "status", None) is not None:
-                    break
-                time.sleep(0.1)
-
-            rc = getattr(mqtt, "status", None)
-            # Interpret rc according to your MQTTHandler: None=timeout, 0=OK, 4=bad credentials etc.
-            if rc is None:
-                # cleanup
-                try:
-                    if getattr(mqtt, "client", None):
-                        mqtt.client.loop_stop()
-                        mqtt.client.disconnect()
-                except Exception:
-                    traceback.print_exc()
-                self.loginResult.emit(False, "MQTT connection timeout")
-                return
-            elif rc == 4:
-                # bad username/password
-                try:
-                    if getattr(mqtt, "client", None):
-                        mqtt.client.loop_stop()
-                        mqtt.client.disconnect()
-                except Exception:
-                    traceback.print_exc()
-                self.loginResult.emit(False, "Bad username or password")
-                return
-            elif rc != 0:
-                try:
-                    if getattr(mqtt, "client", None):
-                        mqtt.client.loop_stop()
-                        mqtt.client.disconnect()
-                except Exception:
-                    traceback.print_exc()
-                self.loginResult.emit(False, f"Connection failed (code {rc})")
-                return
-
-            # success
-            # stop/cleanup the temporary mqtt client (we'll create a fresh one in the worker)
-            try:
-                if getattr(mqtt, "client", None):
-                    mqtt.client.loop_stop()
-                    mqtt.client.disconnect()
-            except Exception:
-                traceback.print_exc()
-
+        rc = IoTController.set_mqtt(self, password)
+        if rc is None:
+            self.loginResult.emit(False, "ERROR: Login failed")
+        elif rc == 0:
             self._auth_password = password
             self._loggedIn = True
             self.loggedInChanged.emit()
+            self.loginResult.emit(False, "ERROR: Login failed")
+        else:
             self.loginResult.emit(True, "Login successful")
-        except Exception:
-            traceback.print_exc()
-            self.loginResult.emit(False, "Unexpected error during login")
 
     # --- control methods called from QML ---
     @Slot(int, int)

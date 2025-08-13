@@ -2,6 +2,7 @@ from script.edge_ai.ai_engine import AIEngine
 from script.mqtt.mqtt_client import MQTTHandler
 from script.evaluate.evaluator import Evaluator
 from script.sensor.sensor import SensorReader
+from PySide6.QtCore import Slot
 import time
 import cv2
 import os
@@ -29,14 +30,18 @@ class IoTController:
             time.sleep(0.1)
 
         rc = self.mqtt.status
+        # "MQTT connection timeout"
         if rc is None:
-            return "MQTT connection timeout"
+            return -1
+        # "Bad username or password"
         elif rc == 4:
-            return "Bad username or password"
+            return -1
+        # "Connection failed"
         elif rc != 0:
-            return "Connection failed"
+            return -1
 
         self.ready = True
+        return 0
 
     def main_loop(self, target_time):
         if self.ready != True:

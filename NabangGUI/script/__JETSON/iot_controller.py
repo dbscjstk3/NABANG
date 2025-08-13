@@ -1,3 +1,4 @@
+from PySide.QtCore import QObject, Signal, Slot, QThread, Property
 from script.edge_ai.ai_engine import AIEngine
 from script.mqtt.mqtt_client import MQTTHandler
 from script.evaluate.evaluator import Evaluator
@@ -37,22 +38,31 @@ def move_servo(angle: float, channel: int = 0) -> None:
 # qt에서 해당 부분 반영 바람
 # 시간 되면 고침
 # callback_from_ui에 콜백 등록 controller에서 집중도 하락시에 이벤트를 전달하기 위해 사용
-class IoTController:
-    def __init__(self, callback_from_ui=None):
+class IoTController(QObject):
+    elapsedTimeChanged = Signal(float)
+    validTimeChanged = Signal(float)
+    sensorValueChanged = Signal(dict)
+    lowEngagement = Signal(dict)
+    stopped = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.capture = cv2.VideoCapture(0)
         self.ai = AIEngine()
         self.eval = Evaluator()
         self.sensor = SensorReader(port='/dev/ttyUSB0')
-        self.callback_ui = callback_from_ui
         
         self.running = False
         self.ready = False
+        self._last_sensor_value = {}
+        self._last_sensor_update = 0
 
         move_servo(180)
     
     # qt에서 호출 입력된 비밀번호와 함께 호출
     # qt에서는 만드시 init 이후에 set_mqtt를 호출하고 그 전까지는 main_loop가 실행되지 않도록 주의
     # 필요한 멤버 변수들 초기화 되지 않음
+    @Slot(str, result=str)
     def set_mqtt(self, passwd):
         # 환경변수로부터 디바이스 id 불러옴
         self.username = os.getenv("DEVICE_ID", "default_device")
@@ -76,12 +86,14 @@ class IoTController:
             return "Connection failed"
         
         self.ready = True
+        return "Success"
 
     # qt에서 목표 시간 입력받도록 설정
     # target_time이 지나고 valid_time이 target_time의 90% 이상일 경우 종료
     # target_time은 실수인 초 단위로 입력, ui에서 입력과 출력 때 주의
+    @Slot(float)
     def main_loop(self, target_time):
-        if self.ready != True:
+        if not self.ready:
             return "error"
 
         # elapsed_time은 경과한 시간
@@ -91,11 +103,14 @@ class IoTController:
         self.global_last_time = time.time()
         self.last_mqtt_time = time.time()
         self.last_smartthings_time = time.time()
+        self.last_time_update = time.time()
 
         self.running = True
         cam_check = 0
+
         # 스터디 시작 메시지
-        self.mqtt.publish_decision({"device_id": self.username, "decision": "on"})
+        # decision이 on일 경우(시작할 경우)에는 target 시간, 그 외의 경우에는 -1
+        self.mqtt.publish_decision({"device_id": self.username, "decision": "on", "target_time": int(target_time / 60)})
         move_servo(0)
         while self.running:
             ret, frame = self.capture.read()
@@ -118,6 +133,16 @@ class IoTController:
 
             # 상태 업데이트
             self.eval.update(engagement_score, features)
+            current_time = time.time()
+            if current_time - self.last_time_update >= 5.0:
+                self.elapsedTimeChanged.emit(self.elapsed_time)
+                self.validTimeChanged.emit(self.valid_time)
+                self.last_time_update = current_time
+
+            if (sensor_value != self._last_sensor_value and current_time - self._last_sensor_update >= 10.0):
+                self._last_sensor_value = sensor_value.copy()
+                self._last_sensor_update = current_time
+                self.sensorValueChanged.emit(sensor_value)
 
             # MQTT 전송 조건 확인
             if time.time() - self.last_mqtt_time > 5.0:
@@ -139,10 +164,10 @@ class IoTController:
                 # 평균 집중도가 6.0 미만, 하품 혹은 눈깜빡임으로 감지된 프레임이 기준치 이상일 경우 콜백
                 if context["engagement_long_average"] < 6.0 or context["yawn"] > self.eval.yawn_per_3min or context["eye_closed"] > self.eval.blink_per_3min:
                     # ui 구현시 중요, 콜백의 인자로 'CO2', 'NOISE', 'LIGHT', 'TEMP', 'HUMID'와 같이 딕셔너리 전달
-                    self.callback_ui(sensor_value)
+                    self.lowEngagement.emit(sensor_value)
                     
                     # 서버와 웹 프론트에 집중도 하락을 현재 주변 환경 제어중이라는 메시지 전송, 5분마다 한번 전송하므로 프론트 입장에서는 2~3초 정도 띄우고 다시 돌아가게 설계할것
-                    self.mqtt.publish_decision({"device_id": self.username, "decision": "control"})
+                    self.mqtt.publish_decision({"device_id": self.username, "decision": "control", "target_time": -1})
                     print("Low engagement!")
 
             time_gap = time.time() - self.global_last_time
@@ -161,11 +186,11 @@ class IoTController:
         #stop이 running인 상황에서 끝나면 메시지를 보낸다
         if self.running:
             if legit:
-                self.mqtt.publish_decision({"device_id": self.username, "decision": "off"})
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "off", "target_time": -1})
             else:
                 # 현재 프론트에서 강제 중단하는 것에 대한 구분을 하지 말라고 해서 동일하게 off로 해둠
                 # self.mqtt.publish_decision({"device_id": self.username, "decision": "stop"})
-                self.mqtt.publish_decision({"device_id": self.username, "decision": "off"})
+                self.mqtt.publish_decision({"device_id": self.username, "decision": "off", "target_time": -1})
         
         move_servo(180)
 
@@ -174,6 +199,7 @@ class IoTController:
         self.mqtt.client.loop_stop()
         self.mqtt.client.disconnect()
         self.sensor.stop()
+        self.stopped.emit()
 
     def mqtt_callback(self, message):
         # 메시지 파스, rtc 빠져서 현재 쓸데 없음
@@ -202,3 +228,100 @@ if __name__ == "__main__":
 #evaluate
 #sensor
 #smartthings
+
+class IoTManager(QObject):
+    loginResult = Signal(bool, str)
+    targetTimeChanged = Signal()
+    elapsedTimeChanged = Signal()
+    validTimeChanged = Signal()
+    sensorValueChanged = Signal(dict)
+    lowEngagement = Signal(dict)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._controller = None
+        self._thread = None
+        self._passwd = ""
+        self._target_time = 0
+        self._elapsed_time = 0
+        self._valid_time = 0
+        self._sensor_value = {}
+        self.createController()
+
+    def createController(self):
+        if self._controller:
+            self._controller.stop()
+            self._thread.quit()
+            self._thread.wait()
+            self._controller.deleteLater()
+            self._thread.deleteLater()
+        self._thread = QThread()
+        self._controller = IoTController()
+        self._controller.moveToThread(self._thread)
+        self._controller.elapsedTimeChanged.connect(self.onElapsedTimeChanged)
+        self._controller.validTimeChanged.connect(self.onValidTimeChanged)
+        self._controller.sensorValueChanged.connect(self.onSensorValueChanged)
+        self._controller.lowEngagement.connect(self.lowEngagement)
+        self._controller.stopped.connect(self.onControllerStopped)
+        self._thread.start()
+        if self._passwd:
+            self.tryLogin(self._passwd)
+
+    @Slot(float)
+    def onElapsedTimeChanged(self, value):
+        if self._elapsed_time != value:
+            self._elapsed_time = value
+            self.elapsedTimeChanged.emit()
+
+    @Slot(float)
+    def onValidTimeChanged(self, value):
+        if self._valid_time != value:
+            self._valid_time = value
+            self.validTimeChanged.emit()
+
+    @Slot(dict)
+    def onSensorValueChanged(self, value):
+        if self._sensor_value != value:
+            self._sensor_value = value
+            self.sensorValueChanged.emit(value)
+
+    @Slot()
+    def onControllerStopped(self):
+        self.createController()
+
+    @Property(float, notify=targetTimeChanged)
+    def targetTime(self):
+        return self._target_time
+
+    @targetTime.setter
+    def targetTime(self, value):
+        if self._target_time != value:
+            self._target_time = value
+            self.targetTimeChanged.emit()
+
+    @Property(float, notify=elapsedTimeChanged)
+    def elapsedTime(self):
+        return self._elapsed_time
+
+    @Property(float, notify=validTimeChanged)
+    def validTime(self):
+        return self._valid_time
+
+    @Property(dict, notify=sensorValueChanged)
+    def sensorValue(self):
+        return self._sensor_value
+
+    @Slot(str)
+    def tryLogin(self, passwd):
+        self._passwd = passwd
+        result = self._controller.set_mqtt(passwd)
+        success = result == "Success"
+        self.loginResult.emit(success, result)
+
+    @Slot()
+    def startMainLoop(self):
+        self._controller.main_loop(self._target_time)
+
+    @Slot()
+    def stop(self):
+        self._controller.stop()

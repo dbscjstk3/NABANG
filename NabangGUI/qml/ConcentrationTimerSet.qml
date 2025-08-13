@@ -141,15 +141,15 @@ Item {
         spacing: 10
 
         Button {
-            text: "Start"
+            text: "공부 시작"
             onClicked: {
                 console.log("QML Start pressed. hours=", root.hours, "minutes=", root.minutes)
-                controller.start(root.hours, root.minutes)
+                iotManager.startMainLoop()
             }
         }
         Button {
-            text: "Stop"
-            onClicked: controller.stop()
+            text: "공부 중단"
+            onClicked: iotManager.stop()
         }
     }
 }

@@ -9,6 +9,7 @@ Item {
     signal loginRegisterButtonClicked
     signal loginTrialButtonClicked
     signal pwFindButtonClicked
+    signal lowEngagement(dict sensorValue)
 
     property bool showError: false
 
@@ -102,14 +103,19 @@ Item {
     }
 
     Connections {
-        target: controller
-        onLoginResult: function(success, message) {
+        target: iotManager
+        function onLoginResult(success, message){
             if (success) {
                 console.log("Login OK:", message)
+                StackView.push("qrc:/AppMainScreen.qml")
             } else {
                 root.showError = true
+                errorMessage.text = message
                 hideErrorTimer.start()
             }
+        }
+        function onLowEngagement(sensorValue){
+            root.lowEngagement(sensorValue)
         }
     }
 
@@ -131,7 +137,7 @@ Item {
         anchors.horizontalCenterOffset: 1
         textColor: "#ffffff"
         enabled: true
-        onClicked: controller.tryLogin(textField2.text)
+        onClicked: iotManager.tryLogin(textField2.text)
     }
 
     NabangRoundButton {

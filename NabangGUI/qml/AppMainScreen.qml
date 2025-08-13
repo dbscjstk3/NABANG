@@ -140,4 +140,42 @@ Item {
         settingScreen.state = "opening"
         selectedView = 3
     }
+
+    Connections {
+        target: iotManager
+        function onLowEngagement(sensorValue) {
+            console.log("AppMainScreen: Low engagement:", JSON.stringify(sensorValue))
+            lowEngagementOverlay.visible = true
+            overlayTimer.start()
+        }
+        function onElapsedTimeChanged() {
+            console.log("Elapsed Time:", iotManager.elapsedTime)
+            // Update UI (e.g., Text { text: iotManager.elapsedTime })
+        }
+        function onValidTimeChanged() {
+            console.log("Valid Time:", iotManager.validTime)
+            // Update UI
+        }
+        function onSensorValueChanged(value) {
+            console.log("Sensor Value:", JSON.stringify(value))
+            // Update UI (e.g., Text { text: value.TEMP })
+        }
+    }
+    Rectangle {
+        id: lowEngagementOverlay
+        anchors.fill: parent
+        visible: false
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: "#ff0000" }
+        }
+        opacity: 0.3
+        z: 1000
+        Timer {
+            id: overlayTimer
+            interval: 3000
+            repeat: false
+            onTriggered: lowEngagementOverlay.visible = false
+        }
+    }
 }
