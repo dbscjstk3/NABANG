@@ -178,15 +178,15 @@ MenuView {
     // Air Purifier fan mode controls
     Item {
         visible: controls.deviceType === "AirPurifier" && controls.deviceOn
-        width: 200 * scaleFactor
-        height: 60 * scaleFactor
+        width: 300 * scaleFactor
+        height: 90 * scaleFactor
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: wheelImg.bottom
         anchors.topMargin: 20 * scaleFactor
 
         MouseArea {
-            width: 60 * scaleFactor
-            height: 60 * scaleFactor
+            width: 120 * scaleFactor
+            height: 120 * scaleFactor
             anchors.left: parent.left
 
             Image {
@@ -202,23 +202,23 @@ MenuView {
             }
 
             onClicked: {
-                var modes = ["auto","low","medium","high","quiet"];
-                var currentIndex = modes.indexOf(controls.fanMode);
+                var modes = ["auto","low","medium","high","quiet"]
+                var currentIndex = modes.indexOf(controls.fanMode)
                 if (currentIndex < 0) currentIndex = 0;         // guard if controls.fanMode unknown
-                var nextIndex = (currentIndex + 1) % modes.length;
+                var nextIndex = (currentIndex + 1) % modes.length
                 var nextMode = modes[nextIndex];
-                console.log("fanMode currentIndex=", currentIndex, "nextIndex=", nextIndex, "nextMode=", nextMode);
+                console.log("fanMode currentIndex=", currentIndex, "nextIndex=", nextIndex, "nextMode=", nextMode)
                 SmartThingsClient.sendCommand(device.deviceId,
                                              "main",
                                              "airConditionerFanMode",
                                              "setFanMode",
-                                             [ nextMode ]);
+                                             [ nextMode ])
             }
         }
 
         MouseArea {
-            width: 60 * scaleFactor
-            height: 60 * scaleFactor
+            width: 120 * scaleFactor
+            height: 120 * scaleFactor
             anchors.right: parent.right
 
             Image {
@@ -234,17 +234,17 @@ MenuView {
             }
 
             onClicked: {
-                var modes = ["auto","low","medium","high","quiet"];
-                var currentIndex = modes.indexOf(controls.fanMode);
+                var modes = ["auto","low","medium","high","quiet"]
+                var currentIndex = modes.indexOf(controls.fanMode)
                 if (currentIndex < 0) currentIndex = 0;
-                var nextIndex = (currentIndex - 1 + modes.length) % modes.length; // safe mod
-                var nextMode = modes[nextIndex];
-                console.log("fanMode currentIndex=", currentIndex, "nextIndex=", nextIndex, "nextMode=", nextMode);
+                var nextIndex = (currentIndex - 1 + modes.length) % modes.length // safe mod
+                var nextMode = modes[nextIndex]
+                console.log("fanMode currentIndex=", currentIndex, "nextIndex=", nextIndex, "nextMode=", nextMode)
                 SmartThingsClient.sendCommand(device.deviceId,
                                              "main",
                                              "airConditionerFanMode",
                                              "setFanMode",
-                                             [ nextMode ]);
+                                             [ nextMode ])
             }
         }
     }
@@ -264,15 +264,15 @@ MenuView {
     // Refrigerator temperature controls
     Item {
         visible: controls.deviceType === "Refrigerator" && controls.deviceOn
-        width: 120 * scaleFactor
-        height: 60 * scaleFactor
+        width: 240 * scaleFactor
+        height: 120 * scaleFactor
         anchors.right: parent.right
         anchors.rightMargin: 20 * scaleFactor
         anchors.verticalCenter: wheelImg.verticalCenter
 
         MouseArea {
-            width: 60 * scaleFactor
-            height: 60 * scaleFactor
+            width: 120 * scaleFactor
+            height: 120 * scaleFactor
             anchors.left: parent.left
 
             Image {
@@ -296,8 +296,8 @@ MenuView {
         }
 
         MouseArea {
-            width: 60 * scaleFactor
-            height: 60 * scaleFactor
+            width: 120 * scaleFactor
+            height: 120 * scaleFactor
             anchors.right: parent.right
 
             Image {
@@ -343,7 +343,11 @@ MenuView {
                     SmartThingsClient.sendCommand(device.deviceId, "thermostatMode", checked ? "auto" : "cool")
                     console.log("Set thermostat mode to", checked ? "auto" : "cool", "for", device.label)
                 } else if (controls.deviceType === "AirPurifier") {
-                    SmartThingsClient.sendCommand(device.deviceId, "airConditionerFanMode", checked ? "auto" : "medium")
+                    SmartThingsClient.sendCommand(device.deviceId,
+                                                 "main",
+                                                 "airConditionerFanMode",
+                                                 "setFanMode",
+                                                 [ "auto" ])
                     console.log("Set fan mode to", checked ? "auto" : "medium", "for", device.label)
                 } else {
                     console.log("Fake auto mode toggled:", checked, "for", device.label)
@@ -374,7 +378,12 @@ MenuView {
                     SmartThingsClient.sendCommand(device.deviceId, "refrigeration", checked ? "on" : "off", "rapidFreezing")
                     console.log("Set rapid freezing to", checked ? "on" : "off", "for", device.label)
                 } else {
-                    SmartThingsClient.sendCommand(device.deviceId, "switch", checked ? "on" : "off")
+
+                    SmartThingsClient.sendCommand(device.deviceId,
+                                                 "main",
+                                                 "switch",
+                                                 checked ? "on" : "off",
+                                                 [])
                     console.log("Set switch to", checked ? "on" : "off", "for", device.label)
                 }
             }

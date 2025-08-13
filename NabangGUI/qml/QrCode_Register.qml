@@ -24,7 +24,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 102
         color: "#ffffff"
-        text: qsTr("https://nabang.vercel.app/")
+        text: qsTr("https://i13a101.p.ssafy.io/")
         font.pixelSize: 48
         horizontalAlignment: Text.AlignHCenter
         font.bold: false

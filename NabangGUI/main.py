@@ -28,6 +28,7 @@ if __name__ == "__main__":
         engine.addImportPath("C:/Qt/6.9.1/msvc2022_64/qml")
     else:  # Jetson (Linux)
         engine.addImportPath("/opt/Qt/6.9.1/gcc_64/qml")
+        engine.addImportPath(os.path.expanduser("~/qtquickdesigner-components/qml"))
 
     qmlRegisterSingletonType(QUrl("qrc:/Constants.qml"), "Constants", 1, 0, "Constants")
 

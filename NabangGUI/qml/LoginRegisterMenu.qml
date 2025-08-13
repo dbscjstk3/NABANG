@@ -35,10 +35,11 @@ Item {
     NabangButton {
         id: button_login
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 203
+        y: 269
         width: 456
         height: 72
         text: qsTr("로그인")
+        anchors.horizontalCenterOffset: 1
         enabled: true
         onClicked: loginButtonClicked()
     }
@@ -46,10 +47,11 @@ Item {
     NabangButton {
         id: button_register
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 318
+        y: 384
         width: 456
         height: 72
         text: qsTr("회원가입")
+        anchors.horizontalCenterOffset: 1
         enabled: true
         onClicked: registerButtonClicked()
     }
@@ -60,6 +62,7 @@ Item {
         y: 462
         width: 456
         height: 72
+        visible: false
         text: qsTr("게스트 모드 접속")
         backgroundColor: "#f8f098"
         enabled: true

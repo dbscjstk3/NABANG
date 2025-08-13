@@ -41,4 +41,7 @@ QtObject {
     readonly property color greyDark4: "#3d464d";
     readonly property color greyDark5: "#303233";
     readonly property color white: "#ffffff";
+
+    readonly property color nabangOrange: "#FE7709";
+    readonly property color goodBlue: "#3C94EB";
 }

@@ -10,6 +10,8 @@ Item {
     signal loginTrialButtonClicked
     signal pwFindButtonClicked
 
+    property bool showError: false
+
     Rectangle {
         id: rectangle4
         anchors.horizontalCenter: parent.horizontalCenter
@@ -34,29 +36,11 @@ Item {
         width: 638
         height: 553
         color: "#ffffff"
-        Text {
-            id: text2
-            x: 49
-            y: 89
-            text: qsTr("이메일")
-            font.pixelSize: 32
-            font.bold: true
-        }
-
-        TextField {
-            id: textField1
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 146
-            width: 519
-            height: 68
-            font.pixelSize: 32
-            placeholderText: qsTr("이메일을 입력하세요.")
-        }
 
         Text {
             id: text3
-            x: 49
-            y: 255
+            x: 50
+            y: 186
             text: qsTr("비밀번호")
             font.pixelSize: 32
             font.bold: true
@@ -65,10 +49,11 @@ Item {
         TextField {
             id: textField2
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 312
+            y: 243
             width: 519
             height: 68
             font.pixelSize: 32
+            anchors.horizontalCenterOffset: 1
             placeholderText: qsTr("비밀번호를 입력하세요.")
         }
     }
@@ -93,17 +78,60 @@ Item {
         font.bold: true
     }
 
+    Text {
+        id: errorMessage
+        text: "비밀번호를 다시 입력하세요."
+        color: "red"
+        font.pixelSize: 40
+        visible: root.showError
+        opacity: root.showError ? 1 : 0
+        horizontalAlignment: Text.AlignHCenter
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        // Shake animation
+        SequentialAnimation on x {
+            loops: 1
+            running: root.showError
+            NumberAnimation { to: x + 10; duration: 50 }
+            NumberAnimation { to: x - 10; duration: 50 }
+            NumberAnimation { to: x + 10; duration: 50 }
+            NumberAnimation { to: x - 10; duration: 50 }
+            NumberAnimation { to: 0; duration: 50 }
+        }
+        y: 120
+    }
+
+    Connections {
+        target: controller
+        onLoginResult: function(success, message) {
+            if (success) {
+                console.log("Login OK:", message)
+            } else {
+                root.showError = true
+                hideErrorTimer.start()
+            }
+        }
+    }
+
+    Timer {
+        id: hideErrorTimer
+        interval: 1500
+        repeat: false
+        onTriggered: root.showError = false
+    }
+
     NabangButton {
         id: button_login
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 458
+        y: 391
         width: 519
         height: 72
         color: "#bd7132"
         text: qsTr("로그인")
+        anchors.horizontalCenterOffset: 1
         textColor: "#ffffff"
         enabled: true
-        onClicked: loginTrialButtonClicked()
+        onClicked: controller.tryLogin(textField2.text)
     }
 
     NabangRoundButton {
