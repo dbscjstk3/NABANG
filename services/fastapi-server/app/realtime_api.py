@@ -38,31 +38,34 @@ def parse_fields(fields: dict) -> dict:
         out[k] = v
     return out
 
+# app/realtime_api.py
+
 @router.get("/latest/{device_id}")
 async def get_latest_realtime(device_id: str) -> Dict:
-    """
-    최신 센서/집중도 + (KST 기준) 일일 누적 순공시간(분) 반환
-    - timestamp_kst 가 있으면 그대로 사용
-    - 필드 문자열/JSON 문자열 안전 파싱
-    """
     r = await get_redis()
     entries = await r.xrevrange(settings.REDIS_STREAM_KEY, count=500)
 
     latest = None
     for _, fields in entries:
         data = parse_fields(fields)
-        if data.get("device_id") == device_id:
+        if str(data.get("device_id")) == str(device_id):
             latest = data
             break
 
-    # (일일 누적) KST ZSET에서 조회
     minutes = await redis_cache.get_today_device_score_minutes(device_id)
 
     if not latest:
-        # 최소 형태라도 반환
-        raise HTTPException(status_code=404, detail="No data for this device")
+        # ✅ 404 대신 빈 값으로 200 반환 (초기 진입 404 로그 제거)
+        return {
+            "device_id": device_id,
+            "timestamp_kst": None,
+            "concentration": None,
+            "sensor": {},
+            "pure_study_time": minutes or 0,
+            "_raw": None,
+        }
 
-    # 숫자 변환 안전 처리
+    # 이하 기존 로직 유지
     conc = latest.get("concentration")
     try:
         conc = float(conc) if conc is not None else None
@@ -77,10 +80,9 @@ async def get_latest_realtime(device_id: str) -> Dict:
 
     return {
         "device_id": device_id,
-        "timestamp_kst": latest.get("timestamp_kst"),  # 퍼블리셔가 넣어준 KST 그대로
+        "timestamp_kst": latest.get("timestamp_kst"),
         "concentration": conc,
         "sensor": latest.get("sensor") or {},
-        # 화면 표시는 일일 누적 분(minutes)이 직관적이면 minutes 사용, 아니면 pst 사용
         "pure_study_time": minutes if minutes is not None else (pst or 0),
         "_raw": latest,
     }
