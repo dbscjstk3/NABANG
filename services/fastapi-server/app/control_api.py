@@ -1,39 +1,51 @@
 # app/control_api.py
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-from mqtt_publisher import publish_decision
-from websocket_manager import manager
-from device_registry import device_registry
-from auth_dep import get_current_user
-from datetime import datetime
-from zoneinfo import ZoneInfo
+import json
+import logging
+from typing import Annotated
+from pydantic import BaseModel, Field, StringConstraints, model_validator
+from fastapi import APIRouter, HTTPException
 
+from app_config import settings
+from mqtt_listener_manager import mqtt_manager
+
+logger = logging.getLogger("control")
 router = APIRouter(prefix="/control", tags=["control"])
-KST = ZoneInfo("Asia/Seoul")
 
-class DecisionRequest(BaseModel):
-    device_id: str
-    decision: str  # 'on' | 'off' | 'control'
+# 문자열 제약 정의 (on/off만 허용, 대소문자 무시)
+DecisionStr = Annotated[str, StringConstraints(pattern=r'^(?i)(on|off)$')]
+
+class DecisionIn(BaseModel):
+    device_id: str = Field(..., min_length=1)
+    decision: DecisionStr
+    # on일 때만 유의미, 그 외에는 -1 규칙
+    target_time: int = Field(..., ge=-1)
+
+    @model_validator(mode='after')
+    def _enforce_target_time_rule(self):
+        # on이 아니면 무조건 -1로 강제
+        if self.decision.lower() != "on":
+            self.target_time = -1
+        return self
 
 @router.post("/decision")
-async def post_decision(req: DecisionRequest, current_user: dict = Depends(get_current_user)):
-    decision = (req.decision or "").lower()
-    if decision not in {"on", "off", "control"}:
-        raise HTTPException(400, detail="decision must be one of: on, off, control")
+async def post_decision(body: DecisionIn):
+    dec = body.decision.lower().strip()
+    # 규칙: on이면 입력 받은 분 단위 정수, 그 외는 -1
+    target = body.target_time if (dec == "on" and isinstance(body.target_time, int) and body.target_time >= 0) else -1
 
-    # ✅ 소유권 검증: JWT의 email 기준
-    ok = await device_registry.is_owned_by(req.device_id, current_user["email"])
-    if not ok:
-        raise HTTPException(403, detail="Device not owned by current user")
+    # MQTT 준비 상태 확인
+    if not mqtt_manager.is_running or getattr(mqtt_manager, "client", None) is None:
+        raise HTTPException(status_code=503, detail="MQTT is not running")
 
-    # MQTT publish
-    await publish_decision(req.device_id, decision)
+    # mqtt/{deviceId}/decision 로 퍼블리시
+    topic = f"{settings.MQTT_PUB_PREFIX}/{body.device_id}/decision"
+    payload = {"device_id": body.device_id, "decision": dec, "target_time": target}
 
-    # WS 즉시 반영
-    await manager.broadcast_json({
-        "_type": "decision",
-        "device_id": req.device_id,
-        "decision": decision,
-        "timestamp_kst": datetime.now(KST).isoformat(timespec="seconds")
-    })
-    return {"ok": True}
+    try:
+        info = mqtt_manager.client.publish(topic, json.dumps(payload))
+        logger.info("[control] publish %s -> %s (rc=%s)", topic, payload, getattr(info, "rc", None))
+    except Exception as e:
+        logger.exception("[control] publish failed")
+        raise HTTPException(status_code=500, detail=str(e))
+
+    return {"ok": True, "topic": topic, "payload": payload}

@@ -51,9 +51,11 @@ app.add_middleware(
 # JWT        
 security = HTTPBearer()
 
+
 class Role(Enum):
     USER = "USER"
     ADMIN = "ADMIN"
+
 
 class JWTValidator:
     def __init__(self, secret_key: str):
@@ -88,7 +90,9 @@ class JWTValidator:
         except Exception:
             return None
 
+
 jwt_validator = JWTValidator(settings.SECRET_KEY)
+
 
 # 의존성: JWT 토큰 검증
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
@@ -117,6 +121,7 @@ stream_reader = RedisStreamReader(
     stream_key=getattr(settings, "REDIS_STREAM_KEY", "mystream")
 )
 
+
 async def _warm_ranking_cache():
     try:
         logger.info("[warmup] start: Mongo→Redis ranking sync")
@@ -134,6 +139,7 @@ async def _periodic_sync():
         except Exception as e:
             logger.warning("[periodic-sync] failed: %s", e)
         await asyncio.sleep(300)
+
 
 # ---- Startup / Shutdown ----
 @app.on_event("startup")
@@ -155,12 +161,14 @@ async def _startup_tasks():
 
     logger.info("✅ Startup tasks launched")
 
+
 @app.on_event("shutdown")
 async def _shutdown_tasks():
     await stream_reader.stop()
     if mqtt_manager and getattr(mqtt_manager, "is_running", False):
         await mqtt_manager.stop()
     logger.info("🛑 Shutdown done")
+
 
 # ---------- 엔드포인트 ----------
 @api_router.get("/health")
@@ -169,6 +177,7 @@ def health_check():
 
 class MessageRequest(BaseModel):
     message: str
+
 
 # OpenAI Responses API 테스트 엔드포인트
 @api_router.post("/test/openai")
@@ -235,9 +244,6 @@ async def test_openai_responses(request: MessageRequest):
             "input": request.message,
             "error_type": type(e).__name__
         }
-
-
-
 
 
 # Claude API 테스트 엔드포인트
@@ -314,27 +320,30 @@ async def verify_token(current_user: dict = Depends(get_current_user)):
         "user": current_user
     }
 
+
 # WebSocket (no auth)
 @api_router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
-    # 최근 N개 보내기(옵션)
     try:
         recent_messages = await stream_reader.get_recent_messages(count=5)
         for message in reversed(recent_messages):
             await manager.send_personal_message(json.dumps(message, ensure_ascii=False), websocket)
-    except Exception as e:
-        logger.warning(f"[WebSocket] 최근 메시지 전송 에러: {e}")
+    except Exception:
+        pass
     try:
         while True:
-            await websocket.receive_text()  # ping 소비
+            msg = await websocket.receive_text()
+            if msg == "ping":
+                # 필요하면 pong 응답: await websocket.send_text("pong")
+                continue
     except WebSocketDisconnect:
         manager.disconnect(websocket)
     except Exception as e:
         logger.error(f"[WebSocket] 연결 에러: {e}")
         manager.disconnect(websocket)
 
-# WebSocket with JWT auth
+
 @api_router.websocket("/ws/auth")
 async def websocket_auth_endpoint(websocket: WebSocket, token: Optional[str] = None):
     if not token or not jwt_validator.validate_token(token):
@@ -348,14 +357,15 @@ async def websocket_auth_endpoint(websocket: WebSocket, token: Optional[str] = N
         for message in reversed(recent_messages):
             await manager.send_personal_message(json.dumps(message, ensure_ascii=False), websocket)
         while True:
-            await websocket.receive_text()
+            msg = await websocket.receive_text()
+            if msg == "ping":
+                continue
     except WebSocketDisconnect:
         manager.disconnect(websocket)
         logger.info(f"[WebSocket Auth] {email} disconnected")
     except Exception as e:
         logger.error(f"[WebSocket Auth] Connection error for {email}: {e}")
         manager.disconnect(websocket)
-
 
 
 # ---- Stream Reader control ----
