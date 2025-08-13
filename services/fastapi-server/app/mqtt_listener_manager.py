@@ -60,10 +60,23 @@ class MQTTListenerManager:
                             return
                         if not await device_registry.is_known_device(device_id):
                             return
+
+                        decision = str(data.get("decision", "")).lower()
+                        # 새 규칙: on 일 때만 target_time(분) 사용, 그 외는 -1
+                        try:
+                            tt = int(data.get("target_time", -1))
+                        except Exception:
+                            tt = -1
+                        if decision != "on":
+                            tt = -1
+                        elif tt is None or tt < 0:
+                            tt = -1
+
                         evt = {
                             "_type": "decision",
                             "device_id": device_id,
-                            "decision": str(data.get("decision", "")).lower(),
+                            "decision": decision,
+                            "target_time": tt,
                             "timestamp_kst": datetime.now(KST).isoformat(timespec="seconds"),
                         }
                         await manager.broadcast_json(evt)
