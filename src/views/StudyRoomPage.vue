@@ -184,7 +184,7 @@
             <div class="flex items-center justify-between mb-6">
               <div>
                 <h3 class="text-xl font-bold text-gray-800 flex items-center">
-                  타임라인
+                  오늘 타임라인
                   <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
                         :class="sensorStatus === 'connected' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'">
                     {{ sensorStatus === 'connected' ? 'LIVE' : 'OFFLINE' }}
@@ -723,7 +723,7 @@ const getTierEmoji = (tier) => ({
 const sensorData = reactive({
   temperature: 0, humidity: 0, illuminance: 0, noiseLevel: 0
 })
-const sensorStatus = ref('disconnected')
+const sensorStatus = ref<'connected'|'disconnected'|'error'|'off'>('disconnected')
 const lastUpdate = ref<Date|null>(null)
 
 // 표시에 쓰는 포맷터들
@@ -943,6 +943,4 @@ onMounted(() => {
 // 오늘 1분마다 now indicator 반영용(선택)
 setInterval(()=>{}, 60000)
 
-
 </script>
-
