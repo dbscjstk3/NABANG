@@ -501,8 +501,7 @@
                   <div class="w-3 h-3 rounded-full animate-pulse"
                       :class="{
                         'bg-green-500': sensorStatus === 'connected',
-                        'bg-yellow-500': sensorStatus === 'control',
-                        'bg-yellow-500': sensorStatus === 'disconnected',
+                        'bg-yellow-500': sensorStatus === 'control' || 'bg-yellow-500': sensorStatus === 'disconnected',
                         'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
                       }"></div>
                   <span class="text-sm font-medium text-gray-700">
@@ -617,9 +616,9 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import realtimeService from '../services/realtimeService.js'
-import aiChatService from '../services/aiChatService.js'
-import sessionsService from '../services/sessionsService.js'
+import RealtimeService from '../services/realtimeService.js'
+import AIChatService from '../services/aiChatService.js'
+import SessionsService from '../services/sessionsService.js'
 
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi0001')
 
@@ -941,10 +940,6 @@ const toggleStudy = async () => {
     console.error('[decision] send failed', e)
   }
 }
-
-
-// 템플릿 호환용(구 핸들러명 유지)
-function toggleStudy () { return onToggleStudy() }
 
 // 현재 시간 표시(알림 창)
 const getCurrentTime = () => {
