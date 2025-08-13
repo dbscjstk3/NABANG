@@ -46,26 +46,26 @@
         </div>
 
         <!-- AI 챗봇 -->
-        <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-3xl shadow-lg p-6 border border-emerald-200 mb-6">
+        <div class="bg-white rounded-3xl shadow-lg p-6 mb-6">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-xl font-bold text-gray-800">🤖 AI 학습 코치</h3>
             <button
               @click="toggleChatbot"
               class="text-emerald-600 hover:text-emerald-700 transition-colors text-xl"
             >
-              {{ showChatbot ? '📥' : '💬' }}
+              {{ showChatbot ? '📥' : '' }}
             </button>
           </div>
 
           <!-- 축소된 상태 -->
           <div v-if="!showChatbot" class="text-center">
-            <div class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
+            <div class="w-16 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
               <span class="text-white text-xl font-bold">AI</span>
             </div>
             <p class="text-gray-700 text-sm mb-3">학습에 대해 궁금한 것이 있나요?</p>
             <button
               @click="showChatbot = true"
-              class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+              class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
             >
               채팅 시작하기
             </button>
@@ -76,12 +76,12 @@
             <!-- 채팅 메시지 영역 -->
             <div
               ref="chatMessagesContainer"
-              class="bg-white rounded-2xl p-4 h-[32rem] overflow-y-auto border border-emerald-200 shadow-sm space-y-3"
+              class="bg-white rounded-2xl p-4 h-[32rem] overflow-y-auto border border-purple-400 shadow-sm space-y-3"
             >
               <!-- 초기 메시지 -->
-              <div v-if="chatMessages.length === 0" class="text-center text-gray-500 text-sm py-8">
-                <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <span class="text-emerald-600 text-sm font-bold">AI</span>
+              <div v-if="chatMessages.length === 0" class="text-center text-gray-900 text-sm py-8">
+                <div class="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center mx-auto mb-2">
+                  <span class="text-white text-sm font-bold">AI</span>
                 </div>
                 안녕하세요! 학습에 관해 무엇이든 물어보세요 😊
               </div>
@@ -96,14 +96,14 @@
                 <div
                   class="max-w-xs rounded-2xl px-4 py-3 shadow-sm"
                   :class="message.type === 'user'
-                    ? 'bg-emerald-500 text-white'
+                    ? 'bg-purple-500 text-white'
                     : 'bg-gray-100 text-gray-800'"
                 >
                   <div v-if="message.type === 'ai' " class="flex items-center space-x-2 mb-2">
-                    <div class="w-6 h-6 bg-emerald-100 rounded-full flex items-center justify-center">
-                      <span class="text-emerald-600 text-xs font-bold">AI</span>
+                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
+                      <span class="text-white text-xs font-bold">AI</span>
                     </div>
-                    <span class="text-xs text-gray-500">코치</span>
+                    <span class="text-xs text-gray-800">코치</span>
                   </div>
 
                   <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ message.content }}</p>
@@ -120,17 +120,17 @@
               <div v-if="isLoadingAI" class="flex justify-start mb-4">
                 <div class="bg-gray-100 rounded-2xl px-4 py-3 shadow-sm">
                   <div class="flex items-center space-x-2 mb-2">
-                    <div class="w-6 h-6 bg-emerald-100 rounded-full flex items-center justify-center">
-                      <span class="text-emerald-600 text-xs font-bold">AI</span>
+                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
+                      <span class="text-white text-xs font-bold">AI</span>
                     </div>
-                    <span class="text-xs text-gray-500">코치</span>
+                    <span class="text-xs text-gray-800">코치</span>
                   </div>
                   <div class="flex items-center space-x-2">
                     <span class="text-sm text-gray-600">생각 중</span>
                     <div class="flex space-x-1">
-                      <div class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce"></div>
-                      <div class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: .1s"></div>
-                      <div class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce" style="animation-delay: .2s"></div>
+                      <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce"></div>
+                      <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style="animation-delay: .1s"></div>
+                      <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style="animation-delay: .2s"></div>
                     </div>
                   </div>
                 </div>
@@ -989,6 +989,7 @@ function onLiveSampleArrived() {
 }
 
 // 마운트 시 주간 요약 불러오기
+/*
 onMounted(() => {
   fetchWeeklySummary()
   fetchSessionsFromAPI(12)
@@ -999,6 +1000,7 @@ onMounted(() => {
 onUnmounted(() => {
   RealtimeService.disconnectSensor(deviceId.value)
 })
+*/
 
 // 오늘 1분마다 now indicator 반영용(선택)
 setInterval(()=>{}, 60000)

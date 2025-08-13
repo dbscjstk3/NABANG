@@ -1,12 +1,19 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-b from-slate-50 via-slate-100 to-indigo-50">
+  <div class="min-h-screen bg-gradient-to-b from-purple-50 via-violet-100 to-violet-200">
     <!-- Hero Section -->
     <div class="relative overflow-hidden">
-      <div class="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-36 pb-32">
+      <div class="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-60 pb-36">
         <!-- Logo & Brand -->
         <div class="text-center mb-16">
-          <h1 class="text-3xl md:text-5xl font-black text-gray-700 mb-6 leading-tight">
-            나만의 공부방법
+          <h1 class="text-3xl md:text-5xl font-black text-gray-700 mb-6 leading-tight tracking-tighter">
+            <span class="relative text-indigo-600">
+              나
+              <span class="absolute -top-3 left-1/3 transform -translate-x-1/2 text-black text-sm">•</span>
+            </span><span class="text-gray-700">만의 공부</span>
+            <span class="relative text-purple-600">
+              방
+              <span class="absolute -top-3 left-1/2 transform -translate-x-1/2 text-black text-sm">•</span>
+            </span><span class="text-gray-700">법</span>
           </h1>
 
           <h2 class="text-4xl md:text-7xl font-black mb-8 leading-tight">
@@ -219,7 +226,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 
 const featuresSection = ref(null)
 
@@ -231,4 +238,5 @@ const handlePurchase = () => {
 const scrollToFeatures = () => {
   featuresSection.value?.scrollIntoView({ behavior: 'smooth' })
 }
+
 </script>

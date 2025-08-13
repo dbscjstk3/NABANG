@@ -1,9 +1,18 @@
 <template>
   <div class="h-screen bg-gray-900 flex flex-col">
     <!-- Header -->
-    <div class="bg-white shadow-md p-4 flex justify-between items-center">
-      <!-- 좌측: 종료하기 버튼 (호스트만 표시) -->
-      <div class="w-20">
+    <div class="bg-gray-800 shadow-md px-4 py-2 flex justify-between items-center border-b border-gray-700">
+      <!-- 좌측: 스터디룸 정보 -->
+      <div class="text-white">
+        <h1 class="text-lg font-bold">{{ studyInfo.title || '스터디룸' }}</h1>
+        <p class="text-sm opacity-80">
+          호스트: {{ studyInfo.hostNickname || '호스트' }} |
+          참여인원: {{ studyInfo.currentParticipants || 1 }}/{{ studyInfo.maxParticipants || 4 }}
+        </p>
+      </div>
+
+      <!-- 우측: 버튼들 -->
+      <div class="flex space-x-2">
         <button
             v-if="isHost"
             @click="finishStudyRoom"
@@ -12,49 +21,52 @@
         >
           {{ isFinishing ? '종료 중...' : '종료하기' }}
         </button>
+        <button
+            @click="leaveStudyRoom"
+            :disabled="isLeaving"
+            class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ isLeaving ? '나가는 중...' : '나가기' }}
+        </button>
+        <!-- 채팅 토글 버튼 -->
+        <button
+            @click="toggleChat"
+            class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-lg transition-colors flex items-center space-x-2 relative"
+        >
+          <span>💬</span>
+          <span>채팅</span>
+          <span v-if="!isChatVisible && unreadMessageCount > 0" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+            {{ unreadMessageCount > 9 ? '9+' : unreadMessageCount }}
+          </span>
+        </button>
       </div>
-
-      <div class="text-center flex-1">
-        <h1 class="text-xl font-bold text-gray-800">{{ studyInfo.title || '스터디룸' }}</h1>
-        <p class="text-sm text-gray-600">
-          호스트: {{ studyInfo.hostNickname || '호스트' }} |
-          참여인원: {{ studyInfo.currentParticipants || 1 }}/{{ studyInfo.maxParticipants || 4 }}
-        </p>
-      </div>
-
-      <button
-          @click="leaveStudyRoom"
-          :disabled="isLeaving"
-          class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {{ isLeaving ? '나가는 중...' : '나가기' }}
-      </button>
     </div>
 
+    <!-- Main Content Area -->
     <div class="flex-1 flex">
       <!-- Main Focus Area -->
-      <div class="flex-1 p-4">
+      <div class="flex-1 p-2">
         <!-- Focus Cards Container -->
         <div class="h-full flex flex-col">
           <!-- Current User Focus Card -->
-          <div class="bg-gray-800 rounded-lg shadow-lg p-6 flex items-center justify-center border border-gray-700 mb-4">
-            <div class="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center mr-6">
-              <span class="text-3xl">🦋</span>
+          <div class="bg-gray-800 rounded-lg shadow-lg p-3 flex items-center justify-center border border-gray-700 mb-2">
+            <div class="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mr-3">
+              <span class="text-lg">🦋</span>
             </div>
             <div class="flex-1">
-              <h3 class="text-xl font-bold text-white mb-2">{{ currentUser.nickname }} (나)</h3>
+              <h3 class="text-sm font-bold text-white mb-1">{{ currentUser.nickname }} (나)</h3>
 
               <!-- Focus Score -->
-              <div class="flex items-center space-x-4">
+              <div class="flex items-center space-x-2">
                 <div class="text-center">
-                  <div class="text-2xl font-bold text-orange-400 mb-1">{{ myFocusScore }}점</div>
-                  <div class="text-sm text-gray-400">집중도</div>
+                  <div class="text-lg font-bold text-orange-400">{{ myFocusScore }}점</div>
+                  <div class="text-xs text-gray-400">집중도</div>
                 </div>
 
                 <!-- Progress Bar -->
-                <div class="flex-1 bg-gray-700 rounded-full h-4">
+                <div class="flex-1 bg-gray-700 rounded-full h-2">
                   <div
-                      class="bg-orange-500 h-4 rounded-full transition-all duration-500"
+                      class="bg-orange-500 h-2 rounded-full transition-all duration-500"
                       :style="{ width: `${myFocusScore}%` }"
                   ></div>
                 </div>
@@ -64,39 +76,39 @@
 
           <!-- Other Participants Focus Cards -->
           <div class="flex-1">
-            <h4 class="text-lg font-bold text-white mb-4">다른 참여자들</h4>
-            <div class="flex space-x-4 overflow-x-auto pb-4">
+            <h4 class="text-sm font-bold text-white mb-2">다른 참여자들</h4>
+            <div class="flex space-x-2 overflow-x-auto pb-2">
               <div
                   v-for="participant in participants"
                   :key="participant.id"
-                  class="bg-gray-800 rounded-lg shadow-lg p-4 flex flex-col items-center justify-center border border-gray-700 min-w-[200px] flex-shrink-0"
+                  class="bg-gray-800 rounded-lg shadow-lg p-2 flex flex-col items-center justify-center border border-gray-700 min-w-[140px] flex-shrink-0"
               >
-                <div class="w-16 h-16 bg-purple-500 rounded-full flex items-center justify-center mb-3">
-                  <span class="text-2xl">{{ participant.emoji }}</span>
+                <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center mb-2">
+                  <span class="text-sm">{{ participant.emoji }}</span>
                 </div>
-                <h3 class="text-base font-bold text-white mb-3 text-center">{{ participant.name }}</h3>
+                <h3 class="text-xs font-bold text-white mb-1 text-center">{{ participant.name }}</h3>
 
                 <!-- Focus Score -->
-                <div class="text-center mb-3">
-                  <div class="text-xl font-bold text-purple-400 mb-1">{{ participant.focusScore || 0 }}점</div>
+                <div class="text-center mb-2">
+                  <div class="text-sm font-bold text-purple-400">{{ participant.focusScore || 0 }}점</div>
                   <div class="text-xs text-gray-400">집중도</div>
                 </div>
 
                 <!-- Progress Bar -->
-                <div class="w-full bg-gray-700 rounded-full h-2">
+                <div class="w-full bg-gray-700 rounded-full h-1">
                   <div
-                      class="bg-purple-500 h-2 rounded-full transition-all duration-500"
+                      class="bg-purple-500 h-1 rounded-full transition-all duration-500"
                       :style="{ width: `${participant.focusScore || 0}%` }"
                   ></div>
                 </div>
               </div>
 
               <!-- Empty State -->
-              <div v-if="participants.length === 0" class="bg-gray-800 rounded-lg shadow-lg p-4 flex flex-col items-center justify-center border border-gray-700 min-w-[200px] flex-shrink-0">
-                <div class="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center mb-3">
-                  <span class="text-2xl text-gray-400">👥</span>
+              <div v-if="participants.length === 0" class="bg-gray-800 rounded-lg shadow-lg p-2 flex flex-col items-center justify-center border border-gray-700 min-w-[140px] flex-shrink-0">
+                <div class="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center mb-2">
+                  <span class="text-sm text-gray-400">👥</span>
                 </div>
-                <h3 class="text-base font-bold text-gray-400 mb-2 text-center">대기 중</h3>
+                <h3 class="text-xs font-bold text-gray-400 mb-1 text-center">대기 중</h3>
                 <p class="text-xs text-gray-500 text-center">다른 참여자가 들어올 예정입니다!</p>
               </div>
             </div>
@@ -104,20 +116,36 @@
         </div>
       </div>
 
-      <!-- Chat Area (Smaller) -->
-      <div class="w-96 bg-white border-l border-gray-200 flex flex-col">
+      <!-- Chat Area (토글 가능) -->
+      <div
+          v-show="isChatVisible"
+          class="w-80 bg-white border-l border-gray-200 flex flex-col max-h-full transition-all duration-300 ease-in-out"
+          :class="{ 'animate-slide-in': isChatVisible }"
+      >
         <!-- Chat Header -->
-        <div class="p-4 border-b border-gray-200">
-          <h3 class="font-bold text-gray-800">💬 채팅</h3>
-          <div class="text-xs mt-1" :class="isConnected ? 'text-green-600' : 'text-red-600'">
-            {{ isConnected ? '🟢 연결됨' : '🔴 연결 중...' }}
+        <div class="p-2 border-b border-gray-200 flex justify-between items-center">
+          <div>
+            <h3 class="font-bold text-gray-800 text-sm">💬 채팅</h3>
+            <div class="text-xs mt-1" :class="isConnected ? 'text-green-600' : 'text-red-600'">
+              {{ isConnected ? '🟢 연결됨' : '🔴 연결 중...' }}
+            </div>
           </div>
+          <!-- 채팅창 닫기 버튼 -->
+          <button
+              @click="toggleChat"
+              class="text-gray-500 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
 
         <!-- Chat Messages -->
         <div
             ref="chatContainer"
-            class="flex-1 overflow-y-auto p-4 space-y-3"
+            class="flex-1 overflow-y-auto p-2 space-y-2"
+            style="max-height: 300px;"
         >
           <div v-for="message in chatMessages" :key="message.id" class="space-y-2">
             <div class="flex space-x-2">
@@ -139,27 +167,24 @@
         </div>
 
         <!-- Chat Input -->
-        <div class="p-4 border-t border-gray-200">
-          <form @submit.prevent="sendMessage" class="flex space-x-2">
+        <div class="p-2 border-t border-gray-200 flex-shrink-0">
+          <form @submit.prevent="sendMessage" class="flex space-x-1">
             <input
                 v-model="newMessage"
                 type="text"
                 placeholder="메시지를 입력하세요..."
-                class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-sm"
+                class="flex-1 px-2 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-xs"
                 maxlength="500"
                 :disabled="!isConnected"
             >
             <button
                 type="submit"
                 :disabled="!newMessage.trim() || !isConnected"
-                class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                class="bg-orange-500 hover:bg-orange-600 text-white px-2 py-1 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs"
             >
               전송
             </button>
           </form>
-          <div class="text-xs text-gray-400 mt-1 text-right">
-            {{ newMessage.length }}/500
-          </div>
         </div>
       </div>
     </div>
@@ -436,6 +461,36 @@ let focusUpdateInterval = null
 // 스터디 정보 주기적 업데이트를 위한 변수
 const updateInterval = ref(null)
 
+// 채팅 토글 상태
+const isChatVisible = ref(false)
+const unreadMessageCount = ref(0)
+
+// 헤더 자동 숨김 상태
+const isHeaderVisible = ref(true)
+let hideHeaderTimer = null
+
+// 채팅 토글 함수
+const toggleChat = () => {
+  isChatVisible.value = !isChatVisible.value
+
+  // 채팅창을 열었을 때 읽지 않은 메시지 카운트 초기화
+  if (isChatVisible.value) {
+    unreadMessageCount.value = 0
+  }
+}
+
+// 헤더 표시 함수
+const showHeader = () => {
+  isHeaderVisible.value = true
+
+  // 기존 타이머가 있으면 클리어
+  if (hideHeaderTimer) {
+    clearTimeout(hideHeaderTimer)
+    hideHeaderTimer = null
+  }
+}
+
+// 헤더 숨김 타이머 시작 함수
 // 참가자 수 실시간 업데이트 함수
 const updateParticipantCount = async () => {
   try {
@@ -717,6 +772,12 @@ const handleIncomingMessage = (messageData) => {
   }
 
   chatMessages.value.push(message)
+
+  // 채팅창이 닫혀있으면 읽지 않은 메시지 카운트 증가
+  if (!isChatVisible.value) {
+    unreadMessageCount.value += 1
+  }
+
   scrollToBottom()
 }
 
