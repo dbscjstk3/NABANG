@@ -1,4 +1,4 @@
-# app/realtime_api.py  (파일명도 일관되게)
+# app/realtime_api.py
 import json
 from typing import List, Dict
 from fastapi import APIRouter, HTTPException, Query
@@ -304,4 +304,145 @@ async def get_sessions_window(
         "total_minutes": total_minutes,
         "avg_concentration": avg_concentration,
         "sessions": sessions,  # 비어있는 구간은 애초에 안 나감
+    }
+
+@router.get("/timeseries/{device_id}")
+async def get_timeseries(
+    device_id: str,
+    hours: int = Query(12, ge=1, le=48),
+    bucket_sec: int = Query(60, ge=5, le=3600),
+    fill: str = Query("prev", regex="^(prev|null)$"),
+    paginate_count: int = Query(5000, ge=500, le=20000),
+):
+    """
+    최근 N시간을 Redis Stream에서 읽어 서버에서 분 버킷으로 집계하여 반환.
+    - 입력: device_id, hours(기본 12), bucket_sec(기본 60), fill(prev|null)
+    - Mongo 사용 없이 Redis만 사용
+    - XRANGE를 여러 번 호출(paginate_count 단위)하여 안전하게 수집
+    반환:
+    {
+      "device_id": "...",
+      "interval": "60s",
+      "from_kst": "...",
+      "to_kst": "...",
+      "points": [{"t": ISO8601(KST), "tmp": float|None, "humidity": float|None, "illuminance": float|None}, ...]
+    }
+    """
+    r = await get_redis()
+
+    # 시간 범위(KST 기준 요청이 많으므로 응답 타임스탬프는 KST로 표기)
+    end_kst = datetime.now(KST)
+    start_kst = end_kst - timedelta(hours=hours)
+
+    # Redis Stream의 ID 범위(ms-*)로 변환 (Stream ID는 UTC 기준이지만 payload에 timestamp_kst 있음)
+    def to_ms(dt):
+        return int(dt.timestamp() * 1000)
+
+    start_id = f"{to_ms(start_kst.astimezone(timezone.utc))}-0"
+    end_id   = f"{to_ms(end_kst.astimezone(timezone.utc))}-9999"
+
+    stream_key = settings.REDIS_STREAM_KEY
+
+    # 페이지네이션으로 XRANGE 수집
+    entries = []
+    last_id = start_id
+    while True:
+        batch = await r.xrange(stream_key, min=last_id, max=end_id, count=paginate_count)
+        if not batch:
+            break
+        entries.extend(batch)
+        if len(batch) < paginate_count:
+            break
+        # 다음 페이지 시작 ID (마지막 ID의 시퀀스를 +1)
+        last_ts, last_seq = batch[-1][0].split("-")
+        next_seq = str(int(last_seq) + 1)
+        last_id = f"{last_ts}-{next_seq}"
+
+    # 버킷 집계 (기본 60초)
+    bucket_ms = bucket_sec * 1000
+
+    def floor_bucket_ms(ts_ms: int) -> int:
+        return ts_ms - (ts_ms % bucket_ms)
+
+    acc = {}  # bucket_ms -> {"sum_tmp":..,"sum_h":..,"sum_l":..,"cnt_t":..,"cnt_h":..,"cnt_l":..}
+    for _id, fields in entries:
+        data = parse_fields(fields)
+        if str(data.get("device_id")) != str(device_id):
+            continue
+
+        # timestamp_kst 우선 사용; 없으면 skip
+        ts_str = data.get("timestamp_kst")
+        if not ts_str:
+            continue
+        try:
+            ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+            ts_utc = ts.astimezone(timezone.utc)
+            ts_ms = int(ts_utc.timestamp() * 1000)
+        except Exception:
+            continue
+
+        if ts < start_kst or ts > end_kst:
+            continue
+
+        s = data.get("sensor") or {}
+        def fnum(v):
+            try:
+                return float(v)
+            except Exception:
+                return None
+
+        tmp = fnum(s.get("tmp"))
+        hum = fnum(s.get("humidity"))
+        ill = fnum(s.get("illuminance"))
+
+        b = floor_bucket_ms(ts_ms)
+        slot = acc.setdefault(b, {"sum_tmp":0.0, "sum_h":0.0, "sum_l":0.0, "cnt_t":0, "cnt_h":0, "cnt_l":0})
+
+        if tmp is not None:
+            slot["sum_tmp"] += tmp
+            slot["cnt_t"] += 1
+        if hum is not None:
+            slot["sum_h"] += hum
+            slot["cnt_h"] += 1
+        if ill is not None:
+            slot["sum_l"] += ill
+            slot["cnt_l"] += 1
+
+    # 타임라인 생성 (KST ISO로 표기)
+    points = []
+    cur = start_kst.astimezone(timezone.utc)
+    end = end_kst.astimezone(timezone.utc)
+
+    prev_val = {"tmp": None, "humidity": None, "illuminance": None}
+
+    while cur <= end:
+        cur_ms = int(cur.timestamp() * 1000)
+        slot = acc.get(cur_ms)
+
+        if slot:
+            cur_val = {
+                "tmp": (slot["sum_tmp"] / slot["cnt_t"]) if slot["cnt_t"] else None,
+                "humidity": (slot["sum_h"] / slot["cnt_h"]) if slot["cnt_h"] else None,
+                "illuminance": (slot["sum_l"] / slot["cnt_l"]) if slot["cnt_l"] else None,
+            }
+            # prev 갱신: None은 이전값 유지
+            prev_val = {k: (cur_val[k] if cur_val[k] is not None else prev_val[k]) for k in prev_val}
+        else:
+            if fill == "prev" and any(v is not None for v in prev_val.values()):
+                cur_val = prev_val.copy()
+            else:
+                cur_val = {"tmp": None, "humidity": None, "illuminance": None}
+
+        points.append({
+            "t": cur.astimezone(KST).isoformat(timespec="seconds"),
+            **cur_val
+        })
+        cur = cur + timedelta(milliseconds=bucket_ms)
+
+    return {
+        "device_id": device_id,
+        "interval": f"{bucket_sec}s",
+        "from_kst": start_kst.isoformat(timespec="seconds"),
+        "to_kst": end_kst.isoformat(timespec="seconds"),
+        "points": points
     }
