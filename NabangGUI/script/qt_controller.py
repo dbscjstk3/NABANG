@@ -1,6 +1,6 @@
 # script/qt_controller.py
 from PySide6.QtCore import QObject, Signal, Slot, Property, QThread, Qt, QMetaObject
-import time
+import os, time
 import traceback
 from script.iot_controller import IoTController
 

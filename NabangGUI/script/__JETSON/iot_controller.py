@@ -1,7 +1,7 @@
-from edge_ai.ai_engine import AIEngine
-from mqtt.mqtt_client import MQTTHandler
-from evaluate.evaluator import Evaluator
-from sensor.sensor import SensorReader
+from script.edge_ai.ai_engine import AIEngine
+from script.mqtt.mqtt_client import MQTTHandler
+from script.evaluate.evaluator import Evaluator
+from script.sensor.sensor import SensorReader
 import time
 import cv2
 import os
