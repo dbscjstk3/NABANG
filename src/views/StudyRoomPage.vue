@@ -618,7 +618,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import RealtimeService from '../services/realtimeService.js'
 import AIChatService from '../services/aiChatService.js'
-import SessionsService from '../services/sessionsService.js'
+import SessionsService from '../services/sessionService.js'
 
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi0001')
 
