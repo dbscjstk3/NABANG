@@ -723,8 +723,8 @@ const getTierEmoji = (tier) => ({
 const sensorData = reactive({
   temperature: 0, humidity: 0, illuminance: 0, noiseLevel: 0
 })
-const sensorStatus = ref<'connected'|'disconnected'|'error'|'off'>('disconnected')
-const lastUpdate = ref<Date|null>(null)
+const sensorStatus = ref('disconnected')
+const lastUpdate = ref(null)
 
 // 표시에 쓰는 포맷터들
 const getLastUpdateTime = () => {
@@ -918,21 +918,82 @@ const handleSensorMessage = (msg) => {
   if (msg.type === 'sensor' && msg.data) {
     const d = msg.data
     const s = d.sensor || {}
+
     // 센서 패널 UI
-    sensorData.temperature  = Number.isFinite(+s.tmp)         ? Number(+s.tmp).toFixed ? Number(Number(s.tmp).toFixed(2)) : Number(s.tmp) : 0
-    sensorData.humidity     = Number.isFinite(+s.humidity)    ? Number(+s.humidity).toFixed ? Number(Number(s.humidity).toFixed(2)) : Number(s.humidity) : 0
-    sensorData.illuminance  = Number.isFinite(+s.illuminance) ? Number(+s.illuminance).toFixed ? Number(Number(s.illuminance).toFixed(2)) : Number(s.illuminance) : 0
+    sensorData.temperature  = Number.isFinite(+s.tmp)         ? Number(Number(s.tmp).toFixed(2))        : 0
+    sensorData.humidity     = Number.isFinite(+s.humidity)    ? Number(Number(s.humidity).toFixed(2))   : 0
+    sensorData.illuminance  = Number.isFinite(+s.illuminance) ? Number(Number(s.illuminance).toFixed(2)): 0
     lastUpdate.value = new Date()
 
     // 타임라인 샘플 적재
-    const ts   = d.timestamp ? new Date(d.timestamp * 1000) : new Date()
-    // 서버가 0~1 범위면 ×100, 이미 %로 온다면 아래 줄을 `const conc = Number(d.concentration ?? 0)` 로 바꿔주세요.
-    const conc = Number(d.concentration ?? 0) * 100
+    // 1) 타임스탬프: timestamp_kst(ISO) 우선, 없으면 epoch(sec) 보조
+    const ts =
+      d.timestamp_kst ? new Date(d.timestamp_kst) :
+      (d.timestamp ? new Date(d.timestamp * 1000) : new Date())
+
+    // 2) 집중도: 0~10로 오면 ×10 해서 0~100으로 보정
+    const raw = Number(d.concentration ?? 0)
+    const conc = (raw <= 10 ? raw * 10 : raw)
+
+    // 3) 순공시간
     const pure = d.pure_study_time != null ? Number(d.pure_study_time) : null
+
     addSample(ts, conc, pure)
   } else if (msg.type === 'device_state' && msg.data) {
     sensorStatus.value = msg.data.state === 'on' ? 'connected' : 'off'
   }
+
+  // 디버그 로그(변수명 맞춤)
+  console.log('센서 데이터 수신:', msg)
+}
+
+
+async function fetchSessionsFromAPI(hours = 12) {
+  const data = await RealtimeService.getSessionsWindow(deviceId.value, hours)
+  // data.sessions: [{ start, end, minutes, avg_concentration(0~10) }, ...]
+  let totalMin = 0
+  const concList = []
+
+  sessionsToday.value = (data.sessions || []).map(s => {
+    // KST iso를 Date로
+    const start = new Date(s.start)
+    const end   = new Date(s.end)
+
+    const startMin = start.getHours()*60 + start.getMinutes()
+    const endMin   = end.getHours()*60 + end.getMinutes() // 분 단위로 충분
+    const leftPct  = (startMin / 1440) * 100
+    const widthPct = ((endMin - startMin) / 1440) * 100
+
+    totalMin += s.minutes || 0
+
+    // 평균 집중도: 0~10 → 프론트에서 ×10
+    const avg100 = typeof s.avg_concentration === 'number'
+      ? (s.avg_concentration * 10)
+      : 0
+    // 분 수 가중 평균용으로 minutes 만큼 축적(간단히 minutes번 push 대신 가중 평균 계산)
+    if (s.avg_concentration != null && s.minutes) {
+      concList.push({ val: avg100, w: s.minutes })
+    }
+
+    return {
+      startMin, endMin, leftPct, widthPct,
+      avgConc: avg100 // 0~100 변환된 값으로 저장하면 UI에서 그대로 %
+    }
+  })
+
+  todayStudyMinutes.value = totalMin
+
+  // 가중 평균(분 가중)
+  const sumW = concList.reduce((a, b) => a + b.w, 0)
+  const sumVW = concList.reduce((a, b) => a + (b.val * b.w), 0)
+  todayAvgConcentration.value = sumW ? (sumVW / sumW) : 0
+}
+
+// WS로 새 샘플 들어오면 재요청(디바운스)
+let refetchTimer = null
+function onLiveSampleArrived() {
+  clearTimeout(refetchTimer)
+  refetchTimer = setTimeout(() => fetchSessionsFromAPI(12), 1500)
 }
 
 // 마운트 시 주간 요약 불러오기
