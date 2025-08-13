@@ -133,5 +133,6 @@
         <file>qml/Card.qml.HrQxWV</file>
         <file>qml/DeviceControlButton.qml</file>
         <file>qml/UpDownButton.qml</file>
+        <file>images/camera.png</file>
     </qresource>
 </RCC>
