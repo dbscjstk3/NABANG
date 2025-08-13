@@ -14,26 +14,43 @@ KST = ZoneInfo("Asia/Seoul")
 class DecisionRequest(BaseModel):
     device_id: str
     decision: str  # 'on' | 'off' | 'control'
+    target_time: int | None = None  # 분, 'on'일 때만 의미, 아닐 때는 -1
 
-@router.post("/decision")
-async def post_decision(req: DecisionRequest, current_user: dict = Depends(get_current_user)):
-    decision = (req.decision or "").lower()
-    if decision not in {"on", "off", "control"}:
-        raise HTTPException(400, detail="decision must be one of: on, off, control")
+def _mqtt_publish(topic: str, payload: dict):
+    client = mqtt_client.Client()
+    if getattr(settings, "MQTT_USER", None):
+        client.username_pw_set(settings.MQTT_USER, settings.MQTT_PASS)
+    client.connect(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, keepalive=30)
+    client.loop_start()
+    try:
+        client.publish(topic, json.dumps(payload, ensure_ascii=False))
+    finally:
+        client.loop_stop()
+        client.disconnect()
 
-    # ✅ 소유권 검증: JWT의 email 기준
-    ok = await device_registry.is_owned_by(req.device_id, current_user["email"])
-    if not ok:
-        raise HTTPException(403, detail="Device not owned by current user")
+router.post("/decision")
+async def post_decision(body: DecisionIn):
+    decision = (body.decision or "").lower()
+    if decision not in ("on", "off"):
+        # 'control'은 하드웨어 -> 서버 전용
+        raise HTTPException(status_code=400, detail="decision must be 'on' or 'off'")
 
-    # MQTT publish
-    await publish_decision(req.device_id, decision)
+    # 규칙: on이면 target_time(분) 필수/정상값, 그 외에는 -1
+    if decision == "on":
+        try:
+            target_time = int(body.target_time) if body.target_time is not None else -1
+        except Exception:
+            target_time = -1
+        if target_time < 0:
+            raise HTTPException(status_code=400, detail="target_time (minutes) required for 'on'")
+    else:
+        target_time = -1
 
-    # WS 즉시 반영
-    await manager.broadcast_json({
-        "_type": "decision",
-        "device_id": req.device_id,
+    topic = f"mqtt/{body.device_id}/decision"
+    payload = {
+        "device_id": body.device_id,
         "decision": decision,
-        "timestamp_kst": datetime.now(KST).isoformat(timespec="seconds")
-    })
-    return {"ok": True}
+        "target_time": target_time,
+    }
+    _mqtt_publish(topic, payload)
+    return {"ok": True, "topic": topic, "payload": payload}
