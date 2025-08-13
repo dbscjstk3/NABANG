@@ -1,54 +1,64 @@
 // services/realtimeService.js
-import app from './api_fastapi'  
-
-const WS_URL =
-  (location.protocol === 'https:' ? 'wss://' : 'ws://') +
-  location.host +
-  '/api/fastapi/ws'
+const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/fastapi/ws';
+const API_BASE = (location.protocol === 'https:' ? 'https://' : 'http://') + location.host + '/api/fastapi';
 
 class RealtimeService {
   constructor() {
-    this.ws = null
-    this.reconnectTimer = null
-    this.heartbeat = null
+    this.ws = null;
+    this.handlers = [];
+    this.reconnectTimer = null;
+    this.heartbeat = null;
   }
 
   async fetchLatest(deviceId) {
-    const { data } = await app.get(`/realtime/latest/${encodeURIComponent(deviceId)}`)
-    return data
-  }
-
-  async sendDecision(deviceId, decision) {
-    const { data } = await app.post('/control/decision', { device_id: deviceId, decision })
-    return data
+    const res = await fetch(`${API_BASE}/realtime/latest/${encodeURIComponent(deviceId)}`);
+    if (!res.ok) throw new Error('latest fetch failed');
+    return await res.json();
   }
 
   connect(onMessage, onStatus) {
-    if (this.ws) return
+    if (this.ws) return;
+
     const open = () => {
-      this.ws = new WebSocket(WS_URL)
+      this.ws = new WebSocket(WS_URL);
+
       this.ws.onopen = () => {
-        onStatus && onStatus('connected')
-        this.heartbeat = setInterval(() => { try { this.ws && this.ws.send('ping') } catch {} }, 25000)
-      }
-      this.ws.onmessage = (evt) => { try { onMessage && onMessage(JSON.parse(evt.data)) } catch {} }
-      this.ws.onerror = () => onStatus && onStatus('error')
+        onStatus?.('connected');
+        this.heartbeat = setInterval(() => {
+          try { this.ws.send('ping'); } catch {}
+        }, 25000);
+      };
+
+      this.ws.onmessage = (evt) => {
+        try {
+          const msg = JSON.parse(evt.data); // redis_stream_consumer.broadcast_json 포맷
+          onMessage?.(msg);
+        } catch {
+          // 무시
+        }
+      };
+
+      this.ws.onerror = () => {
+        onStatus?.('error');
+      };
+
       this.ws.onclose = () => {
-        onStatus && onStatus('disconnected')
-        if (this.heartbeat) clearInterval(this.heartbeat)
-        this.ws = null
-        this.reconnectTimer = setTimeout(open, 1500)
-      }
-    }
-    open()
+        onStatus?.('disconnected');
+        if (this.heartbeat) clearInterval(this.heartbeat);
+        this.ws = null;
+        this.reconnectTimer = setTimeout(open, 1500);
+      };
+    };
+
+    open();
   }
 
   disconnect() {
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
-    if (this.heartbeat) clearInterval(this.heartbeat)
-    try { this.ws && this.ws.close() } catch {}
-    this.ws = null
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    try { this.ws?.close(); } catch {}
+    this.ws = null;
   }
 }
 
-export default new RealtimeService()
+export default new RealtimeService();
