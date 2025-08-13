@@ -23,12 +23,12 @@ export default defineConfig({
   server: {
     proxy: {
       "/ws-chat": {
-        target: "http://i13a101.p.ssafy.io",
+        target: "https://i13a101.p.ssafy.io",
         changeOrigin: true,
         ws: true, // WebSocket 프록시 활성화
       },
       "/api": {
-        target: "http://i13a101.p.ssafy.io",
+        target: "https://i13a101.p.ssafy.io",
         changeOrigin: true,
       },
     },
