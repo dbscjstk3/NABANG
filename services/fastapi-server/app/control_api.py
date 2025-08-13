@@ -1,56 +1,44 @@
 # app/control_api.py
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-from mqtt_publisher import publish_decision
-from websocket_manager import manager
-from device_registry import device_registry
-from auth_dep import get_current_user
-from datetime import datetime
-from zoneinfo import ZoneInfo
+import json
+import logging
+from typing import Optional
 
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from app_config import settings
+from mqtt_listener_manager import mqtt_manager
+
+logger = logging.getLogger("control")
 router = APIRouter(prefix="/control", tags=["control"])
-KST = ZoneInfo("Asia/Seoul")
 
-class DecisionRequest(BaseModel):
-    device_id: str
-    decision: str  # 'on' | 'off' | 'control'
-    target_time: int | None = None  # 분, 'on'일 때만 의미, 아닐 때는 -1
+# ✅ 먼저 모델 선언
+class DecisionIn(BaseModel):
+    device_id: str = Field(..., min_length=1)
+    # on | off (대소문자 허용)
+    decision: str = Field(..., regex=r"^(?i)(on|off)$")
+    # 분 단위. on일 때만 사용, 그 외는 -1로 보냄
+    target_time: Optional[int] = None
 
-def _mqtt_publish(topic: str, payload: dict):
-    client = mqtt_client.Client()
-    if getattr(settings, "MQTT_USER", None):
-        client.username_pw_set(settings.MQTT_USER, settings.MQTT_PASS)
-    client.connect(settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT, keepalive=30)
-    client.loop_start()
-    try:
-        client.publish(topic, json.dumps(payload, ensure_ascii=False))
-    finally:
-        client.loop_stop()
-        client.disconnect()
-
-router.post("/decision")
+@router.post("/decision")
 async def post_decision(body: DecisionIn):
-    decision = (body.decision or "").lower()
-    if decision not in ("on", "off"):
-        # 'control'은 하드웨어 -> 서버 전용
-        raise HTTPException(status_code=400, detail="decision must be 'on' or 'off'")
+    dec = body.decision.lower().strip()
+    # 규칙: on이면 입력 받은 분 단위 정수, 그 외는 -1
+    target = body.target_time if (dec == "on" and isinstance(body.target_time, int) and body.target_time >= 0) else -1
 
-    # 규칙: on이면 target_time(분) 필수/정상값, 그 외에는 -1
-    if decision == "on":
-        try:
-            target_time = int(body.target_time) if body.target_time is not None else -1
-        except Exception:
-            target_time = -1
-        if target_time < 0:
-            raise HTTPException(status_code=400, detail="target_time (minutes) required for 'on'")
-    else:
-        target_time = -1
+    # MQTT 준비 상태 확인
+    if not mqtt_manager.is_running or getattr(mqtt_manager, "client", None) is None:
+        raise HTTPException(status_code=503, detail="MQTT is not running")
 
-    topic = f"mqtt/{body.device_id}/decision"
-    payload = {
-        "device_id": body.device_id,
-        "decision": decision,
-        "target_time": target_time,
-    }
-    _mqtt_publish(topic, payload)
+    # mqtt/{deviceId}/decision 로 퍼블리시
+    topic = f"{settings.MQTT_PUB_PREFIX}/{body.device_id}/decision"
+    payload = {"device_id": body.device_id, "decision": dec, "target_time": target}
+
+    try:
+        info = mqtt_manager.client.publish(topic, json.dumps(payload))
+        logger.info("[control] publish %s -> %s (rc=%s)", topic, payload, getattr(info, "rc", None))
+    except Exception as e:
+        logger.exception("[control] publish failed")
+        raise HTTPException(status_code=500, detail=str(e))
+
     return {"ok": True, "topic": topic, "payload": payload}
