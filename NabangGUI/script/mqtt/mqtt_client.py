@@ -41,7 +41,7 @@ class MQTTHandler:
 
         # 브로커 연결 및 루프 시작
         # ip 주소는 서버 ip 확정시 변경 필요
-        self.client.connect("70.12.246.26", port, keepalive=60)
+        self.client.connect("52.78.232.30", port, keepalive=60)
         self.client.loop_start()
 
     def _on_connect(self, client, userdata, flags, rc):

@@ -5,3 +5,8 @@ opencv-python
 mediapipe
 paho-mqtt
 pyserial
+adafruit-circuitpython-servokit
+adafruit-circuitpython-pca9685
+Jetson.GPIO==2.1.9
+adafruit-blinka
+smbus2

@@ -53,7 +53,7 @@ Button {
 
     contentItem: Item {
         Image {
-            source: root.pressed ? "assets/btn-bg-down.png" : (root.enabled && root.checked)  ? "assets/btn-bg-big-on.png" : "assets/btn-bg-big-off.png";
+            source: root.pressed ? "qrc:/images/btn-bg-down.png" : (root.enabled && root.checked)  ? "qrc:/images/btn-bg-big-on.png" : "qrc:/images/btn-bg-big-off.png";
             sourceSize.height: 80
             sourceSize.width: 80
             anchors.horizontalCenter: parent.horizontalCenter;

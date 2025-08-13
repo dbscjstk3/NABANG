@@ -178,6 +178,10 @@ class SmartThingsClient(QAbstractListModel):
                     status_response = requests.get(f"https://api.smartthings.com/v1/devices/{d['deviceId']}/status", headers=headers)
                     status_response.raise_for_status()
                     status_data = status_response.json()
+                    # Fetch device health
+                    health_response = requests.get(f"https://api.smartthings.com/v1/devices/{d['deviceId']}/health", headers=headers)
+                    health_response.raise_for_status()
+                    health_data = health_response.json()
 
                     categories = []
                     if "components" in d and d["components"]:
@@ -191,7 +195,7 @@ class SmartThingsClient(QAbstractListModel):
                         "deviceId": d["deviceId"],
                         "label": d["label"],
                         "capabilities": [c["id"] for c in d["components"][0]["capabilities"]],
-                        "status": self._determineStatus(d, status_data),
+                        "status": self._determineStatus(d, status_data, health_data),
                         "attributes": self._extractAttributes(status_data),
                         "lastUpdateTime": self._getLatestTimestamp(status_data),
                         "type": d.get("type", "PHYSICAL"),
@@ -210,14 +214,11 @@ class SmartThingsClient(QAbstractListModel):
                 self.errorOccurred.emit(str(err))
             print(f"Error fetching devices: {err}")
 
-    def _determineStatus(self, device, status_data):
-        if device.get("type") == "VIRTUAL":
+    def _determineStatus(self, device, status_data, health_data):
+        # Use health endpoint for accurate online/offline status
+        if health_data.get("state") == "ONLINE":
             return "online"
-        latest_timestamp = self._getLatestTimestamp(status_data)
-        current_time = time.time()
-        if latest_timestamp < current_time - 300:  # 5 minutes threshold
-            return "offline"
-        return "online"
+        return "offline"
 
     def _extractAttributes(self, status_data):
         attributes = {}
@@ -253,17 +254,17 @@ class SmartThingsClient(QAbstractListModel):
         except ValueError:
             return 0
 
-    @Slot(str, str, str)
-    def sendCommand(self, deviceId, capability, value):
+    @Slot(str, str, str, str, list)
+    def sendCommand(self, deviceId, component, capability, value, arguments):
         if not self._pat:
             self.invalidPat.emit()
             return
         try:
             headers = {"Authorization": f"Bearer {self._pat}"}
-            payload = {"commands": [{"capability": capability, "command": value}]}
+            payload = {"commands": [{"component": component, "capability": capability, "command": value, "arguments": arguments}]}
             response = requests.post(f"https://api.smartthings.com/v1/devices/{deviceId}/commands", headers=headers, json=payload)
             response.raise_for_status()
-            print(f"Command sent: {capability} = {value} for device {deviceId}")
+            print(f"Command sent for the component {component}: {capability} = {value} ({arguments}) for device {deviceId}")
             self._updateDeviceStatus(deviceId, capability, value)
         except requests.exceptions.HTTPError as err:
             if err.response.status_code == 401:
@@ -279,13 +280,16 @@ class SmartThingsClient(QAbstractListModel):
         for device in self._devices:
             if device["deviceId"] == deviceId:
                 device["attributes"][capability] = value
-                # Re-fetch status to get latest timestamp
+                # Re-fetch status and health to get latest data
                 try:
                     headers = {"Authorization": f"Bearer {self._pat}"}
                     status_response = requests.get(f"https://api.smartthings.com/v1/devices/{deviceId}/status", headers=headers)
                     status_response.raise_for_status()
                     status_data = status_response.json()
-                    device["status"] = self._determineStatus(device, status_data)
+                    health_response = requests.get(f"https://api.smartthings.com/v1/devices/{deviceId}/health", headers=headers)
+                    health_response.raise_for_status()
+                    health_data = health_response.json()
+                    device["status"] = self._determineStatus(device, status_data, health_data)
                     device["attributes"] = self._extractAttributes(status_data)
                     device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
                 except requests.exceptions.HTTPError as err:
@@ -323,7 +327,10 @@ class SmartThingsClient(QAbstractListModel):
                 status_response = requests.get(f"https://api.smartthings.com/v1/devices/{device['deviceId']}/status", headers=headers)
                 status_response.raise_for_status()
                 status_data = status_response.json()
-                device["status"] = self._determineStatus(device, status_data)
+                health_response = requests.get(f"https://api.smartthings.com/v1/devices/{device['deviceId']}/health", headers=headers)
+                health_response.raise_for_status()
+                health_data = health_response.json()
+                device["status"] = self._determineStatus(device, status_data, health_data)
                 device["attributes"] = self._extractAttributes(status_data)
                 device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
                 print(f"Polled device {device['label']}: status={device['status']}, switch={device['attributes'].get('switch', 'unknown')}")

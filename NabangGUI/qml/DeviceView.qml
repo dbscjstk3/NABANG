@@ -202,13 +202,17 @@ MenuView {
             }
 
             onClicked: {
-                var modes = ["auto", "low", "medium", "high", "quiet"]
-                var currentIndex = modes.indexOf(controls.fanMode)
-                var nextIndex = Math.min(currentIndex + 1, modes.length - 1)
-                if (nextIndex !== currentIndex) {
-                    SmartThingsClient.sendCommand(device.deviceId, "airConditionerFanMode", modes[nextIndex])
-                    console.log("Set fan mode to", modes[nextIndex], "for", device.label)
-                }
+                var modes = ["auto","low","medium","high","quiet"];
+                var currentIndex = modes.indexOf(controls.fanMode);
+                if (currentIndex < 0) currentIndex = 0;         // guard if controls.fanMode unknown
+                var nextIndex = (currentIndex + 1) % modes.length;
+                var nextMode = modes[nextIndex];
+                console.log("fanMode currentIndex=", currentIndex, "nextIndex=", nextIndex, "nextMode=", nextMode);
+                SmartThingsClient.sendCommand(device.deviceId,
+                                             "main",
+                                             "airConditionerFanMode",
+                                             "setFanMode",
+                                             [ nextMode ]);
             }
         }
 
@@ -230,13 +234,17 @@ MenuView {
             }
 
             onClicked: {
-                var modes = ["auto", "low", "medium", "high", "quiet"]
-                var currentIndex = modes.indexOf(controls.fanMode)
-                var nextIndex = Math.max(currentIndex - 1, 0)
-                if (nextIndex !== currentIndex) {
-                    SmartThingsClient.sendCommand(device.deviceId, "airConditionerFanMode", modes[nextIndex])
-                    console.log("Set fan mode to", modes[nextIndex], "for", device.label)
-                }
+                var modes = ["auto","low","medium","high","quiet"];
+                var currentIndex = modes.indexOf(controls.fanMode);
+                if (currentIndex < 0) currentIndex = 0;
+                var nextIndex = (currentIndex - 1 + modes.length) % modes.length; // safe mod
+                var nextMode = modes[nextIndex];
+                console.log("fanMode currentIndex=", currentIndex, "nextIndex=", nextIndex, "nextMode=", nextMode);
+                SmartThingsClient.sendCommand(device.deviceId,
+                                             "main",
+                                             "airConditionerFanMode",
+                                             "setFanMode",
+                                             [ nextMode ]);
             }
         }
     }
@@ -360,7 +368,7 @@ MenuView {
             checked: controls.deviceType === "Refrigerator" ? controls.rapidFreezing === "on" : controls.deviceOn
             enabled: controls.deviceStatus === "online"
             visible: controls.deviceType !== "Thermostat"
-            icon.source: controls.deviceType === "Refrigerator" ? "qrc:/images/rapid-freezing.png" : "qrc:/images/switch-icon.png"
+            icon.source: controls.deviceType === "Refrigerator" ? "qrc:/images/rapid-freezing.png" : "qrc:/images/switch.png"
             onClicked: {
                 if (controls.deviceType === "Refrigerator") {
                     SmartThingsClient.sendCommand(device.deviceId, "refrigeration", checked ? "on" : "off", "rapidFreezing")
