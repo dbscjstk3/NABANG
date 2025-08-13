@@ -2,7 +2,7 @@
 import json
 import logging
 from typing import Annotated
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from fastapi import APIRouter, HTTPException
 
 from app_config import settings
@@ -11,13 +11,21 @@ from mqtt_listener_manager import mqtt_manager
 logger = logging.getLogger("control")
 router = APIRouter(prefix="/control", tags=["control"])
 
+# 문자열 제약 정의 (on/off만 허용, 대소문자 무시)
 DecisionStr = Annotated[str, StringConstraints(pattern=r'^(?i)(on|off)$')]
 
 class DecisionIn(BaseModel):
     device_id: str = Field(..., min_length=1)
     decision: DecisionStr
-    # on일 때만 사용, 그 외 -1을 보낼 규칙이므로 -1 이상만 허용
+    # on일 때만 유의미, 그 외에는 -1 규칙
     target_time: int = Field(..., ge=-1)
+
+    @model_validator(mode='after')
+    def _enforce_target_time_rule(self):
+        # on이 아니면 무조건 -1로 강제
+        if self.decision.lower() != "on":
+            self.target_time = -1
+        return self
 
 @router.post("/decision")
 async def post_decision(body: DecisionIn):
