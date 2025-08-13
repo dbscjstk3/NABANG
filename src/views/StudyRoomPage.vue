@@ -523,7 +523,7 @@ import AIChatService from '../services/aiChatService.js'
 import RealtimeService from '../services/realtimeService.js'
 
 // == (NEW) 디바이스 아이디 가져오기 ==
-const deviceId = ref(localStorage.getItem('deviceId') || 'gochi1001')
+const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
 
 // 사용자 정보
 const user = reactive({
@@ -906,39 +906,63 @@ function applyWeek(rows){
 }
 
 // === WS 수신: UI 업데이트 + 타임라인 적재 (단일 함수) ===
-const handleSensorMessage = (msg) => {
-  if (msg.type === 'sensor' && msg.data) {
-    const d = msg.data
-    const s = d.sensor || {}
-
-    // 센서 패널 UI
-    sensorData.temperature  = Number.isFinite(+s.tmp)         ? Number(Number(s.tmp).toFixed(2))        : 0
-    sensorData.humidity     = Number.isFinite(+s.humidity)    ? Number(Number(s.humidity).toFixed(2))   : 0
-    sensorData.illuminance  = Number.isFinite(+s.illuminance) ? Number(Number(s.illuminance).toFixed(2)): 0
-    lastUpdate.value = new Date()
-
-    // 타임라인 샘플 적재
-    // 1) 타임스탬프: timestamp_kst(ISO) 우선, 없으면 epoch(sec) 보조
-    const ts =
-      d.timestamp_kst ? new Date(d.timestamp_kst) :
-      (d.timestamp ? new Date(d.timestamp * 1000) : new Date())
-
-    // 2) 집중도: 0~10로 오면 ×10 해서 0~100으로 보정
-    const raw = Number(d.concentration ?? 0)
-    const conc = (raw <= 10 ? raw * 10 : raw)
-
-    // 3) 순공시간
-    const pure = d.pure_study_time != null ? Number(d.pure_study_time) : null
-
-    addSample(ts, conc, pure)
-  } else if (msg.type === 'device_state' && msg.data) {
-    sensorStatus.value = msg.data.state === 'on' ? 'connected' : 'off'
+// === WS 수신: UI 업데이트 + 타임라인 적재 (단일 함수) ===
+const handleSensorMessage = (rawMsg) => {
+  // 1) 문자열이면 JSON 파싱
+  let msg = rawMsg
+  if (typeof rawMsg === 'string') {
+    try { msg = JSON.parse(rawMsg) } catch (e) {
+      console.warn('[WS] JSON parse 실패:', rawMsg)
+      return
+    }
   }
 
-  // 디버그 로그(변수명 맞춤)
-  console.log('센서 데이터 수신:', msg)
-}
+  // 2) 래핑/비래핑 모두 지원
+  //    - wrapped: { type:'sensor', data:{...} }
+  //    - flat   : { device_id, concentration, ... }
+  const d = (msg && msg.type === 'sensor' && msg.data) ? msg.data : msg
+  if (!d || typeof d !== 'object') return
 
+  // 3) sensor: 객체 or 문자열 JSON
+  let sensorObj = d.sensor
+  if (sensorObj && typeof sensorObj === 'string') {
+    try { sensorObj = JSON.parse(sensorObj) } catch { sensorObj = {} }
+  }
+  sensorObj = sensorObj || {}
+
+  // 4) 패널 UI 업데이트 (숫자 보정)
+  const toNum2 = (v) => Number.isFinite(+v) ? Number(Number(v).toFixed(2)) : 0
+  sensorData.temperature  = toNum2(sensorObj.tmp)
+  sensorData.humidity     = toNum2(sensorObj.humidity)
+  sensorData.illuminance  = toNum2(sensorObj.illuminance)
+  lastUpdate.value = new Date()
+
+  // 5) 타임스탬프: timestamp_kst(ISO) 우선
+  let ts = new Date()
+  if (d.timestamp_kst) {
+    ts = new Date(d.timestamp_kst)
+  } else if (d.timestamp) {
+    // seconds or millis 모두 커버
+    const n = Number(d.timestamp)
+    ts = new Date(n > 1e12 ? n : n * 1000)
+  }
+
+  // 6) concentration: 0~10 → ×10 (퍼센트화)
+  const rawC = Number(d.concentration ?? 0)
+  const concPct = Number.isFinite(rawC) ? (rawC <= 10 ? rawC * 10 : rawC) : 0
+
+  // 7) 순공시간(분)
+  const pure = d.pure_study_time != null ? Number(d.pure_study_time) : null
+
+  // 8) 타임라인 샘플 추가
+  addSample(ts, concPct, pure)
+
+  // (선택) 새 샘플 들어왔으니 API로 세션 recompute(서버 버전 쓰는 경우)
+  onLiveSampleArrived()
+
+  // 상태 로깅
+  console.log('[WS] 수신', { ts, concPct, pure, sensorObj })
+}
 
 async function fetchSessionsFromAPI(hours = 12) {
   const data = await RealtimeService.getSessionsWindow(deviceId.value, hours)
