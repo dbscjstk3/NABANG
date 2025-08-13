@@ -740,14 +740,6 @@ const handleStatus = (st) => {
   if (st === 'disconnected' && sensorStatus.value !== 'off') sensorStatus.value = 'disconnected'
 }
 
-onMounted(() => {
-  RealtimeService.connectSensor(deviceId.value, handleSensorMessage, handleStatus)
-})
-
-onUnmounted(() => {
-  RealtimeService.disconnectSensor(deviceId.value)
-})
-
 // === 미니 포커스 그래프 ===
 const miniFocusPoints = ref('')
 const miniFocusY = ref([])
@@ -999,6 +991,13 @@ function onLiveSampleArrived() {
 // 마운트 시 주간 요약 불러오기
 onMounted(() => {
   fetchWeeklySummary()
+  fetchSessionsFromAPI(12)
+  RealtimeService.connectSensor(deviceId.value, handleSensorMessage, handleStatus)
+})
+
+
+onUnmounted(() => {
+  RealtimeService.disconnectSensor(deviceId.value)
 })
 
 // 오늘 1분마다 now indicator 반영용(선택)
