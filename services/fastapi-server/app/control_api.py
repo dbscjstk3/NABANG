@@ -1,10 +1,9 @@
 # app/control_api.py
 import json
 import logging
-from typing import Optional
-
+from typing import Annotated
+from pydantic import BaseModel, Field, StringConstraints
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
 
 from app_config import settings
 from mqtt_listener_manager import mqtt_manager
@@ -12,13 +11,13 @@ from mqtt_listener_manager import mqtt_manager
 logger = logging.getLogger("control")
 router = APIRouter(prefix="/control", tags=["control"])
 
-# ✅ 먼저 모델 선언
+DecisionStr = Annotated[str, StringConstraints(pattern=r'^(?i)(on|off)$')]
+
 class DecisionIn(BaseModel):
     device_id: str = Field(..., min_length=1)
-    # on | off (대소문자 허용)
-    decision: str = Field(..., regex=r"^(?i)(on|off)$")
-    # 분 단위. on일 때만 사용, 그 외는 -1로 보냄
-    target_time: Optional[int] = None
+    decision: DecisionStr
+    # on일 때만 사용, 그 외 -1을 보낼 규칙이므로 -1 이상만 허용
+    target_time: int = Field(..., ge=-1)
 
 @router.post("/decision")
 async def post_decision(body: DecisionIn):
