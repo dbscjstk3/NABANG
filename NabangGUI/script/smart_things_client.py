@@ -18,10 +18,11 @@ class SmartThingsClient(QAbstractListModel):
         super().__init__(parent)
         self._pat = ""
         self._patEntryTime = 0
-        self._locations = []
-        self._rooms = []
+        self._locations = {}
+        self._rooms = {}
         self._devices = []
         self._patValid = False
+        self._lastDeviceUpdate = {}  # Track last update time per device
         data_dir = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)
         if not os.path.exists(data_dir):
             os.makedirs(data_dir)
@@ -51,6 +52,8 @@ class SmartThingsClient(QAbstractListModel):
         with open(pat_file, "w") as f:
             f.write(value)
         print(f"PAT updated, entry time: {self._patEntryTime}")
+        self._locations.clear()
+        self._rooms.clear()
         self.fetchLocations()
 
     @Property(int, notify=patEntryTimeChanged)
@@ -112,11 +115,11 @@ class SmartThingsClient(QAbstractListModel):
 
     @Property(list, notify=locationsFetched)
     def locations(self):
-        return self._locations
+        return list(self._locations.values())
 
     @Property(list, notify=roomsFetched)
     def rooms(self):
-        return self._rooms
+        return list(self._rooms.values())
 
     @Slot()
     def fetchLocations(self):
@@ -124,13 +127,17 @@ class SmartThingsClient(QAbstractListModel):
             self.invalidPat.emit()
             self.patValid = False
             return
+        if self._locations:  # Skip if locations already cached
+            self.locationsFetched.emit()
+            return
         try:
             headers = {"Authorization": f"Bearer {self._pat}"}
             response = requests.get("https://api.smartthings.com/v1/locations", headers=headers)
             response.raise_for_status()
-            self._locations = response.json().get("items", [])
-            self.locationsFetched.emit()
-            print("Locations fetched:", len(self._locations))
+            for loc in response.json().get("items", []):
+                self._locations[loc["locationId"]] = {"name": loc["name"], "locationId": loc["locationId"]}
+                self.locationsFetched.emit()
+                print("Locations fetched:", len(self._locations))
             self.patValid = True
         except requests.exceptions.HTTPError as err:
             if err.response.status_code == 401:
@@ -146,13 +153,16 @@ class SmartThingsClient(QAbstractListModel):
         if not self._pat:
             self.invalidPat.emit()
             return
+        if locationId in self._rooms and self._rooms[locationId]:  # Skip if rooms already cached
+            self.roomsFetched.emit()
+            return
         try:
             headers = {"Authorization": f"Bearer {self._pat}"}
             response = requests.get(f"https://api.smartthings.com/v1/locations/{locationId}/rooms", headers=headers)
             response.raise_for_status()
             self._rooms = response.json().get("items", [])
             self.roomsFetched.emit()
-            print("Rooms fetched for location", locationId, ":", len(self._rooms))
+            print("Rooms fetched for location", locationId, ":", len(self._rooms[locationId]))
         except requests.exceptions.HTTPError as err:
             if err.response.status_code == 401:
                 self.invalidPat.emit()
@@ -168,41 +178,53 @@ class SmartThingsClient(QAbstractListModel):
         try:
             headers = {"Authorization": f"Bearer {self._pat}"}
             # Fetch device list
-            response = requests.get("https://api.smartthings.com/v1/devices", headers=headers)
-            response.raise_for_status()
-            devices = response.json().get("items", [])
-            self._devices = []
-            for d in devices:
-                if d["locationId"] == locationId and (roomId == "All" or d.get("roomId") == roomId):
-                    # Fetch device status
-                    status_response = requests.get(f"https://api.smartthings.com/v1/devices/{d['deviceId']}/status", headers=headers)
+            current_time = int(time.time())
+            if current_time - self._lastDeviceUpdate.get(locationId + roomId, 0) > 30:
+                response = requests.get("https://api.smartthings.com/v1/devices", headers=headers)
+                response.raise_for_status()
+                devices = response.json().get("items", [])
+                self._devices = []
+                for d in devices:
+                    if d["locationId"] == locationId and (roomId == "All" or d.get("roomId") == roomId):
+                        categories = []
+                        if "components" in d and d["components"]:
+                            comp_cats = d["components"][0].get("categories", [])
+                            if comp_cats:
+                                categories = [cat.get("name", "") for cat in comp_cats if "name" in cat]
+
+                        device_entry = {
+                            "locationId": d["locationId"],
+                            "roomId": d.get("roomId", ""),
+                            "deviceId": d["deviceId"],
+                            "label": d["label"],
+                            "capabilities": [c["id"] for c in d["components"][0]["capabilities"]],
+                            "status": "unknown",
+                            "attributes": {},
+                            "lastUpdateTime": 0,
+                            "type": d.get("type", "PHYSICAL"),
+                            "categories": categories
+                        }
+                        self._devices.append(device_entry)
+                self._lastDeviceUpdate[locationId + roomId] = current_time
+                print("Device list fetched for location", locationId, "room", roomId)
+
+            # Fetch status and health only for outdated devices
+            for device in self._devices:
+                device_id = device["deviceId"]
+                if current_time - self._lastDeviceUpdate.get(device_id, 0) > 30:
+                    status_response = requests.get(f"https://api.smartthings.com/v1/devices/{device_id}/status", headers=headers)
                     status_response.raise_for_status()
                     status_data = status_response.json()
-                    # Fetch device health
-                    health_response = requests.get(f"https://api.smartthings.com/v1/devices/{d['deviceId']}/health", headers=headers)
+                    health_response = requests.get(f"https://api.smartthings.com/v1/devices/{device_id}/health", headers=headers)
                     health_response.raise_for_status()
                     health_data = health_response.json()
+                    device["status"] = self._determineStatus(device, status_data, health_data)
+                    device["attributes"] = self._extractAttributes(status_data)
+                    device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
+                    self._lastDeviceUpdate[device_id] = current_time
+                    print(f"Device {device['label']}: status={device['status']}, switch={device['attributes'].get('switch', 'unknown')}")
+                    self.deviceStatusChanged.emit(device_id, device["status"], device["attributes"])
 
-                    categories = []
-                    if "components" in d and d["components"]:
-                        comp_cats = d["components"][0].get("categories", [])
-                        if comp_cats:
-                            categories = [cat.get("name", "") for cat in comp_cats if "name" in cat]
-
-                    device_entry = {
-                        "locationId": d["locationId"],
-                        "roomId": d.get("roomId", ""),
-                        "deviceId": d["deviceId"],
-                        "label": d["label"],
-                        "capabilities": [c["id"] for c in d["components"][0]["capabilities"]],
-                        "status": self._determineStatus(d, status_data, health_data),
-                        "attributes": self._extractAttributes(status_data),
-                        "lastUpdateTime": self._getLatestTimestamp(status_data),
-                        "type": d.get("type", "PHYSICAL"),
-                        "categories": categories
-                    }
-                    self._devices.append(device_entry)
-                    print(f"Device {device_entry['label']}: status={device_entry['status']}, switch={device_entry['attributes'].get('switch', 'unknown')}")
             self.beginResetModel()
             self.endResetModel()
             self.devicesFetched.emit()
@@ -214,8 +236,36 @@ class SmartThingsClient(QAbstractListModel):
                 self.errorOccurred.emit(str(err))
             print(f"Error fetching devices: {err}")
 
+    @Slot(str)
+    def fetchDeviceStatus(self, deviceId):
+        if not self._pat:
+            self.invalidPat.emit()
+            return
+        try:
+            headers = {"Authorization": f"Bearer {self._pat}"}
+            status_response = requests.get(f"https://api.smartthings.com/v1/devices/{deviceId}/status", headers=headers)
+            status_response.raise_for_status()
+            status_data = status_response.json()
+            health_response = requests.get(f"https://api.smartthings.com/v1/devices/{deviceId}/health", headers=headers)
+            health_response.raise_for_status()
+            health_data = health_response.json()
+            for device in self._devices:
+                if device["deviceId"] == deviceId:
+                    device["status"] = self._determineStatus(device, status_data, health_data)
+                    device["attributes"] = self._extractAttributes(status_data)
+                    device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
+                    self._lastDeviceUpdate[deviceId] = int(time.time())
+                    print(f"Updated device {device['label']}: status={device['status']}, switch={device['attributes'].get('switch', 'unknown')}")
+                    self.deviceStatusChanged.emit(deviceId, device["status"], device["attributes"])
+                    break
+        except requests.exceptions.HTTPError as err:
+            if err.response.status_code == 401:
+                self.invalidPat.emit()
+            else:
+                self.errorOccurred.emit(str(err))
+            print(f"Error updating device status {deviceId}: {err}")
+
     def _determineStatus(self, device, status_data, health_data):
-        # Use health endpoint for accurate online/offline status
         if health_data.get("state") == "ONLINE":
             return "online"
         return "offline"
@@ -231,7 +281,6 @@ class SmartThingsClient(QAbstractListModel):
             attributes["fanMode"] = main["airConditionerFanMode"].get("fanMode", {}).get("value", "auto")
         if "samsungce.airQualityHealthConcern" in main:
             attributes["value"] = main["samsungce.airQualityHealthConcern"].get("value", {}).get("value", "unknown")
-        # Set switch to "unknown" if device is offline
         if status_data.get("status") == "offline":
             attributes["switch"] = "unknown"
         return attributes
@@ -265,7 +314,7 @@ class SmartThingsClient(QAbstractListModel):
             response = requests.post(f"https://api.smartthings.com/v1/devices/{deviceId}/commands", headers=headers, json=payload)
             response.raise_for_status()
             print(f"Command sent for the component {component}: {capability} = {value} ({arguments}) for device {deviceId}")
-            self._updateDeviceStatus(deviceId, capability, value)
+            self.fetchDeviceStatus(deviceId)
         except requests.exceptions.HTTPError as err:
             if err.response.status_code == 401:
                 self.invalidPat.emit()
@@ -275,29 +324,6 @@ class SmartThingsClient(QAbstractListModel):
             else:
                 self.errorOccurred.emit(str(err))
             print(f"Error sending command: {err}")
-
-    def _updateDeviceStatus(self, deviceId, capability, value):
-        for device in self._devices:
-            if device["deviceId"] == deviceId:
-                device["attributes"][capability] = value
-                # Re-fetch status and health to get latest data
-                try:
-                    headers = {"Authorization": f"Bearer {self._pat}"}
-                    status_response = requests.get(f"https://api.smartthings.com/v1/devices/{deviceId}/status", headers=headers)
-                    status_response.raise_for_status()
-                    status_data = status_response.json()
-                    health_response = requests.get(f"https://api.smartthings.com/v1/devices/{deviceId}/health", headers=headers)
-                    health_response.raise_for_status()
-                    health_data = health_response.json()
-                    device["status"] = self._determineStatus(device, status_data, health_data)
-                    device["attributes"] = self._extractAttributes(status_data)
-                    device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
-                except requests.exceptions.HTTPError as err:
-                    device["status"] = "offline"
-                    device["attributes"]["switch"] = "unknown"
-                    print(f"Error updating status for {deviceId}: {err}")
-                self.deviceStatusChanged.emit(deviceId, device["status"], device["attributes"])
-                break
 
     def _setDeviceStatus(self, deviceId, status):
         for device in self._devices:
@@ -310,37 +336,8 @@ class SmartThingsClient(QAbstractListModel):
 
     @Slot()
     def getLocations(self):
-        return self._locations
+        return list(self._locations.values())
 
-    @Slot()
-    def getRooms(self):
-        return self._rooms
-
-    @Slot()
-    def pollDevices(self):
-        if not self._pat:
-            self.invalidPat.emit()
-            return
-        try:
-            headers = {"Authorization": f"Bearer {self._pat}"}
-            for device in self._devices:
-                status_response = requests.get(f"https://api.smartthings.com/v1/devices/{device['deviceId']}/status", headers=headers)
-                status_response.raise_for_status()
-                status_data = status_response.json()
-                health_response = requests.get(f"https://api.smartthings.com/v1/devices/{device['deviceId']}/health", headers=headers)
-                health_response.raise_for_status()
-                health_data = health_response.json()
-                device["status"] = self._determineStatus(device, status_data, health_data)
-                device["attributes"] = self._extractAttributes(status_data)
-                device["lastUpdateTime"] = self._getLatestTimestamp(status_data)
-                print(f"Polled device {device['label']}: status={device['status']}, switch={device['attributes'].get('switch', 'unknown')}")
-                self.deviceStatusChanged.emit(device["deviceId"], device["status"], device["attributes"])
-            self.beginResetModel()
-            self.endResetModel()
-            print("Devices polled:", len(self._devices))
-        except requests.exceptions.HTTPError as err:
-            if err.response.status_code == 401:
-                self.invalidPat.emit()
-            else:
-                self.errorOccurred.emit(str(err))
-            print(f"Error polling devices: {err}")
+    @Slot(str)
+    def getRooms(self, locationId):
+        return self._rooms.get(locationId, [])

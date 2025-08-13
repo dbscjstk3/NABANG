@@ -5,7 +5,7 @@ Item {
     id: root
     anchors.fill: parent
     property real scaleFactor: Math.min(parent.width / Constants.width, parent.height / Constants.height)
-
+    property bool isLocalsViewActive: false
     signal deviceSelected(var device)
 
     ListModel {
@@ -29,9 +29,11 @@ Item {
     Timer {
         id: refreshTimer
         interval: 30000
-        running: true
+        running: isLocalsViewActive
         repeat: true
         onTriggered: {
+            if (!isLocalsViewActive)
+                return
             if (houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count) {
                 var locationId = houseModel.get(houseComboBox.currentIndex).locationId
                 var roomId = roomListView.currentIndex >= 0 && roomListView.currentIndex < roomModel.count ? roomModel.get(roomListView.currentIndex).roomId : "All"
@@ -199,6 +201,10 @@ Item {
         scaleFactor: root.scaleFactor
         onSelected: function(device) {
             root.deviceSelected(device)
+            if (device && device.deviceId) {
+                console.log("Fetching status for device:", device.label, "ID:", device.deviceId)
+                SmartThingsClient.fetchDeviceStatus(device.deviceId)
+            }
         }
     }
 
@@ -211,7 +217,7 @@ Item {
                 houseModel.append({ name: SmartThingsClient.locations[i].name, locationId: SmartThingsClient.locations[i].locationId })
             }
             console.log("houseModel populated with", houseModel.count, "houses")
-            if (houseModel.count > 0) {
+            if (houseModel.count > 0 && houseComboBox.currentIndex === -1) {
                 houseComboBox.currentIndex = 0
                 SmartThingsClient.fetchRooms(houseModel.get(0).locationId)
             }
@@ -224,7 +230,7 @@ Item {
                 roomModel.append({ name: SmartThingsClient.rooms[i].name, roomId: SmartThingsClient.rooms[i].roomId })
             }
             console.log("roomModel populated with", roomModel.count, "rooms")
-            if (roomModel.count > 0) {
+            if (roomModel.count > 0 && roomListView.currentIndex === -1) {
                 roomListView.currentIndex = 0
                 var locationId = houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count ? houseModel.get(houseComboBox.currentIndex).locationId : ""
                 if (locationId) {

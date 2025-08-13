@@ -33,6 +33,7 @@ if __name__ == "__main__":
     qmlRegisterSingletonType(QUrl("qrc:/Constants.qml"), "Constants", 1, 0, "Constants")
 
     controller = QtController()
+    app.aboutToQuit.connect(controller.cleanup)
     engine.rootContext().setContextProperty("controller", controller)
 
     smart_things_client = SmartThingsClient()

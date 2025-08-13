@@ -1,7 +1,12 @@
 # script/qt_controller.py
 from PySide6.QtCore import QObject, Signal, Slot, Property, QThread, Qt, QMetaObject
+import time
 import traceback
 from script.iot_controller import IoTController
+
+# NOTE: this import must match where your MQTTHandler is implemented
+from script.mqtt.mqtt_client import MQTTHandler
+
 
 class Worker(QObject):
     progress = Signal(float, float)   # elapsed, valid
@@ -21,33 +26,36 @@ class Worker(QObject):
         emit finished(bool).
         """
         try:
-            # create IoTController inside worker thread
-            self._iot = IoTController(callback_from_ui=self._on_alert)
-            # try to configure MQTT using password
-            # set_mqtt returns None on success in your IoTController; adjust accordingly
+            # Create IoTController inside the worker thread to ensure
+            # capture and sensor objects live in the worker's context.
+            self._iot = IoTController(callback_from_ui=self._on_alert,
+                                      progress_callback=self._on_progress)
+
+            # Try to set up MQTT with provided password
             result = None
             try:
                 result = self._iot.set_mqtt(password)
-            except Exception as e:
-                # set_mqtt might raise, catch and treat as fail
+            except Exception:
                 traceback.print_exc()
-                result = str(e)
+                # keep result as non-None to indicate failure
+                result = "Exception in set_mqtt"
 
             if result is not None or not getattr(self._iot, "ready", False):
-                # failed to login/configure MQTT
-                self.finished.emit(False)
-                # cleanup _iot if needed
+                # Failed to login/configure MQTT
                 try:
+                    # ensure any partial resources are cleaned
                     self._iot.stop()
                 except Exception:
-                    pass
+                    traceback.print_exc()
                 self._iot = None
+                self.finished.emit(False)
                 return
 
-            # run main_loop (blocking) — it calls progress callback etc.
+            # run main_loop (blocks until stop or completion)
             self._running = True
             try:
                 self._iot.main_loop(target_seconds)
+                # If it returns normally -> success
                 self.finished.emit(True)
             except Exception:
                 traceback.print_exc()
@@ -64,19 +72,18 @@ class Worker(QObject):
         except Exception:
             traceback.print_exc()
             self.finished.emit(False)
-            # last best-effort cleanup
             try:
                 if self._iot:
                     self._iot.stop()
             except Exception:
-                pass
+                traceback.print_exc()
             self._iot = None
             self._running = False
 
     @Slot()
     def stop(self):
-        # called from main thread via invokeMethod or queued signal
-        # must call IoTController.stop() inside worker thread
+        # Called from main thread using invokeMethod or queued signal.
+        # We must call IoTController.stop() inside the worker thread.
         try:
             if self._iot:
                 self._iot.stop()
@@ -101,7 +108,7 @@ class QtController(QObject):
     alertReceived = Signal(dict)
     finished = Signal()
 
-    # runRequested now includes password
+    # runRequested includes password
     runRequested = Signal(int, str)
 
     # login signals/properties
@@ -122,70 +129,117 @@ class QtController(QObject):
         self._thread = QThread()
         self._worker = Worker()
         self._worker.moveToThread(self._thread)
+
+        # connect worker signals -> controller handlers
         self._worker.progress.connect(self._on_progress)
         self._worker.alert.connect(self._on_alert)
         self._worker.finished.connect(self._on_finished)
+
+        # connect controller -> worker
         self.runRequested.connect(self._worker.run_main_loop, Qt.QueuedConnection)
+
+        # start worker thread
         self._thread.start()
 
+    # --- properties ---
     @Property(bool, notify=loggedInChanged)
     def loggedIn(self):
         return self._loggedIn
 
+    # --- login/auth ---
     @Slot(str)
     def tryLogin(self, password):
         """
-        Called from QML. Attempt to validate password quickly by trying set_mqtt on a transient IoTController
-        or by another auth endpoint. We do this in the *main thread* synchronously (your set_mqtt blocks ~5s).
-        On success store password and emit loginResult(True,...).
+        Attempt a lightweight login/auth check using MQTTHandler so we don't
+        instantiate IoTController (camera/sensor) unnecessarily.
+        This blocks up to ~5 seconds (same as your set_mqtt wait).
         """
         try:
-            # create a temporary IoTController on the main thread for auth only
-            tmp = IoTController()
-            result = None
+            username = os.getenv("DEVICE_ID", "default_device")
+            mqtt = None
             try:
-                result = tmp.set_mqtt(password)
-            except Exception as e:
-                traceback.print_exc()
-                result = str(e)
-
-            # cleanup tmp controller (it might have opened capture; ensure stop)
-            try:
-                tmp.stop()
+                mqtt = MQTTHandler(username, password, tls=False)
             except Exception:
-                pass
+                traceback.print_exc()
+                self.loginResult.emit(False, "Failed to create MQTT client")
+                return
 
-            if result is None and getattr(tmp, "ready", False):
-                self._auth_password = password
-                self._loggedIn = True
-                self.loggedInChanged.emit()
-                self.loginResult.emit(True, "Login successful")
-            else:
-                self.loginResult.emit(False, result or "Login failed")
+            # Wait a reasonable amount of time for mqtt.status to be set
+            for _ in range(50):  # 50 * 0.1s = 5s
+                if getattr(mqtt, "status", None) is not None:
+                    break
+                time.sleep(0.1)
 
-        except Exception as e:
+            rc = getattr(mqtt, "status", None)
+            # Interpret rc according to your MQTTHandler: None=timeout, 0=OK, 4=bad credentials etc.
+            if rc is None:
+                # cleanup
+                try:
+                    if getattr(mqtt, "client", None):
+                        mqtt.client.loop_stop()
+                        mqtt.client.disconnect()
+                except Exception:
+                    traceback.print_exc()
+                self.loginResult.emit(False, "MQTT connection timeout")
+                return
+            elif rc == 4:
+                # bad username/password
+                try:
+                    if getattr(mqtt, "client", None):
+                        mqtt.client.loop_stop()
+                        mqtt.client.disconnect()
+                except Exception:
+                    traceback.print_exc()
+                self.loginResult.emit(False, "Bad username or password")
+                return
+            elif rc != 0:
+                try:
+                    if getattr(mqtt, "client", None):
+                        mqtt.client.loop_stop()
+                        mqtt.client.disconnect()
+                except Exception:
+                    traceback.print_exc()
+                self.loginResult.emit(False, f"Connection failed (code {rc})")
+                return
+
+            # success
+            # stop/cleanup the temporary mqtt client (we'll create a fresh one in the worker)
+            try:
+                if getattr(mqtt, "client", None):
+                    mqtt.client.loop_stop()
+                    mqtt.client.disconnect()
+            except Exception:
+                traceback.print_exc()
+
+            self._auth_password = password
+            self._loggedIn = True
+            self.loggedInChanged.emit()
+            self.loginResult.emit(True, "Login successful")
+        except Exception:
             traceback.print_exc()
-            self.loginResult.emit(False, f"Unexpected error: {e}")
+            self.loginResult.emit(False, "Unexpected error during login")
 
-    # QtController.start will request the worker to run with stored password
+    # --- control methods called from QML ---
     @Slot(int, int)
     def start(self, hours, minutes):
         if self._running:
             return
         if not self._auth_password:
-            # not logged in
             self.loginResult.emit(False, "Not logged in")
             return
         target_seconds = hours * 3600 + minutes * 60
-        # emit to worker in its thread (queued)
+        # emit to worker in its thread (queued) sending seconds and password
         self.runRequested.emit(target_seconds, self._auth_password)
         self._running = True
         self.runningChanged.emit(True)
 
     @Slot()
     def stop(self):
-        # request worker thread to stop; this will call worker.stop in worker thread
-        QMetaObject.invokeMethod(self._worker, "stop", Qt.QueuedConnection)
+        # request worker thread to stop
+        try:
+            QMetaObject.invokeMethod(self._worker, "stop", Qt.QueuedConnection)
+        except Exception:
+            traceback.print_exc()
         self._running = False
         self.runningChanged.emit(False)
 
@@ -205,9 +259,10 @@ class QtController(QObject):
         self.finished.emit()
 
     def cleanup(self):
+        # stop worker and quit thread cleanly
         try:
             QMetaObject.invokeMethod(self._worker, "stop", Qt.QueuedConnection)
         except Exception:
-            pass
+            traceback.print_exc()
         self._thread.quit()
         self._thread.wait()
