@@ -523,7 +523,7 @@ import AIChatService from '../services/aiChatService.js'
 import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
 
 // == 디바이스 아이디 ==
-const deviceId = ref(localStorage.getItem('deviceId') || 'gochi1001')
+const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
 
 // 사용자 정보
 const user = reactive({
@@ -964,7 +964,7 @@ onMounted(() => {
   fetchSessionsFromAPI(12)
 
   // 웹소켓 연결 (api_fastapi.js)
-  wsController = RealtimeService.connect(handleSensorMessage, handleStatus)
+  wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
 })
 
 onUnmounted(() => {

@@ -1,124 +1,179 @@
-// services/api_fastapi.js
-console.log('[api_fastapi] loaded v2 - unified service');
+// src/services/api_fastapi.js
+// FastAPI 집중력 타임시리즈를 가져와서 "세션"으로 가공 + WebSocket 라이브 수신
 
-const API_BASE = '/api/fastapi';
-const WS_PRIMARY = '/api/fastapi/ws';
-const WS_FALLBACK = '/ws-chat';
+const BASE_URL = 'https://i13a101.p.ssafy.io/api/fastapi'
+const WS_URL = 'wss://i13a101.p.ssafy.io/api/fastapi/realtime/ws'
 
-function wsURL(path) {
-  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
-  return proto + location.host + path;
+/** 공통 fetch (타임아웃 포함) */
+async function fetchJSON(url, opts = {}, timeoutMs = 10000) {
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetch(url, { ...opts, signal: ctrl.signal })
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      throw new Error(`HTTP ${res.status} ${res.statusText} :: ${text}`)
+    }
+    return await res.json()
+  } finally {
+    clearTimeout(t)
+  }
 }
 
-class RealtimeService {
-  constructor() {
-    this.ws = null;
-    this.reconnectTimer = null;
-    this.heartbeat = null;
-    this._onMessage = null;
-    this._onStatus = null;
-    this._usingPath = null;
+/**
+ * 타임시리즈 가져오기 (집중력만)
+ * - API가 fill 파라미터를 지원하면 fill=prev로 요청 (지원 안해도 무방)
+ * - 반환 예: { points: [{ t: '2025-08-13T11:12:00+09:00', concentration: 7.5|null }, ...] }
+ */
+async function getTimeseries(deviceId, { hours = 12, fill = 'prev' } = {}) {
+  const u = new URL(`${BASE_URL}/realtime/timeseries/${encodeURIComponent(deviceId)}`)
+  u.searchParams.set('hours', String(hours))
+  // 백엔드가 이 이름을 metric/metrics로 다룰 수도 있어서 두 가지를 함께 넘겨둔다 (백엔드가 무시해도 OK)
+  u.searchParams.set('metric', 'concentration')
+  u.searchParams.set('metrics', 'concentration')
+  if (fill) u.searchParams.set('fill', fill)
+
+  const data = await fetchJSON(u.toString())
+  return data
+}
+
+/**
+ * 타임시리즈 → 세션 파생
+ * - 연속 구간(분 단위) 중 concentration>0 인 구간을 세션으로 묶음
+ * - avg_concentration: 0~10 범위
+ * - minutes: 세션 총 분
+ */
+function deriveSessionsFromPoints(points, {
+  minThreshold = 0.01,   // 0보다 조금만 커도 "공부중"으로 간주
+  minSessionMin = 2      // 너무 짧은 구간은 버림(2분 미만)
+} = {}) {
+  const sessions = []
+  let cur = null // {startIdx, sum, cnt}
+
+  const safeNum = (v) => {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : null
   }
 
-  // ----- REST -----
-  async connectSensor(deviceId) {
-    if (!deviceId) throw new Error('connectSensor: deviceId is required');
-    const res = await fetch(`${API_BASE}/realtime/connect/${encodeURIComponent(deviceId)}`, { method: 'POST' });
-    if (!res.ok) throw new Error(`connectSensor failed: ${res.status} ${await res.text().catch(()=> '')}`);
-    return res.json();
-  }
+  for (let i = 0; i < (points?.length || 0); i++) {
+    const p = points[i]
+    const v = safeNum(p?.concentration)
+    const tStr = p?.t
+    // null/NaN 처리
+    const active = v != null && v > minThreshold
 
-  async getSessionsWindowFlexible({ username, deviceId, hours = 12 }) {
-    // 백엔드 라우트가 환경마다 다를 수 있어, 가능한 패턴을 순차 시도
-    const tries = [];
-
-    if (username) {
-      tries.push(`${API_BASE}/realtime/sessions/${encodeURIComponent(username)}/window?hours=${hours}`);
-      tries.push(`${API_BASE}/realtime/sessions/window?username=${encodeURIComponent(username)}&hours=${hours}`);
-    }
-    if (deviceId) {
-      tries.push(`${API_BASE}/realtime/sessions/${encodeURIComponent(deviceId)}/window?hours=${hours}`);
-      tries.push(`${API_BASE}/realtime/sessions/window?device_id=${encodeURIComponent(deviceId)}&hours=${hours}`);
-    }
-
-    // 마지막 안전망: 매우 구형 형태
-    tries.push(`${API_BASE}/realtime/sessions/window?hours=${hours}`);
-
-    let lastErr = null;
-    for (const url of tries) {
-      try {
-        const r = await fetch(url);
-        if (r.ok) return r.json();
-        lastErr = new Error(`getSessionsWindow failed: ${r.status} ${await r.text().catch(()=> '')}`);
-        if (r.status !== 404) throw lastErr; // 404만 넘어가며 다음 후보를 시도
-      } catch (e) {
-        lastErr = e;
+    if (active) {
+      if (!cur) {
+        cur = { startIdx: i, sum: 0, cnt: 0 }
+      }
+      cur.sum += v
+      cur.cnt += 1
+    } else {
+      if (cur) {
+        // 세션 종료
+        const start = new Date(points[cur.startIdx].t)
+        const end = new Date(points[i - 1].t)
+        const minutes = (i - cur.startIdx) // 1분 간격 전제
+        if (minutes >= minSessionMin) {
+          sessions.push({
+            start: start.toISOString(),
+            end: end.toISOString(),
+            minutes,
+            avg_concentration: cur.sum / cur.cnt, // 0~10
+          })
+        }
+        cur = null
       }
     }
-    throw lastErr || new Error('getSessionsWindow: no route matched');
   }
-
-  async getLatest(deviceId) {
-    if (!deviceId) throw new Error('getLatest: deviceId is required');
-    const r = await fetch(`${API_BASE}/realtime/latest/${encodeURIComponent(deviceId)}`);
-    if (!r.ok) throw new Error(`getLatest failed: ${r.status} ${await r.text().catch(()=> '')}`);
-    return r.json();
-  }
-
-  // ----- WebSocket -----
-  connect(onMessage, onStatus) {
-    this._onMessage = onMessage;
-    this._onStatus = onStatus;
-    this._open(WS_PRIMARY, false);
-    // 컨트롤러 반환 (컴포넌트에서 close 호출할 수 있게)
-    return { close: () => this.disconnect(), get path() { return this._usingPath; } };
-  }
-
-  _open(path, isFallback) {
-    if (this.ws) return;
-    this._usingPath = path;
-
-    let sock;
-    try { sock = new WebSocket(wsURL(path)); }
-    catch (e) {
-      if (!isFallback) return this._open(WS_FALLBACK, true);
-      this._notify('error'); return;
+  // 마지막이 진행 중이면 마무리
+  if (cur) {
+    const start = new Date(points[cur.startIdx].t)
+    const end = new Date(points[points.length - 1].t)
+    const minutes = (points.length - cur.startIdx)
+    if (minutes >= minSessionMin) {
+      sessions.push({
+        start: start.toISOString(),
+        end: end.toISOString(),
+        minutes,
+        avg_concentration: cur.sum / cur.cnt,
+      })
     }
-    this.ws = sock;
-
-    sock.onopen = () => {
-      this._notify('connected');
-      this.heartbeat = setInterval(() => { try { this.ws?.send('ping'); } catch {} }, 25000);
-    };
-    sock.onmessage = (evt) => {
-      try { const msg = typeof evt.data === 'string' ? JSON.parse(evt.data) : evt.data; this._onMessage?.(msg); }
-      catch { /* ping/pong 등 무시 */ }
-    };
-    sock.onerror = () => this._notify('error');
-    sock.onclose = () => {
-      this._notify('disconnected');
-      if (this.heartbeat) clearInterval(this.heartbeat);
-      this.ws = null;
-      if (!isFallback && this._usingPath === WS_PRIMARY) return this._open(WS_FALLBACK, true);
-      this.reconnectTimer = setTimeout(() => this._open(this._usingPath, isFallback), 1500);
-    };
   }
 
-  _notify(s) { try { this._onStatus?.(s); } catch {} }
+  return sessions
+}
 
-  disconnect() {
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
-    if (this.heartbeat) clearInterval(this.heartbeat);
-    try { this.ws?.close(); } catch {}
-    this.ws = null;
+/**
+ * (프론트 컴포넌트에서 사용) 시간 창 단위 세션 요약
+ * 반환: { sessions: [...], from_kst, to_kst }
+ */
+async function getSessionsWindow(deviceId, hours = 12) {
+  const ts = await getTimeseries(deviceId, { hours, fill: 'prev' })
+  const points = Array.isArray(ts?.points) ? ts.points : []
+  const sessions = deriveSessionsFromPoints(points)
+  return {
+    sessions,
+    from_kst: ts?.from_kst,
+    to_kst: ts?.to_kst,
   }
 }
 
-// default + named 모두 제공 (호환)
-const instance = new RealtimeService();
-export default instance;
-export const connectSensor = (...a) => instance.connectSensor(...a);
-export const getSessionsWindowFlexible = (...a) => instance.getSessionsWindowFlexible(...a);
-export const getLatest = (...a) => instance.getLatest(...a);
-export const connect = (...a) => instance.connect(...a);
-export const disconnect = (...a) => instance.disconnect(...a);
+/**
+ * WebSocket 연결
+ * - 서버에서 브로드캐스트로 센서/집중력 샘플이 오면 handleMessage에 그대로 전달
+ * - 연결 상태를 handleStatus('connected'|'disconnected'|'error')로 알림
+ * - 자동 재연결(지수 백오프, 최대 20초)
+ */
+function connect(handleMessage, handleStatus, { deviceId } = {}) {
+  let ws = null
+  let closed = false
+  let retry = 0
+
+  const openWS = () => {
+    if (closed) return
+    // 필요 시 쿼리스트링으로 device_id 힌트를 제공 (서버가 사용하지 않아도 무방)
+    const url = `${WS_URL}?device_id=${encodeURIComponent(deviceId || '')}`
+    ws = new WebSocket(url)
+
+    ws.onopen = () => {
+      retry = 0
+      handleStatus && handleStatus('connected')
+    }
+
+    ws.onmessage = (ev) => {
+      let msg = null
+      try { msg = JSON.parse(ev.data) } catch { msg = ev.data }
+      handleMessage && handleMessage(msg)
+    }
+
+    ws.onerror = () => {
+      handleStatus && handleStatus('error')
+    }
+
+    ws.onclose = () => {
+      if (closed) return
+      handleStatus && handleStatus('disconnected')
+      // 재시도
+      retry += 1
+      const backoff = Math.min(20000, 500 * 2 ** retry) // 최대 20s
+      setTimeout(openWS, backoff)
+    }
+  }
+
+  openWS()
+
+  return {
+    close() {
+      closed = true
+      try { ws && ws.close() } catch {}
+      handleStatus && handleStatus('off')
+    }
+  }
+}
+
+export default {
+  getTimeseries,
+  getSessionsWindow,
+  connect,
+}
