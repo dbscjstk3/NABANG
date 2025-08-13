@@ -1,4 +1,4 @@
-from PySide.QtCore import QObject, Signal, Slot, QThread, Property
+from PySide6.QtCore import QObject, Signal, Slot, QThread, Property
 from script.edge_ai.ai_engine import AIEngine
 from script.mqtt.mqtt_client import MQTTHandler
 from script.evaluate.evaluator import Evaluator

@@ -9,9 +9,28 @@ Item {
     signal loginRegisterButtonClicked
     signal loginTrialButtonClicked
     signal pwFindButtonClicked
-    signal lowEngagement(dict sensorValue)
+    signal lowEngagement(var sensorValue)
 
     property bool showError: false
+
+    Rectangle {
+            id: lowEngagementOverlay
+            anchors.fill: parent
+            visible: false
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 1.0; color: "#ff0000" }
+            }
+            opacity: 0.3
+            z: 1000
+
+            Timer {
+                id: overlayTimer
+                interval: 3000 // Show for 3 seconds
+                repeat: false
+                onTriggered: lowEngagementOverlay.visible = false
+            }
+        }
 
     Rectangle {
         id: rectangle4
@@ -115,7 +134,9 @@ Item {
             }
         }
         function onLowEngagement(sensorValue){
-            root.lowEngagement(sensorValue)
+            lowEngagementOverlay.visible = true
+            overlayTimer.start()
+            root.lowEngagement()
         }
     }
 

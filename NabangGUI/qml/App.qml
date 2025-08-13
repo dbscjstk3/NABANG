@@ -96,7 +96,6 @@ ApplicationWindow {
         }
     }
 
-    // TODO
     Connections {
         target: screenLoader.item && screenLoader.item.bottomBar ? screenLoader.item.bottomBar : null
         function onViewSwitched(index) {
@@ -111,6 +110,61 @@ ApplicationWindow {
                     screenLoader.item.settingScreen.showSettings(0)
                 }
             }
+        }
+    }
+
+    StackView {
+        id: stackView
+        anchors.fill: parent
+        initialItem: "qrc:/LoginView.qml"
+
+        // Forward lowEngagement signal to current screen
+        Connections {
+            target: stackView.currentItem
+            function onLowEngagement(sensorValue) {
+                console.log("Main: Propagating lowEngagement:", JSON.stringify(sensorValue))
+                lowEngagementOverlay.visible = true
+                overlayTimer.start()
+            }
+        }
+    }
+
+    Rectangle {
+        id: lowEngagementOverlay
+        anchors.fill: parent
+        visible: false
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: "#ff0000" }
+        }
+        opacity: 0.3
+        z: 1000
+        Timer {
+            id: overlayTimer
+            interval: 3000
+            repeat: false
+            onTriggered: lowEngagementOverlay.visible = false
+        }
+    }
+
+    Connections {
+        target: iotManager
+        function onLowEngagement(sensorValue) {
+            console.log("Main: Low engagement:", JSON.stringify(sensorValue))
+            lowEngagementOverlay.visible = true
+            overlayTimer.start()
+            if (stackView.currentItem) {
+                stackView.currentItem.lowEngagement(sensorValue)
+            }
+        }
+        function onElapsedTimeChanged() {
+            console.log("Elapsed Time:", iotManager.elapsedTime)
+        }
+        function onValidTimeChanged() {
+            console.log("Valid Time:", iotManager.validTime)
+        }
+        function onSensorValueChanged(value) {
+            console.log("Sensor Value:", JSON.stringify(value))
         }
     }
 }
