@@ -299,6 +299,20 @@ async def get_sessions_window(
         "sessions": sessions,
     }
 
+@router.get("/sessions/{device_id}")
+async def get_sessions_compat(
+        device_id: str,
+        hours: int = Query(12, ge=1, le=24),
+        gap_seconds: int = Query(90, ge=5, le=600),
+        max_scan: int = Query(9000, ge=100, le=20000),
+):
+    # 기존 구현 재사용
+    return await get_sessions_window(
+        device_id=device_id,
+        hours=hours,
+        gap_seconds=gap_seconds,
+        max_scan=max_scan,
+    )
 
 # -------------------- concentration timeseries (집중도 전용) --------------------
 @router.get("/timeseries/{device_id}")
