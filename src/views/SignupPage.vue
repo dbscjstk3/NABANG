@@ -3,10 +3,11 @@
     <div class="bg-white rounded-2xl shadow-lg p-8">
       <div class="text-center mb-8">
         <div class="flex justify-center mb-4">
-          <img 
-            src="/images/nabang-logo.png" 
-            alt="나방 로고" 
-            class="w-16 h-16 object-contain"
+          <img
+              alt="나방 로고"
+              class="w-16 h-16 object-contain filter hover:brightness-110 transition-all duration-300"
+              style="filter: brightness(0) saturate(100%) invert(27%) sepia(51%) saturate(2878%) hue-rotate(250deg) brightness(104%) contrast(97%);"
+              src="/images/nabang-logo.png"
           />
         </div>
         <h2 class="text-2xl font-bold text-gray-800">회원가입</h2>
