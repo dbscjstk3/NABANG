@@ -500,8 +500,7 @@ import AIChatService from '../services/aiChatService.js'
 import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
 
 // == 디바이스 아이디 ==
-//const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
-const deviceId = ref('gochi7777')
+const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
 
 const getTierKorean = (tier) => ({
   'EGG' : '알',
