@@ -36,151 +36,105 @@
             {{ isStudying ? '공부 중' : '공부시작' }}
           </button>
         </div>
+        
+        <!-- Environment Sensors Section -->
+        <div class="bg-white rounded-3xl shadow-lg p-5 mb-4 border border-gray-100">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-bold text-gray-800">환경 센서</h4>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-500">
+                {{ getLastUpdateTime() }}
+              </span>
+              <div
+                :class="{
+                  'bg-green-500': sensorStatus === 'connected',
+                  'bg-yellow-500': sensorStatus === 'disconnected',
+                  'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
+                }"
+                class="w-2 h-2 rounded-full animate-pulse"
+              >
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <!-- Temperature -->
+            <div class="text-center p-2 bg-gray-50 rounded-xl">
+              <div class="text-sm mb-1">🌡️</div>
+              <div class="text-sm font-bold text-red-600 mb-1">{{ sensorData.temperature }}°C</div>
+              <div class="text-xs text-gray-600">온도</div>
+            </div>
+
+            <!-- Humidity -->
+            <div class="text-center p-2 bg-gray-50 rounded-xl">
+              <div class="text-sm mb-1">💧</div>
+              <div class="text-sm font-bold text-blue-600 mb-1">{{ sensorData.humidity }}%</div>
+              <div class="text-xs text-gray-600">습도</div>
+            </div>
+
+            <!-- Illuminance -->
+            <div class="text-center p-2 bg-gray-50 rounded-xl">
+              <div class="text-sm mb-1">💡</div>
+              <div class="text-sm font-bold text-yellow-600 mb-1">{{ sensorData.illuminance }}lx</div>
+              <div class="text-xs text-gray-600">조도</div>
+            </div>
+
+            <!-- CO2 -->
+            <div class="text-center p-2 bg-gray-50 rounded-xl">
+              <div class="text-sm mb-1">🌬️</div>
+              <div class="text-sm font-bold text-purple-600 mb-1">{{ sensorData.co2}}ppm</div>
+              <div class="text-xs text-gray-600">CO2</div>
+            </div>
+          </div>
+          
+
+        </div>
       </div>
 
       <!-- Right Column (ALL sections stay inside this col-span-2) -->
       <div class="lg:col-span-3">
         <!-- Combined Timeline + Weekly Summary + Sensor Data -->
         <div class="bg-white rounded-3xl shadow-lg p-7 mb-8 border border-gray-100 hover:shadow-xl transition-shadow">
-          <!-- Environment Sensors Section - Top -->
-          <div class="mb-8 pb-8">
-            <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-4">
-                <h4 class="text-lg font-bold text-gray-800">환경 센서 데이터</h4>
-                <div
-                  :class="{
-                    'bg-green-500': sensorStatus === 'connected',
-                    'bg-yellow-500': sensorStatus === 'disconnected',
-                    'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
-                  }"
-                  class="w-2 h-2 rounded-full animate-pulse"
-                >
-                </div>
-                <span class="text-sm text-gray-500">
-                {{ getLastUpdateTime() }}
-              </span>
-              </div>
-
-            </div>
-
-            <div class="flex gap-2 justify-start">
-              <!-- Temperature -->
-              <div class="text-center p-1">
-                <div class="text-lg mb-1">🌡️</div>
-                <div class="text-lg font-bold text-red-600 mb-1">{{ sensorData.temperature }}°C</div>
-                <div class="text-xs text-gray-700 font-medium">실내 온도</div>
-                <div class="text-xs text-gray-500 mt-1">적정: 20-25°C</div>
-              </div>
-
-              <!-- Humidity -->
-              <div class="text-center p-1">
-                <div class="text-lg mb-1">💧</div>
-                <div class="text-lg font-bold text-blue-600 mb-1">{{ sensorData.humidity }}%</div>
-                <div class="text-xs text-gray-700 font-medium">습도</div>
-                <div class="text-xs text-gray-500 mt-1">적정: 40-60%</div>
-              </div>
-
-              <!-- Illuminance -->
-              <div class="text-center p-1">
-                <div class="text-lg mb-1">💡</div>
-                <div class="text-lg font-bold text-yellow-600 mb-1">{{ sensorData.illuminance }}lx</div>
-                <div class="text-xs text-gray-700 font-medium">조도</div>
-                <div class="text-xs text-gray-500 mt-1">적정: 300-500lx</div>
-              </div>
-
-              <!-- Noise Level -->
-              <div class="text-center p-1">
-                <div class="text-lg mb-1">🔊</div>
-                <div class="text-lg font-bold text-purple-600 mb-1">{{ sensorData.noise ? 'O' : 'X'}}</div>
-                <div class="text-xs text-gray-700 font-medium">소음 유무</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid lg:grid-cols-3 gap-8">
-            <!-- Left: Today Timeline (2/3 width) -->
-            <div class="lg:col-span-2">
-              <div class="mb-4">
-                <div class="flex items-center justify-between mb-4">
-                  <h4 class="text-lg font-bold text-gray-800">오늘 타임라인</h4>
-                  <div class="flex items-center gap-3">
-                    <div class="px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 text-sm font-semibold">
-                      ⏱️ {{ (todayStudyMinutes/60).toFixed(1) }}h
-                    </div>
-                    <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-sm font-semibold">
-                      🎯 {{ isNaN(todayAvgConcentration) ? 0 : Math.round(todayAvgConcentration) }}%
+          <div class="grid lg:grid-cols-4 gap-8">
+            <!-- Left: 집중도 추이 차트 (3/4 width) -->
+            <div class="lg:col-span-3">
+              <div class="mb-2">
+                <div class="flex items-center justify-between mb-6">
+                  <div>
+                    <h4 class="text-lg font-bold text-gray-800">집중도 추이</h4>
+                    <p class="text-gray-500 mt-1">최근 1주간 집중도 범위 차트</p>
+                  </div>
+                  <div class="flex items-center space-x-4 text-sm">
+                    <div class="flex items-center space-x-2">
+                      <div class="w-4 h-4 bg-black rounded-full shadow-sm"></div>
+                      <span class="text-gray-600 font-medium">집중도 범위 (최저~최고)</span>
                     </div>
                   </div>
                 </div>
-
-                <!-- Time scale -->
-                <div class="mb-2 flex justify-between text-[11px] text-gray-400 font-medium">
-                  <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
-                </div>
-
-                <!-- Timeline track -->
-                <div class="relative h-8 rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden">
-                  <!-- Study Sessions -->
-                  <div v-for="(s, i) in sessionsToday" :key="i"
-                       :style="{
-                left: s.leftPct + '%',
-                width: s.widthPct + '%',
-                background: 'linear-gradient(90deg,#34d399,#10b981)'
-              }"
-                       class="absolute top-0 bottom-0 rounded-2xl shadow-sm">
-                    <div :style="{ backgroundColor: `rgba(16,185,129,${(s.avgConc || 0)/100})` }"
-                         class="h-full w-full opacity-20"></div>
-                  </div>
-
-                  <!-- Now indicator -->
-                  <div :style="{ left: nowPct + '%' }"
-                       class="absolute top-0 bottom-0 w-[2px] bg-blue-500"></div>
-                </div>
-
-                <!-- Legend -->
-                <div class="mt-3 flex items-center gap-4 text-xs text-gray-500">
-                  <div class="flex items-center gap-2">
-                    <span class="inline-block w-3 h-3 rounded bg-emerald-400"></span>
-                    <span>공부 구간</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="inline-block w-[2px] h-3 bg-blue-500"></span>
-                    <span>현재 시각</span>
-                  </div>
+                
+                <div class="w-full">
+                  <CandleRangeChart :data="chartData.slice(-7)" :width="500" :height="300" />
                 </div>
               </div>
             </div>
-
-            <!-- Right: Weekly Summary (1/3 width) -->
+            
+            <!-- Right: 오늘 통계 (1/4 width) -->
             <div class="lg:col-span-1">
-              <div class="mb-6">
-                <div class="flex items-center justify-between mb-4">
-                  <h4 class="text-lg font-bold text-gray-800">이번주 요약</h4>
-                  <div class="text-xs text-gray-500">{{ weekRangeLabel }}</div>
+              <div class="flex flex-col justify-center h-full space-y-8">
+                <!-- 오늘 공부 시간 -->
+                <div class="text-center p-6 bg-gray-50 rounded-2xl">
+                  <div class="text-3xl mb-2">⏱️</div>
+                  <h5 class="text-sm font-bold text-blue-800 mb-2">오늘 공부 시간</h5>
+                  <div class="text-2xl font-bold text-blue-900 mb-1">{{ (todayStudyMinutes/60).toFixed(1) }}h</div>
+                  <div class="text-xs text-blue-600">총 {{ todayStudyMinutes }}분</div>
                 </div>
-
-                <div class="flex items-center gap-3 mb-4">
-                  <div class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 text-sm font-semibold">
-                    ⏱️ {{ (weekStudyMinutes/60).toFixed(1) }}h
-                  </div>
-                  <div class="px-3 py-1.5 rounded-xl bg-violet-50 border border-violet-100 text-violet-700 text-sm font-semibold">
-                    🎯 {{ isNaN(weekAvgConcentration) ? 0 : Math.round(weekAvgConcentration) }}%
-                  </div>
-                </div>
-
-                <!-- Weekly bars -->
-                <div class="grid grid-cols-7 gap-2">
-                  <div v-for="d in weekDays" :key="d.date" class="p-2 rounded-xl bg-gray-50 border border-gray-100">
-                    <div class="text-[10px] text-gray-500 mb-1 text-center font-medium">{{ d.label }}</div>
-                    <div class="h-16 relative">
-                      <div :style="{ height: d.barHeight + '%' }"
-                           class="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 rounded-t-md bg-gradient-to-t from-blue-400 to-blue-300"></div>
-                    </div>
-                    <div class="mt-1 text-center">
-                      <div class="text-[10px] text-gray-500">{{ (d.minutes/60).toFixed(1) }}h</div>
-                      <div class="text-[9px] text-gray-400">{{ Math.round(d.avgConc || 0) }}%</div>
-                    </div>
-                  </div>
+                
+                <!-- 실시간 집중도 점수 -->
+                <div class="text-center p-6 bg-gray-50 rounded-2xl">
+                  <div class="text-3xl mb-2">🎯</div>
+                  <h5 class="text-sm font-bold text-emerald-800 mb-2">실시간 집중도</h5>
+                  <div class="text-2xl font-bold text-emerald-900 mb-1">{{ isNaN(todayAvgConcentration) ? 0 : Math.round(todayAvgConcentration) }}%</div>
+                  <div class="text-xs text-emerald-600">평균 집중도</div>
                 </div>
               </div>
             </div>
@@ -498,6 +452,7 @@
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import AIChatService from '../services/aiChatService.js'
 import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
+import CandleRangeChart from '../components/CandleRangeChart.vue'
 
 // == 디바이스 아이디 ==
 //const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
@@ -748,7 +703,7 @@ const getTierEmoji = (tier) =>
 
 // === (핵심) 실시간 센서 데이터 ===
 const sensorData = reactive({
-  temperature: 0, humidity: 0, illuminance: 0, noise: false
+  temperature: 0, humidity: 0, illuminance: 0, co2: 0
 })
 const sensorStatus = ref('disconnected')
 const lastUpdate = ref(null)
@@ -945,6 +900,9 @@ onMounted(() => {
   // 주간 요약(더미) + 초기 세션
   fetchWeeklySummary()
   fetchSessionsFromAPI(12)
+  
+  // 차트 데이터 생성
+  generateChartData()
 
   // 웹소켓 연결 (api_fastapi.js)
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
@@ -953,6 +911,35 @@ onMounted(() => {
 onUnmounted(() => {
   wsController && wsController.close()
 })
+
+// 차트 데이터 생성 (최근 2주간 집중도 범위 데이터)
+const chartData = ref([])
+
+const generateChartData = () => {
+  const data = []
+  const today = new Date()
+  
+  // 최근 14일간의 데이터 생성
+  for (let i = 13; i >= 0; i--) {
+    const date = new Date(today)
+    date.setDate(today.getDate() - i)
+    
+    // 집중도 범위 생성 (50K~300K 범위로 매핑)
+    const baseConcentration = 150000 + Math.random() * 50000 // 기본 집중도
+    const variance = 30000 + Math.random() * 40000 // 변동폭
+    
+    const low = Math.max(50000, baseConcentration - variance)
+    const high = Math.min(300000, baseConcentration + variance)
+    
+    data.push({
+      date: date.toISOString().split('T')[0],
+      low: Math.round(low),
+      high: Math.round(high)
+    })
+  }
+  
+  chartData.value = data
+}
 
 // 1분마다 now indicator 리렌더
 setInterval(() => {}, 60000)
