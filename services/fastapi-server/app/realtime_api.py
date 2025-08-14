@@ -6,6 +6,7 @@ import redis.asyncio as aioredis
 from app_config import settings
 from redis_cache import redis_cache  # KST 일일 누적 minutes 사용
 from datetime import datetime, timedelta, timezone
+from datetime import date as date_cls
 from zoneinfo import ZoneInfo
 
 router = APIRouter(prefix="/realtime", tags=["realtime"])
@@ -448,3 +449,148 @@ async def get_timeseries(
         "to_kst": end_kst_aligned.isoformat(timespec="seconds"),
         "points": points
     }
+
+# ---- ADD: Daily summary APIs ----
+from fastapi import HTTPException
+from datetime import date as date_cls
+
+@router.get("/daily_summary/{device_id}")
+async def get_daily_summary(
+        device_id: str,
+        date_from: str,   # "YYYY-MM-DD"
+        date_to: str,     # "YYYY-MM-DD" (inclusive)
+        gap_seconds: int = Query(90, ge=5, le=600),
+        max_scan: int = Query(20000, ge=1000, le=100000),
+):
+    """
+    [KST] date_from~date_to 기간의 '날짜별' 공부 합계(minutes)와 평균 집중도(0~10) 반환
+    """
+    try:
+        d_from = datetime.fromisoformat(date_from).date()
+        d_to = datetime.fromisoformat(date_to).date()
+        if d_from > d_to:
+            raise ValueError
+    except Exception:
+        raise HTTPException(status_code=400, detail="invalid date_from/date_to")
+
+    r = await get_redis()
+    # 넉넉히 최근 max_scan 읽고 필터 (성능 이슈 있으면 XRANGE로 바꿀 수 있음)
+    entries = await r.xrevrange(settings.REDIS_STREAM_KEY, count=max_scan)
+
+    # 수집: 기간 내 KST timestamp만
+    rows = []
+    for _, fields in entries:
+        data = parse_fields(fields)
+        if str(data.get("device_id")) != str(device_id):
+            continue
+        ts_str = data.get("timestamp_kst") or data.get("timestamp")
+        if not ts_str:
+            continue
+        try:
+            ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+            ts_kst = (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)).astimezone(KST)
+        except Exception:
+            continue
+
+        d_kst = ts_kst.date()
+        if not (d_from <= d_kst <= d_to):
+            continue
+
+        conc = _to_float(data.get("concentration"))
+        pst = None
+        try:
+            val = data.get("pure_study_time")
+            pst = int(val) if val is not None else None
+        except Exception:
+            pst = None
+
+        rows.append({"ts": ts_kst, "date": d_kst, "concentration": conc, "pure_study_time": pst})
+
+    rows.sort(key=lambda x: x["ts"])
+
+    # 날짜별 집계
+    CONC_THRESHOLD = 5.0
+    per_day: dict[date_cls, dict] = {}   # { date: { "minutes": int, "conc_sum": float, "conc_cnt": int } }
+    last_pst = None
+    # 분 버킷으로 평균을 만들기 위한 보조
+    per_minute: dict[datetime, dict] = {}  # minute_kst -> {"concs":[...], "studied":bool, "date": date}
+
+    for rrow in rows:
+        m = rrow["ts"].replace(second=0, microsecond=0)
+        inc = False
+        if rrow["pure_study_time"] is not None and last_pst is not None:
+            if rrow["pure_study_time"] > last_pst:
+                inc = True
+        if rrow["pure_study_time"] is not None:
+            last_pst = rrow["pure_study_time"]
+
+        conc_val = _to_float(rrow["concentration"]) or 0.0
+        conc_ok = conc_val >= CONC_THRESHOLD
+        studied = inc or conc_ok
+
+        slot = per_minute.get(m)
+        if not slot:
+            slot = {"concs": [], "studied": False, "date": rrow["date"]}
+            per_minute[m] = slot
+        if rrow["concentration"] is not None:
+            slot["concs"].append(conc_val)
+        slot["studied"] = slot["studied"] or studied
+
+    # 날짜별로 분 단위 평균/분 길이 합산
+    minutes_sorted = sorted(per_minute.keys())
+    prev = None
+    cur_day = None
+    for m in minutes_sorted:
+        day = per_minute[m]["date"]
+        studied = per_minute[m]["studied"]
+        avg_min_conc = None
+        cs = per_minute[m]["concs"]
+        if cs:
+            avg_min_conc = sum(cs) / len(cs)
+
+        # per_day 초기화
+        if day not in per_day:
+            per_day[day] = {"minutes": 0, "conc_sum": 0.0, "conc_cnt": 0}
+
+        # 공부한 분만 minutes + 평균에 반영
+        if studied:
+            per_day[day]["minutes"] += 1
+            if avg_min_conc is not None:
+                per_day[day]["conc_sum"] += avg_min_conc
+                per_day[day]["conc_cnt"] += 1
+
+        prev = m
+        cur_day = day
+
+    # 결과 정리 (요청 기간 내 모든 날짜 포함)
+    out = []
+    d = d_from
+    while d <= d_to:
+        row = per_day.get(d, {"minutes": 0, "conc_sum": 0.0, "conc_cnt": 0})
+        avg = (row["conc_sum"] / row["conc_cnt"]) if row["conc_cnt"] else None
+        out.append({
+            "date": d.isoformat(),
+            "minutes": row["minutes"],                # 분
+            "avg_concentration": round(avg, 2) if avg is not None else None  # 0~10
+        })
+        d = d + timedelta(days=1)
+
+    return {"device_id": device_id, "from": d_from.isoformat(), "to": d_to.isoformat(), "days": out}
+
+
+@router.get("/daily/{device_id}")
+async def get_daily_detail(
+        device_id: str,
+        date_str: str,  # "YYYY-MM-DD" (KST)
+        bucket_sec: int = Query(60, ge=10, le=3600),
+):
+    """
+    특정 날짜(KST)의 집중도 버킷 시계열(0~10)과 총 분/minutes를 반환 (옵션)
+    """
+    try:
+        target_date = datetime.fromisoformat(date_str).date()
+    except Exception:
+        raise HTTPException(status_code=400, detail="invalid date")
+    # 기존 get_timeseries 로직 재사용해도 되고, 여기서는 간단히 위 timeseries를 호출/가공하는 식으로 구현 가능
+    # (시간 관계상 생략 가능. 우선은 daily_summary만으로 캘린더/주간 요약은 충분)
+    return {"device_id": device_id, "date": target_date.isoformat(), "points": []}
