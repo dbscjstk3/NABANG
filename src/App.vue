@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-purple-50 to-purple-50">
+  <div class="min-h-screen bg-purple-50">
     <AppHeader
         :current-page="$route.name"
         :is-logged-in="isLoggedIn"

@@ -3,10 +3,11 @@
     <div class="bg-white rounded-2xl shadow-lg p-8">
       <div class="text-center mb-8">
         <div class="flex justify-center mb-4">
-          <img 
-            src="/images/nabang-logo.png" 
-            alt="나방 로고" 
-            class="w-16 h-16 object-contain"
+          <img
+              alt="나방 로고"
+              class="w-16 h-16 object-contain filter hover:brightness-110 transition-all duration-300"
+              style="filter: brightness(0) saturate(100%) invert(27%) sepia(51%) saturate(2878%) hue-rotate(250deg) brightness(104%) contrast(97%);"
+              src="/images/nabang-logo.png"
           />
         </div>
         <h2 class="text-2xl font-bold text-gray-800">로그인</h2>
@@ -24,7 +25,7 @@
             <input 
               v-model="loginForm.email"
               type="email" 
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               placeholder="이메일을 입력하세요"
               required
             >
@@ -35,7 +36,7 @@
               <input 
                 v-model="loginForm.password"
                 :type="showPassword ? 'text' : 'password'"
-                class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 placeholder="비밀번호를 입력하세요"
                 required
               >
@@ -58,7 +59,7 @@
         <button 
           type="submit"
           :disabled="isLoading"
-          class="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white py-3 rounded-lg font-medium mt-6 transition-colors"
+          class="w-full bg-purple-500 hover:bg-purple-700 disabled:bg-gray-400 text-white py-3 rounded-lg font-medium mt-6 transition-colors"
         >
           {{ isLoading ? '로그인 중...' : '로그인' }}
         </button>
@@ -66,7 +67,7 @@
       <div class="text-center mt-6">
         <router-link 
           to="/signup"
-          class="text-orange-600 hover:text-orange-700 font-medium"
+          class="text-black font-medium"
         >
           회원가입
         </router-link>

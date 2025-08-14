@@ -4,7 +4,7 @@
       <!-- Left Column - User Info & Study Button -->
       <div class="lg:col-span-1">
         <!-- User Profile Card -->
-        <div class="bg-white rounded-3xl shadow-lg p-6 mb-4 text-center border border-gray-100">
+        <div class="bg-white rounded-3xl shadow-lg p-5 mb-4 text-center border border-gray-100">
           <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
             <span class="text-white text-4xl">{{ getTierEmoji(user.tier) }}</span>
           </div>
@@ -19,183 +19,88 @@
             </div>
             <div class="bg-purple-100 rounded-full h-4 overflow-hidden">
               <div
-                class="bg-gradient-to-r from-purple-400 to-purple-500 h-4 rounded-full transition-all duration-500"
                 :style="`width: ${user.expPercent}%`"
+                class="bg-gradient-to-r from-purple-400 to-purple-500 h-4 rounded-full transition-all duration-500"
               ></div>
             </div>
           </div>
 
           <!-- Study Button -->
           <button
-            @click="toggleStudy"
-            class="w-full py-3 rounded-2xl font-bold text-xl mb-4 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
             :class="isStudying ?
-              'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white' :
-              'bg-purple-100 border border-purple-300'"
+              'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-800 hover:to-purple-900 text-white' :
+              'bg-purple-100 border border-purple-600 text-black'"
+            class="w-full py-3 rounded-2xl font-bold text-xl mb-4 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+            @click="toggleStudy"
           >
-            {{ isStudying ? '공부 중' : '공부하기' }}
+            {{ isStudying ? '공부 중' : '공부시작' }}
           </button>
-
-          <!-- Goal Setting Button -->
-          <button
-            @click="showGoalModal = true"
-            class="w-full bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white py-3 rounded-2xl font-semibold transition-all transform hover:scale-105 shadow-md hover:shadow-lg"
-          >
-            목표 시간 설정
-          </button>
-        </div>
-
-        <!-- AI 챗봇 -->
-        <div class="bg-white rounded-3xl shadow-lg p-6 mb-6">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-xl font-bold text-gray-800">🤖 AI 학습 코치</h3>
-            <button
-              @click="toggleChatbot"
-              class="text-emerald-600 hover:text-emerald-700 transition-colors text-xl"
-            >
-              {{ showChatbot ? '📥' : '' }}
-            </button>
-          </div>
-
-          <!-- 축소된 상태 -->
-          <div v-if="!showChatbot" class="text-center">
-            <div class="w-16 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
-              <span class="text-white text-xl font-bold">AI</span>
-            </div>
-            <p class="text-gray-700 text-sm mb-3">학습에 대해 궁금한 것이 있나요?</p>
-            <button
-              @click="showChatbot = true"
-              class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-            >
-              채팅 시작하기
-            </button>
-          </div>
-
-          <!-- 확장된 채팅 상태 -->
-          <div v-if="showChatbot" class="space-y-4">
-            <!-- 채팅 메시지 영역 -->
-            <div
-              ref="chatMessagesContainer"
-              class="bg-white rounded-2xl p-4 h-[32rem] overflow-y-auto border border-purple-400 shadow-sm space-y-3"
-            >
-              <!-- 초기 메시지 -->
-              <div v-if="chatMessages.length === 0" class="text-center text-gray-900 text-sm py-8">
-                <div class="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center mx-auto mb-2">
-                  <span class="text-white text-sm font-bold">AI</span>
-                </div>
-                안녕하세요! 학습에 관해 무엇이든 물어보세요 😊
-              </div>
-
-              <!-- 채팅 메시지들 -->
-              <div
-                v-for="message in chatMessages"
-                :key="message.id"
-                class="flex mb-4"
-                :class="message.type === 'user' ? 'justify-end' : 'justify-start'"
-              >
-                <div
-                  class="max-w-xs rounded-2xl px-4 py-3 shadow-sm"
-                  :class="message.type === 'user'
-                    ? 'bg-purple-500 text-white'
-                    : 'bg-gray-100 text-gray-800'"
-                >
-                  <div v-if="message.type === 'ai' " class="flex items-center space-x-2 mb-2">
-                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
-                      <span class="text-white text-xs font-bold">AI</span>
-                    </div>
-                    <span class="text-xs text-gray-800">코치</span>
-                  </div>
-
-                  <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ message.content }}</p>
-                  <div
-                    class="text-xs mt-1"
-                    :class="message.type === 'user' ? 'text-emerald-100' : 'text-gray-500'"
-                  >
-                    {{ formatTime(message.timestamp) }}
-                  </div>
-                </div>
-              </div>
-
-              <!-- 로딩 메시지 -->
-              <div v-if="isLoadingAI" class="flex justify-start mb-4">
-                <div class="bg-gray-100 rounded-2xl px-4 py-3 shadow-sm">
-                  <div class="flex items-center space-x-2 mb-2">
-                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
-                      <span class="text-white text-xs font-bold">AI</span>
-                    </div>
-                    <span class="text-xs text-gray-800">코치</span>
-                  </div>
-                  <div class="flex items-center space-x-2">
-                    <span class="text-sm text-gray-600">생각 중</span>
-                    <div class="flex space-x-1">
-                      <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce"></div>
-                      <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style="animation-delay: .1s"></div>
-                      <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style="animation-delay: .2s"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 빠른 질문 버튼들 -->
-            <div class="flex flex-wrap gap-2 mb-3">
-              <button
-                v-for="q in quickQuestions"
-                :key="q"
-                @click="sendQuickMessage(q)"
-                :disabled="isLoadingAI"
-                class="bg-purple-300 hover:bg-purple-500 text-black px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
-              >
-                {{ q }}
-              </button>
-            </div>
-
-            <!-- 메시지 입력 영역 -->
-            <div class="flex space-x-2">
-              <input
-                v-model="newMessage"
-                @keypress.enter="sendMessage"
-                :disabled="isLoadingAI"
-                type="text"
-                placeholder="메시지를 입력하세요..."
-                class="flex-1 bg-white border border-purple-400 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent disabled:opacity-50"
-              />
-              <button
-                @click="sendMessage"
-                :disabled="isLoadingAI || !newMessage.trim()"
-                class="bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 text-white p-2 rounded-xl transition-colors"
-              >
-                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 
       <!-- Right Column (ALL sections stay inside this col-span-2) -->
       <div class="lg:col-span-3">
-        <!-- Combined Timeline + Weekly Summary -->
-        <div class="bg-white rounded-3xl shadow-lg p-8 mb-8 border border-gray-100 hover:shadow-xl transition-shadow">
-          <!-- Section Header -->
-          <div class="flex items-center justify-between mb-8">
-            <div>
-              <h3 class="text-xl font-bold text-gray-800">📊 학습 현황</h3>
-              <p class="text-gray-500 mt-1 text-sm">오늘 타임라인 & 주간 요약</p>
+        <!-- Combined Timeline + Weekly Summary + Sensor Data -->
+        <div class="bg-white rounded-3xl shadow-lg p-7 mb-8 border border-gray-100 hover:shadow-xl transition-shadow">
+          <!-- Environment Sensors Section - Top -->
+          <div class="mb-8 pb-8">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-4">
+                <h4 class="text-lg font-bold text-gray-800">환경 센서 데이터</h4>
+                <div
+                  :class="{
+                    'bg-green-500': sensorStatus === 'connected',
+                    'bg-yellow-500': sensorStatus === 'disconnected',
+                    'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
+                  }"
+                  class="w-2 h-2 rounded-full animate-pulse"
+                >
+                </div>
+                <span class="text-sm text-gray-500">
+                {{ getLastUpdateTime() }}
+              </span>
+              </div>
+
             </div>
-            <div class="flex items-center gap-3">
-      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
-            :class="sensorStatus === 'connected' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'">
-        {{ sensorStatus === 'connected' ? 'LIVE' : 'OFFLINE' }}
-      </span>
+
+            <div class="flex gap-2 justify-start">
+              <!-- Temperature -->
+              <div class="text-center p-1">
+                <div class="text-lg mb-1">🌡️</div>
+                <div class="text-lg font-bold text-red-600 mb-1">{{ sensorData.temperature }}°C</div>
+                <div class="text-xs text-gray-700 font-medium">실내 온도</div>
+                <div class="text-xs text-gray-500 mt-1">적정: 20-25°C</div>
+              </div>
+
+              <!-- Humidity -->
+              <div class="text-center p-1">
+                <div class="text-lg mb-1">💧</div>
+                <div class="text-lg font-bold text-blue-600 mb-1">{{ sensorData.humidity }}%</div>
+                <div class="text-xs text-gray-700 font-medium">습도</div>
+                <div class="text-xs text-gray-500 mt-1">적정: 40-60%</div>
+              </div>
+
+              <!-- Illuminance -->
+              <div class="text-center p-1">
+                <div class="text-lg mb-1">💡</div>
+                <div class="text-lg font-bold text-yellow-600 mb-1">{{ sensorData.illuminance }}lx</div>
+                <div class="text-xs text-gray-700 font-medium">조도</div>
+                <div class="text-xs text-gray-500 mt-1">적정: 300-500lx</div>
+              </div>
+
+              <!-- Noise Level -->
+              <div class="text-center p-1">
+                <div class="text-lg mb-1">🔊</div>
+                <div class="text-lg font-bold text-purple-600 mb-1">{{ sensorData.noise ? 'O' : 'X'}}</div>
+                <div class="text-xs text-gray-700 font-medium">소음 유무</div>
+              </div>
             </div>
           </div>
 
           <div class="grid lg:grid-cols-3 gap-8">
             <!-- Left: Today Timeline (2/3 width) -->
             <div class="lg:col-span-2">
-              <div class="mb-6">
+              <div class="mb-4">
                 <div class="flex items-center justify-between mb-4">
                   <h4 class="text-lg font-bold text-gray-800">오늘 타임라인</h4>
                   <div class="flex items-center gap-3">
@@ -217,19 +122,19 @@
                 <div class="relative h-8 rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden">
                   <!-- Study Sessions -->
                   <div v-for="(s, i) in sessionsToday" :key="i"
-                       class="absolute top-0 bottom-0 rounded-2xl shadow-sm"
                        :style="{
                 left: s.leftPct + '%',
                 width: s.widthPct + '%',
                 background: 'linear-gradient(90deg,#34d399,#10b981)'
-              }">
-                    <div class="h-full w-full opacity-20"
-                         :style="{ backgroundColor: `rgba(16,185,129,${(s.avgConc || 0)/100})` }"></div>
+              }"
+                       class="absolute top-0 bottom-0 rounded-2xl shadow-sm">
+                    <div :style="{ backgroundColor: `rgba(16,185,129,${(s.avgConc || 0)/100})` }"
+                         class="h-full w-full opacity-20"></div>
                   </div>
 
                   <!-- Now indicator -->
-                  <div class="absolute top-0 bottom-0 w-[2px] bg-blue-500"
-                       :style="{ left: nowPct + '%' }"></div>
+                  <div :style="{ left: nowPct + '%' }"
+                       class="absolute top-0 bottom-0 w-[2px] bg-blue-500"></div>
                 </div>
 
                 <!-- Legend -->
@@ -268,8 +173,8 @@
                   <div v-for="d in weekDays" :key="d.date" class="p-2 rounded-xl bg-gray-50 border border-gray-100">
                     <div class="text-[10px] text-gray-500 mb-1 text-center font-medium">{{ d.label }}</div>
                     <div class="h-16 relative">
-                      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 rounded-t-md bg-gradient-to-t from-blue-400 to-blue-300"
-                           :style="{ height: d.barHeight + '%' }"></div>
+                      <div :style="{ height: d.barHeight + '%' }"
+                           class="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 rounded-t-md bg-gradient-to-t from-blue-400 to-blue-300"></div>
                     </div>
                     <div class="mt-1 text-center">
                       <div class="text-[10px] text-gray-500">{{ (d.minutes/60).toFixed(1) }}h</div>
@@ -317,8 +222,6 @@
             <div class="grid grid-cols-7 gap-3">
               <div v-for="date in calendarDates" :key="date.date" class="aspect-square">
                 <div
-                  @click="openDateDetail(date)"
-                  class="h-full rounded-2xl p-3 hover:shadow-lg transition-all cursor-pointer border-2 flex flex-col justify-between transform hover:scale-105"
                   :class="[
                     date.isToday ? 'bg-gradient-to-br from-blue-100 to-blue-200 border-blue-400 ring-2 ring-blue-300' :
                     date.isFutureDate ? 'bg-gray-50 border-gray-200 opacity-50' :
@@ -326,15 +229,17 @@
                     'bg-gray-50 border-gray-200 hover:border-gray-300 hover:bg-gray-100',
                     !date.isCurrentMonth ? 'opacity-40' : ''
                   ]"
+                  class="h-full rounded-2xl p-3 hover:shadow-lg transition-all cursor-pointer border-2 flex flex-col justify-between transform hover:scale-105"
+                  @click="openDateDetail(date)"
                 >
                   <div class="text-right">
                     <span
-                      class="font-bold text-lg"
                       :class="[
                         date.isToday ? 'text-blue-700' :
                         date.isFutureDate ? 'text-gray-400' :
                         date.hasStudy ? 'text-orange-700' : 'text-gray-500'
                       ]"
+                      class="font-bold text-lg"
                     >
                       {{ date.day }}
                     </span>
@@ -355,71 +260,6 @@
             </div>
           </div>
         </div>
-
-        <!-- IoT Environment Sensors -->
-        <div class="bg-white rounded-3xl shadow-lg p-8 border border-gray-100 hover:shadow-xl transition-shadow">
-          <h3 class="text-xl font-bold text-gray-800 mb-6">🌡️ 환경 센서 데이터</h3>
-
-          <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <!-- Temperature -->
-            <div class="text-center p-6 bg-gradient-to-br from-red-50 to-red-100 rounded-2xl border border-red-100 hover:shadow-md transition-shadow">
-              <div class="text-4xl mb-3">🌡️</div>
-              <div class="text-3xl font-bold text-red-600 mb-2">{{ sensorData.temperature }}°C</div>
-              <div class="text-gray-700 font-medium">실내 온도</div>
-              <div class="text-xs text-gray-500 mt-1">적정: 20-25°C</div>
-            </div>
-
-            <!-- Humidity -->
-            <div class="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl border border-blue-100 hover:shadow-md transition-shadow">
-              <div class="text-4xl mb-3">💧</div>
-              <div class="text-3xl font-bold text-blue-600 mb-2">{{ sensorData.humidity }}%</div>
-              <div class="text-gray-700 font-medium">습도</div>
-              <div class="text-xs text-gray-500 mt-1">적정: 40-60%</div>
-            </div>
-
-            <!-- Illuminance -->
-            <div class="text-center p-6 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl border border-yellow-100 hover:shadow-md transition-shadow">
-              <div class="text-4xl mb-3">💡</div>
-              <div class="text-3xl font-bold text-yellow-600 mb-2">{{ sensorData.illuminance }}lx</div>
-              <div class="text-gray-700 font-medium">조도</div>
-              <div class="text-xs text-gray-500 mt-1">적정: 300-500lx</div>
-            </div>
-
-            <!-- Noise Level -->
-            <div class="text-center p-6 bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl border border-purple-100 hover:shadow-md transition-shadow">
-              <div class="text-4xl mb-3">🔊</div>
-              <div class="text-3xl font-bold text-purple-600 mb-2">{{ sensorData.noiseLevel }}dB</div>
-              <div class="text-gray-700 font-medium">소음 수준</div>
-              <div class="text-xs text-gray-500 mt-1">적정: 30-50dB</div>
-            </div>
-          </div>
-
-          <!-- Sensor Status -->
-          <div class="mt-6 p-4 bg-gray-50 rounded-2xl border border-gray-100">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
-                <div
-                  class="w-3 h-3 rounded-full animate-pulse"
-                  :class="{
-                    'bg-green-500': sensorStatus === 'connected',
-                    'bg-yellow-500': sensorStatus === 'disconnected',
-                    'bg-red-500': sensorStatus === 'error' || sensorStatus === 'off'
-                  }"
-                ></div>
-                <span class="text-sm font-medium text-gray-700">
-                  센서 상태:
-                  <span v-if="sensorStatus==='connected'">정상</span>
-                  <span v-else-if="sensorStatus==='off'">종료</span>
-                  <span v-else-if="sensorStatus==='disconnected'">연결 대기</span>
-                  <span v-else>오류</span>
-                </span>
-              </div>
-              <div class="text-xs text-gray-500">
-                마지막 업데이트: {{ getLastUpdateTime() }}
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
       <!-- /Right Column -->
     </div>
@@ -427,8 +267,8 @@
     <!-- Study Notification -->
     <div v-if="showNotification" class="fixed inset-0 flex items-center justify-center z-50 pointer-events-none">
       <div
-        class="bg-black bg-opacity-70 text-white px-8 py-6 rounded-2xl shadow-2xl transform transition-all duration-500"
         :class="notificationEnter ? 'opacity-100 scale-100' : 'opacity-0 scale-90'"
+        class="bg-black bg-opacity-70 text-white px-8 py-6 rounded-2xl shadow-2xl transform transition-all duration-500"
       >
         <div class="text-center">
           <div class="text-4xl mb-3">{{ isStudying ? '🚀' : '✅' }}</div>
@@ -454,8 +294,8 @@
             <label class="block text-sm font-semibold text-gray-700 mb-3">일일 목표 시간</label>
             <div class="flex items-center space-x-4">
               <button
-                @click="adjustGoal('daily', -0.5)"
                 class="w-12 h-12 bg-orange-100 hover:bg-orange-200 rounded-full flex items-center justify-center transition-all border border-orange-200 hover:shadow-md transform hover:scale-110"
+                @click="adjustGoal('daily', -0.5)"
               >
                 <span class="text-orange-600 font-bold text-lg">-</span>
               </button>
@@ -463,8 +303,8 @@
                 <div class="text-3xl font-bold text-orange-600">{{ goalSettings.daily }}시간</div>
               </div>
               <button
-                @click="adjustGoal('daily', 0.5)"
                 class="w-12 h-12 bg-orange-100 hover:bg-orange-200 rounded-full flex items-center justify-center transition-all border border-orange-200 hover:shadow-md transform hover:scale-110"
+                @click="adjustGoal('daily', 0.5)"
               >
                 <span class="text-orange-600 font-bold text-lg">+</span>
               </button>
@@ -476,8 +316,8 @@
             <label class="block text-sm font-semibold text-gray-700 mb-3">주간 목표 시간</label>
             <div class="flex items-center space-x-4">
               <button
-                @click="adjustGoal('weekly', -1)"
                 class="w-12 h-12 bg-blue-100 hover:bg-blue-200 rounded-full flex items-center justify-center transition-all border border-blue-200 hover:shadow-md transform hover:scale-110"
+                @click="adjustGoal('weekly', -1)"
               >
                 <span class="text-blue-600 font-bold text-lg">-</span>
               </button>
@@ -485,8 +325,8 @@
                 <div class="text-3xl font-bold text-blue-600">{{ goalSettings.weekly }}시간</div>
               </div>
               <button
-                @click="adjustGoal('weekly', 1)"
                 class="w-12 h-12 bg-blue-100 hover:bg-blue-200 rounded-full flex items-center justify-center transition-all border border-blue-200 hover:shadow-md transform hover:scale-110"
+                @click="adjustGoal('weekly', 1)"
               >
                 <span class="text-blue-600 font-bold text-lg">+</span>
               </button>
@@ -496,16 +336,157 @@
 
         <div class="flex space-x-4 mt-8">
           <button
-            @click="showGoalModal = false"
             class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-semibold transition-all border border-gray-200 hover:shadow-md"
+            @click="showGoalModal = false"
           >
             취소
           </button>
           <button
-            @click="saveGoals"
             class="flex-1 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white py-3 rounded-2xl font-semibold transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+            @click="saveGoals"
           >
             저장
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating AI Chat Button -->
+    <div v-if="!showChatbot" class="fixed bottom-6 right-6 z-50">
+      <!-- Speech bubble -->
+      <div class="absolute bottom-20 right-0 bg-purple-600 text-white px-3 py-2 rounded-2xl text-xs font-medium shadow-lg animate-bounce text-center">
+        궁금한 내용이 있나요? 💬
+        <!-- Arrow pointing down -->
+        <div class="absolute top-full right-4 w-0 h-0 border-l-[8px] border-r-[8px] border-t-[8px] border-l-transparent border-r-transparent border-t-purple-600"></div>
+      </div>
+
+      <!-- Chat button -->
+      <button
+        @click="showChatbot = true"
+        class="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white rounded-full shadow-2xl hover:shadow-3xl transition-all duration-300 transform hover:scale-110 flex items-center justify-center relative"
+      >
+        <span class="text-2xl">🤖</span>
+      </button>
+    </div>
+
+    <!-- Floating AI Chat Modal -->
+    <div v-if="showChatbot" class="fixed bottom-6 right-6 w-96 h-[40rem] bg-white rounded-3xl shadow-2xl border border-gray-200 z-50 flex flex-col">
+      <!-- Chat Header -->
+      <div class="flex items-center justify-between p-2 border-b border-gray-200 rounded-t-3xl bg-gradient-to-r from-purple-500 to-purple-600 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+            <span class="text-lg">🤖</span>
+          </div>
+          <h3 class="font-bold">AI 학습 코치</h3>
+        </div>
+        <button
+          @click="showChatbot = false"
+          class="w-8 h-8 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full flex items-center justify-center transition-colors"
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Chat Messages -->
+      <div
+        ref="chatMessagesContainer"
+        class="flex-1 p-4 overflow-y-auto space-y-3"
+      >
+        <!-- 초기 메시지 -->
+        <div v-if="chatMessages.length === 0" class="text-center text-gray-600 text-sm py-8">
+          <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <span class="text-purple-600 text-xl">🤖</span>
+          </div>
+          안녕하세요! 학습에 관해 무엇이든 물어보세요 😊
+        </div>
+
+        <!-- 채팅 메시지들 -->
+        <div
+          v-for="message in chatMessages"
+          :key="message.id"
+          :class="message.type === 'user' ? 'justify-end' : 'justify-start'"
+          class="flex"
+        >
+          <div
+            :class="message.type === 'user'
+              ? 'bg-purple-500 text-white'
+              : 'bg-gray-100 text-gray-800'"
+            class="max-w-xs rounded-2xl px-4 py-3 shadow-sm"
+          >
+            <div v-if="message.type === 'ai'" class="flex items-center space-x-2 mb-2">
+              <div class="w-5 h-5 bg-purple-500 rounded-full flex items-center justify-center">
+                <span class="text-white text-xs">AI</span>
+              </div>
+              <span class="text-xs text-gray-600">코치</span>
+            </div>
+
+            <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ message.content }}</p>
+            <div
+              :class="message.type === 'user' ? 'text-purple-100' : 'text-gray-500'"
+              class="text-xs mt-1"
+            >
+              {{ formatTime(message.timestamp) }}
+            </div>
+          </div>
+        </div>
+
+        <!-- 로딩 메시지 -->
+        <div v-if="isLoadingAI" class="flex justify-start">
+          <div class="bg-gray-100 rounded-2xl px-4 py-3 shadow-sm">
+            <div class="flex items-center space-x-2 mb-2">
+              <div class="w-5 h-5 bg-purple-500 rounded-full flex items-center justify-center">
+                <span class="text-white text-xs">AI</span>
+              </div>
+              <span class="text-xs text-gray-600">코치</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <span class="text-sm text-gray-600">생각 중</span>
+              <div class="flex space-x-1">
+                <div class="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce"></div>
+                <div class="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style="animation-delay: .1s"></div>
+                <div class="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce" style="animation-delay: .2s"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Questions -->
+      <div class="px-4 pb-2">
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="q in quickQuestions.slice(0, 3)"
+            :key="q"
+            :disabled="isLoadingAI"
+            class="bg-purple-50 hover:bg-purple-100 text-purple-700 px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+            @click="sendQuickMessage(q)"
+          >
+            {{ q }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Message Input -->
+      <div class="p-4 border-t border-gray-200">
+        <div class="flex space-x-2">
+          <input
+            v-model="newMessage"
+            :disabled="isLoadingAI"
+            class="flex-1 bg-gray-50 border border-gray-300 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent disabled:opacity-50"
+            placeholder="메시지를 입력하세요..."
+            type="text"
+            @keypress.enter="sendMessage"
+          />
+          <button
+            :disabled="isLoadingAI || !newMessage.trim()"
+            class="bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 text-white p-2 rounded-xl transition-colors"
+            @click="sendMessage"
+          >
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
+            </svg>
           </button>
         </div>
       </div>
@@ -522,10 +503,18 @@ import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
 //const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
 const deviceId = ref('gochi7777')
 
+const getTierKorean = (tier) => ({
+  'EGG' : '알',
+  'CATERPILLAR' : '애벌레',
+  'PUPA' : '번데기',
+  'MOTH' : '나방',
+  'QUEEN' : '팅커벨'
+}[tier])
+
 // 사용자 정보
 const user = reactive({
   nickname: localStorage.getItem('userNickname') || '나방이',
-  tier: localStorage.getItem('userTier') || '알',
+  tier: getTierKorean(localStorage.getItem('userTier')) || '알',
   exp: parseInt(localStorage.getItem('userExp')) || 0,
   maxExp: parseInt(localStorage.getItem('userMaxExp')) || 1000,
   expPercent: 0,
@@ -759,15 +748,12 @@ const getTierEmoji = (tier) =>
 
 // === (핵심) 실시간 센서 데이터 ===
 const sensorData = reactive({
-  temperature: 0,
-  humidity: 0,
-  illuminance: 0,
-  noiseLevel: 0,
+  temperature: 0, humidity: 0, illuminance: 0, noise: false
 })
 const sensorStatus = ref('disconnected')
 const lastUpdate = ref(null)
 const getLastUpdateTime = () => {
-  if (!lastUpdate.value) return '--:--'
+  if (!lastUpdate.value) return '-- : --'
   const d = lastUpdate.value
   return `${String(d.getHours()).padStart(2, '0')}:${String(
     d.getMinutes()
