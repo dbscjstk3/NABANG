@@ -9,27 +9,37 @@ Item {
     Column {
         anchors.centerIn: parent
         spacing: 20 * scaleFactor
+        anchors.horizontalCenter: parent.horizontalCenter
 
         Text {
-            text: qsTr("SmartThings Integration")
-            font.family: "Roboto"
+            text: qsTr("SmartThings 통합")
             font.pixelSize: 24 * scaleFactor
             color: Constants.textColor
             horizontalAlignment: Text.AlignHCenter
         }
 
-        Button {
-            text: qsTr("Register/Update PAT")
-            width: 200 * scaleFactor
+        ColorizedImage {
+            id: smartthingsIcon
+            source: "qrc:/images/smart-things.png"
+            width: 50 * scaleFactor
             height: 50 * scaleFactor
+            fillMode: Image.PreserveAspectFit
+            color: SmartThingsClient.patValid ? "#ffffff" : "#808080"
+            anchors.horizontalCenter: parent.horizontalCenter
+        }
+
+        Button {
+            text: qsTr("토큰 등록하기")
+            width: 200 * scaleFactor
+            height: 72 * scaleFactor
+            anchors.horizontalCenter: parent.horizontalCenter
             onClicked: {
                 console.log("Opening PAT input dialog")
                 patDialog.open()
             }
             contentItem: Text {
                 text: parent.text
-                font.family: "Roboto"
-                font.pixelSize: 18 * scaleFactor
+                font.pixelSize: 24 * scaleFactor
                 color: "#ffffff"
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -40,30 +50,17 @@ Item {
             }
         }
 
-        Row {
-            spacing: 10 * scaleFactor
-
-            ColorizedImage {
-                id: smartthingsIcon
-                source: "qrc:/images/smart-things.png"
-                width: 50 * scaleFactor
-                height: 50 * scaleFactor
-                fillMode: Image.PreserveAspectFit
-                color: SmartThingsClient.patValid ? "#ffffff" : "#808080"
-            }
-
-            Text {
-                color: SmartThingsClient.patValid ? "green" : "red"
-                text: SmartThingsClient.pat ? qsTr("PAT is ") + (SmartThingsClient.patValid ? "valid" : "invalid") + ", expires approximately on: " + new Date(SmartThingsClient.patEntryTime * 1000 + 24 * 60 * 60 * 1000).toLocaleString() : qsTr("No PAT set")
-                font.family: "Roboto"
-                font.pixelSize: 14 * scaleFactor
-                horizontalAlignment: Text.AlignLeft
-            }
+        Text {
+            color: SmartThingsClient.patValid ? "green" : "red"
+            text: SmartThingsClient.pat ? qsTr("토큰") + (SmartThingsClient.patValid ? "이 유효합니다." : "이 유효하지 않습니다.") : qsTr("을 등록해주세요.")
+            font.pixelSize: 21 * scaleFactor
+            horizontalAlignment: Text.AlignLeft
+            anchors.horizontalCenter: parent.horizontalCenter
         }
 
         Dialog {
             id: patDialog
-            title: qsTr("Enter SmartThings PAT")
+            title: qsTr("SmartThings 토큰 입력")
             modal: true
             standardButtons: Dialog.Ok | Dialog.Cancel
             anchors.centerIn: parent
@@ -71,7 +68,7 @@ Item {
             implicitHeight: 200 * scaleFactor
             contentItem: TextField {
                 id: patField
-                placeholderText: qsTr("Enter PAT")
+                placeholderText: qsTr("토큰을 입력하세요.")
                 echoMode: TextInput.Password
                 width: parent.width
             }
@@ -98,14 +95,14 @@ Item {
 
     Dialog {
         id: invalidPatDialog
-        title: qsTr("PAT Invalid or Expired")
+        title: qsTr("유효하지 않은 토큰")
         modal: true
         standardButtons: Dialog.Ok
         anchors.centerIn: parent
         width: 300 * scaleFactor
         implicitHeight: 200 * scaleFactor
         contentItem: Text {
-            text: qsTr("Your SmartThings PAT is invalid or has expired. Please update it.")
+            text: qsTr("토큰이 유효하지 않습니다. 다시 등록해주세요.")
             font.family: "Roboto"
             font.pixelSize: 16 * scaleFactor
             color: Constants.textColor

@@ -22,10 +22,9 @@ Item {
             id: settingsTabs
             anchors.fill: parent
             model: ListModel {
-                ListElement { name: qsTr("계정 설정"); index: 0 }
-                ListElement { name: qsTr("스마트싱스 연동"); index: 1 }
-                ListElement { name: qsTr("기기 정보"); index: 2 }
-                ListElement { name: qsTr("닫기"); index: 3 }
+                ListElement { name: qsTr("SmartThings 연동"); index: 0 }
+                ListElement { name: qsTr("나방 나가기"); index: 1 }
+                ListElement { name: qsTr("설정 닫기"); index: 2 }
             }
             delegate: MouseArea {
                 id: delegate
@@ -33,7 +32,7 @@ Item {
                 height: 60
                 required property int index
                 required property string name
-                property bool selected: root.selectedTab === index && index !== 3
+                property bool selected: root.selectedTab === index && index !== 2
 
                 Rectangle {
                     anchors.fill: parent
@@ -51,7 +50,7 @@ Item {
                     }
 
                     Image {
-                        visible: index === 3
+                        visible: index === 2
                         anchors.right: parent.right
                         anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
@@ -71,7 +70,7 @@ Item {
                 }
 
                 onClicked: {
-                    if (index === 3) {
+                    if (index === 2) {
                         root.hideSettings()
                     } else {
                         root.selectedTab = index
@@ -97,9 +96,8 @@ Item {
             id: contentLoader
             anchors.fill: parent
             source: {
-                if (root.selectedTab === 0) return "qrc:/qml/AccountSettings.qml"
-                if (root.selectedTab === 1) return "qrc:/qml/SmartThingsSettings.qml"
-                if (root.selectedTab === 2) return "qrc:/qml/DeviceInfo.qml"
+                if (root.selectedTab === 0) return "qrc:/qml/SmartThingsSettings.qml"
+                if (root.selectedTab === 1) return "qrc:/qml/NabangInfo.qml"
                 return ""
             }
         }
@@ -170,7 +168,7 @@ Item {
 
     function showSettings(tabIndex) {
         console.log("showSettings called with tabIndex:", tabIndex)
-        root.selectedTab = tabIndex >= 0 && tabIndex < 3 ? tabIndex : 0
+        root.selectedTab = tabIndex >= 0 && tabIndex < 2 ? tabIndex : 0
         state = "opening"
     }
 

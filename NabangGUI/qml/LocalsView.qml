@@ -37,7 +37,7 @@ MenuView {
 
         Button {
             anchors.centerIn: parent
-            text: qsTr("Update PAT")
+            text: qsTr("SmartThings 인증")
             width: 200 * scaleFactor
             height: 50 * scaleFactor
             contentItem: Text {
@@ -65,6 +65,7 @@ MenuView {
         onDeviceSelected: function(device) {
             if (device.status === "online") {
                 console.log("Loading DeviceView for device:", device.label)
+                root.appWindow.selectedView = 5 // Switch to DeviceView
                 deviceViewLoader.setSource("qrc:/qml/DeviceView.qml", { device: device })
                 root.showMain = false
             } else {
@@ -84,5 +85,28 @@ MenuView {
 
     Component.onCompleted: {
         console.log("LocalsView loaded, showMain:", showMain, "SmartThingsClient:", SmartThingsClient ? "defined" : "undefined")
+    }
+
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12
+        spacing: 5
+
+        LocalsDotIndicator {
+            isCurrent: Math.floor(4 * root.delta) <= 0
+        }
+
+        LocalsDotIndicator {
+            isCurrent: Math.floor(4 * root.delta) == 1
+        }
+
+        LocalsDotIndicator {
+            isCurrent: Math.floor(4 * root.delta) == 2
+        }
+
+        LocalsDotIndicator {
+            isCurrent: Math.floor(4 * root.delta) >= 3
+        }
     }
 }

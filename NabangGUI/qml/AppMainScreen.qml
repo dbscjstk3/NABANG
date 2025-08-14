@@ -11,7 +11,7 @@ Item {
     property Item topBarItem: topBar
     property Item settingScreenItem: settingScreen
 
-    signal lowEngagement(var sensorVaule)
+    signal lowEngagement(var sensorValue)
 
     Rectangle {
         id: lowEngagementOverlay
@@ -71,7 +71,7 @@ Item {
             console.log("AppMainScreen: Low engagement:", JSON.stringify(sensorValue))
             lowEngagementOverlay.visible = true
             overlayTimer.start()
-            root.lowEngagement(sensorValue) // Propagate to App.qml and sub-views
+            appWindow.lowEngagement(sensorValue) // Propagate to App.qml and sub-views
             // Propagate to sub-views if loaded
             if (subViewLoader.item && subViewLoader.item.lowEngagement) {
                 subViewLoader.item.lowEngagement(sensorValue)
@@ -99,11 +99,11 @@ Item {
         settingsEnabled: settingScreenItem.state !== "open" && settingScreenItem.state !== "opening"
 
         showBackButton: !locals.showMain
-        title: selectedView === 0 ? "Devices"
-             : selectedView === 1 ? "Concentration"
-             : selectedView === 2 ? "Environment Info"
-             : selectedView === 3 ? "Settings"
-             : selectedView === 5 ? (locals.currentDevice ? locals.currentDevice.label : "Device") : "?"
+        title: selectedView === 0 ? (locals.currentDevice ? locals.currentDevice.label : "디바이스")
+             : selectedView === 1 ? "집중 모드"
+             : selectedView === 2 ? "나방 정보"
+             : selectedView === 3 ? "환경설정"
+             : selectedView === 5 ? (locals.currentDevice ? locals.currentDevice.label : "나방 설정") : "?"
     }
 
     Connections {
@@ -184,6 +184,6 @@ Item {
         console.log("showSettings called with tabIndex:", tabIndex)
         settingScreen.selectedTab = tabIndex
         settingScreen.state = "opening"
-        selectedView = 3
+        selectedView = 0
     }
 }

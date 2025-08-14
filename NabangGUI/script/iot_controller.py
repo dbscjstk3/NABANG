@@ -53,12 +53,17 @@ class IoTController(QObject):
         self.ai = None
         self.eval = None
         self.sensor = None
-        
+        self.mqtt = None
+        self.username = None
+
         self.running = False
         self.ready = False
 
         self._last_sensor_value = {}
         self._last_sensor_update = 0
+        self.elaprsed_time = 0.0
+        self.valid_time = 0.0
+
 
         try:
             move_servo(180)
@@ -80,7 +85,7 @@ class IoTController(QObject):
             print(f"[ERROR] Failed to initialized hardware in IoTController thread: {e}")
             self.ready = False
 
-    @Slot()
+    @Slot(float)
     def start(self, target_time):
         if not self.ready:
             print("[WARNING] IoTContoller is not ready.")
@@ -100,8 +105,7 @@ class IoTController(QObject):
     def set_mqtt(self, passwd):
         # 환경변수로부터 디바이스 id 불러옴
         self.username = os.getenv("DEVICE_ID", "default_device")
-        self.passwd = passwd
-        self.mqtt = MQTTHandler(self.username, self.passwd, tls = False)
+        self.mqtt = MQTTHandler(self.username, passwd, tls = False)
         # 실제 서비스 시에 tls는 무조건 true
         
         # mqtt 서버에서 기다림 동기적
@@ -113,11 +117,11 @@ class IoTController(QObject):
 
         rc = self.mqtt.status
         if rc is None:
-            return "MQTT connection timeout"
+            return "서버 연결이 끊어졌습니다."
         elif rc == 4:
-            return "Bad username or password"
+            return "계정 정보를 확인해주세요."
         elif rc != 0:
-            return "Connection failed"
+            return "비밀번호를 다시 입력하세요."
         
         self.ready = True
         return "Success"
@@ -154,7 +158,7 @@ class IoTController(QObject):
                     self.stop()
                     return "failed get image"
                 continue
-            else :
+            else:
                 cam_check = 0
 
             # cv2에서의 read는 스레드 세이프하지 않아 현재 루프의 프레임을 복사해 전달
@@ -232,10 +236,15 @@ class IoTController(QObject):
         self.running = False
         if self.capture:
             self.capture.release()
-        self.mqtt.client.loop_stop()
-        self.mqtt.client.disconnect()
+        if self.mqtt:
+            self.mqtt.client.loop_stop()
+            self.mqtt.client.disconnect()
         if self.sensor:
             self.sensor.stop()
+        self.elapsed_time = 0
+        self.valid_time = 0
+        self.elapsedTimeChanged.emit(0)
+        self.validTimeChanged.emit(0)
         self.stopped.emit()
 
     def mqtt_callback(self, message):
@@ -273,6 +282,7 @@ class IoTManager(QObject):
     validTimeChanged = Signal()
     sensorValueChanged = Signal(float, float, float, float)
     lowEngagement = Signal(bool)
+    stopped = Signal()
 
     def __init__(self):
         super().__init__()
@@ -286,11 +296,7 @@ class IoTManager(QObject):
 
     def createController(self):
         if self._controller:
-            self._controller.stop()
-            self._thread.quit()
-            self._thread.wait()
-            self._controller.deleteLater()
-            self._thread.deleteLater()
+            self.destroyController()
 
         self._thread = QThread()
         self._controller = IoTController()
@@ -311,7 +317,7 @@ class IoTManager(QObject):
             self.tryLogin(self._passwd)
 
     def destroyController(self):
-        if self._controller:
+        if self._controller and self._controller.running:
             self._controller.stop()
         if self._thread:
             self._thread.quit()
@@ -321,14 +327,10 @@ class IoTManager(QObject):
         if self._thread:
             self._thread.deleteLater()
 
-    def recreateController(self):
-        self.destroyController()
-        self.createController()
-
     @Slot()
     def reconnectDevice(self):
         print("[INFO] Reconnecting IoTController...")
-        self.recreateController()
+        self.createController()
 
     @Slot(float)
     def onElapsedTimeChanged(self, value):
@@ -344,7 +346,7 @@ class IoTManager(QObject):
 
     @Slot()
     def onControllerStopped(self):
-        self.recreateController()
+        self.createController()
 
     @Property(float, notify=targetTimeChanged)
     def targetTime(self):
@@ -377,4 +379,9 @@ class IoTManager(QObject):
 
     @Slot()
     def stop(self):
+      self._elapsed_time = 0
+      self._valid_time = 0
+      self.elapsedTimeChanged.emit()
+      self.validTimeChanged.emit()
+      if self._controller:
         self._controller.stop()

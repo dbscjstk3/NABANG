@@ -7,6 +7,8 @@ Rectangle {
     height: 72
     color: "#ffffff"
     radius: 90
+
+    property int fontSize: 40
     property alias text: buttonText.text
     property color textColor: "#fe7709"
     property color backgroundColor: "#ffffff"
@@ -16,7 +18,7 @@ Rectangle {
         id: buttonText
         anchors.centerIn: parent
         color: root.textColor
-        font.pixelSize: 40
+        font.pixelSize: fontSize
         horizontalAlignment: Text.AlignHCenter
         font.styleName: "Bold"
     }

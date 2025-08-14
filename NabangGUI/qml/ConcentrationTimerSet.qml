@@ -4,10 +4,9 @@ import QtQuick.Layouts
 
 Item {
     id: root
-
     width: parent.width
     height: parent.height
-    
+
     property int hours: 0
     property int minutes: 0
     property bool controllerReady: false
@@ -19,7 +18,7 @@ Item {
     readonly property int displayMinutes: Math.floor((Math.abs(timeDiff) % 3600) / 60)
     readonly property int displaySeconds: Math.floor(Math.abs(timeDiff) % 60)
     readonly property real validPercentage: targetTime > 0 ? (iotManager.validTime / targetTime) * 100 : 0
-    
+
     // Connections for controller state
     Connections {
         target: iotManager
@@ -33,16 +32,16 @@ Item {
         }
     }
 
+    // Wheels for hours and minutes
     Row {
+        id: wheelRow
         anchors.left: parent.left
-	anchors.leftMargin: 20
-	anchors.verticalCenter: parent.verticalCenter
-        
-	spacing: 20
+        anchors.leftMargin: 20
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 20
 
-        // Hours column (label + wheel)
         Column {
-            spacing: 30  // Increased spacing so the label doesn't overlap
+            spacing: 10
             width: 120
             anchors.verticalCenter: parent.verticalCenter
 
@@ -52,7 +51,6 @@ Item {
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
                 width: parent.width
-                bottomPadding: 4 // extra breathing room below text
             }
 
             ListView {
@@ -84,7 +82,7 @@ Item {
                         text: index < 10 ? "0" + index : index
                         font.pixelSize: isSelected ? 28 : 18
                         font.bold: isSelected
-                        color: isSelected ? "#FE7709" : "#666666"
+                        color: isSelected ? "#a855f7" : "#777777"
                         opacity: isSelected ? 1.0 : 0.6
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -98,9 +96,8 @@ Item {
             }
         }
 
-        // Minutes column (label + wheel)
         Column {
-            spacing: 30
+            spacing: 10
             width: 120
             anchors.verticalCenter: parent.verticalCenter
 
@@ -110,7 +107,6 @@ Item {
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
                 width: parent.width
-                bottomPadding: 4
             }
 
             ListView {
@@ -142,7 +138,7 @@ Item {
                         text: index < 10 ? "0" + index : index
                         font.pixelSize: isSelected ? 28 : 18
                         font.bold: isSelected
-                        color: isSelected ? "#FE7709" : "#666666"
+                        color: isSelected ? "#a855f7" : "#777777"
                         opacity: isSelected ? 1.0 : 0.6
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -156,26 +152,27 @@ Item {
             }
         }
     }
-    
+
     // Digital timer
     Rectangle {
         id: timerDisplayContainer
         anchors.right: parent.right
         anchors.rightMargin: 20
         anchors.verticalCenter: parent.verticalCenter
-        width: 150
-        height: 50
-        color: "#f0f0f0"
-        border.color: "#FE7709"
+        width: 200
+        height: 100
+        color: "#00000000"
+        border.color: "#a855f7"
         border.width: 2
         radius: 5
+        z: 1
 
         Text {
             id: timerDisplay
             anchors.centerIn: parent
             font.pixelSize: 40
             font.bold: true
-            color: "#FE7709"
+            color: "#a855f7"
             text: {
                 var h = displayHours < 10 ? "0" + displayHours : displayHours
                 var m = displayMinutes < 10 ? "0" + displayMinutes : displayMinutes
@@ -184,11 +181,11 @@ Item {
             }
         }
     }
-    
+
     // Progress bar and percentage
     Column {
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 50
+        anchors.bottomMargin: 100
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 10
         Rectangle {
@@ -198,7 +195,7 @@ Item {
             Rectangle {
                 width: parent.width * (validPercentage / 100)
                 height: parent.height
-                color: "#FE7709"
+                color: "#a855f7"
             }
         }
         Text {
@@ -207,7 +204,7 @@ Item {
             text: validPercentage.toFixed(0) + "%"
             font.pixelSize: 20
             font.bold: true
-            color: "#FE7709"
+            color: "#a855f7"
         }
         Connections {
             target: iotManager
@@ -217,35 +214,57 @@ Item {
         }
     }
 
-
     // Start and stop buttons
     Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
-        spacing: 10
+        id: buttonRow
+        anchors.horizontalCenter: wheelRow.horizontalCenter
+        anchors.top: wheelRow.bottom
+        anchors.topMargin: 20
+        spacing: 20
+        z: 2
 
-        Button {
+        NabangButton {
             text: "공부 시작"
+            border.color: controllerReady ? ColorStyle.greenDark : ColorStyle.greyDark1
+            border.width: 2
+            textColor: controllerReady ? ColorStyle.greenDark : ColorStyle.greyDark1
+            width: 100
+            height: 50
+            radius: 10
+            fontSize: 20
+
             enabled: controllerReady && targetTime > 0
             onClicked: {
-                console.log("QML Start pressed. hours=", root.hours, "minutes=", root.minutes, "targetTime=", root.targetTime)
+                console.log("QML Start pressed. hours=", root.hours, "minutes=", root.minutes, "targetTime=", root.targetTime, "controllerReady=", controllerReady)
                 iotManager.targetTime = root.targetTime
                 iotManager.startMainLoop()
                 controllerReady = false
             }
         }
-        Button {
+        NabangButton {
             text: "공부 중단"
-            onClicked: iotManager.stop()
-            root.hours = 0
-            root.minutes = 0
+            border.color: controllerReady ? ColorStyle.greyDark1 : ColorStyle.pinkyRed
+            border.width: 2
+            color: controllerReady ? "#FFFFFF" : ColorStyle.pinkyRed
+            textColor: controllerReady ? ColorStyle.greyDark1 : "#FFFFFF"
+            width: 100
+            height: 50
+            radius: 10
+            fontSize: 20
+
+            onClicked: {
+                console.log("QML Stop pressed")
+                iotManager.stop()
+                root.hours = 0
+                root.minutes = 0
+            }
         }
     }
-    
+
     // Controller status
     Text {
         id: statusText
+        visible: false
         anchors.top: parent.top
         anchors.topMargin: 20
         anchors.horizontalCenter: parent.horizontalCenter
@@ -253,5 +272,4 @@ Item {
         color: controllerReady ? "green" : "red"
         text: controllerReady ? "Controller Ready" : "Controller Initializing or Stopped"
     }
-}
 }

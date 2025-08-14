@@ -19,6 +19,7 @@ Item {
         width: 638
         height: 498
         color: "#ffffff"
+        z: 1
 
         Text {
             id: text1
@@ -36,6 +37,7 @@ Item {
         width: 638
         height: 553
         color: "#ffffff"
+        z: 1
 
         Text {
             id: text3
@@ -55,6 +57,17 @@ Item {
             font.pixelSize: 32
             anchors.horizontalCenterOffset: 1
             placeholderText: qsTr("비밀번호를 입력하세요.")
+            echoMode: TextInput.Password
+
+            Component.onCompleted: {
+                QtGui.QGuiApplication.inputMethod().show()
+            }
+
+            onActiveFocusChanged: {
+                if (activeFocus) {
+                    Qt.inputMethod.show();
+                }
+            }
         }
     }
 
@@ -65,6 +78,7 @@ Item {
         iconSource: "qrc:/images/back.png"
         enabled: true
         onClicked: loginRegisterButtonClicked()
+        z: 2
     }
 
     Text {
@@ -76,6 +90,7 @@ Item {
         font.pixelSize: 24
         horizontalAlignment: Text.AlignHCenter
         font.bold: true
+        z: 2
     }
 
     Text {
@@ -85,20 +100,25 @@ Item {
         font.pixelSize: 40
         visible: root.showError
         opacity: root.showError ? 1 : 0
-        horizontalAlignment: Text.AlignHCenter
         anchors.horizontalCenter: parent.horizontalCenter
+        y: 120
+        z: 3
 
         // Shake animation
-        SequentialAnimation on x {
-            loops: 1
+        SequentialAnimation {
+            id: shakeAnimation
             running: root.showError
-            NumberAnimation { to: x + 10; duration: 50 }
-            NumberAnimation { to: x - 10; duration: 50 }
-            NumberAnimation { to: x + 10; duration: 50 }
-            NumberAnimation { to: x - 10; duration: 50 }
-            NumberAnimation { to: x +  0; duration: 50 }
+            loops: 1
+            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x + 20; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x - 40; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x + 40; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x - 20; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x; duration: 50 }
         }
-        y: 120
+
+        Behavior on opacity {
+            NumberAnimation { duration: 200 }
+        }
     }
 
     Connections {
@@ -106,7 +126,7 @@ Item {
         function onLoginResult(success, message){
             if (success) {
                 console.log("Login OK:", message)
-		screenLoader.source = "qrc:/qml/AppMainScreen.qml"
+        screenLoader.source = "qrc:/qml/AppMainScreen.qml"
             } else {
                 root.showError = true
                 errorMessage.text = message
@@ -134,6 +154,7 @@ Item {
         textColor: "#ffffff"
         enabled: true
         onClicked: iotManager.tryLogin(textField2.text)
+        z: 2
     }
 
     NabangRoundButton {
@@ -144,6 +165,7 @@ Item {
         anchors.horizontalCenterOffset: 417
         enabled: true
         onClicked: pwFindButtonClicked()
+        z: 2
     }
 
     Text {
@@ -155,6 +177,7 @@ Item {
         font.pixelSize: 24
         horizontalAlignment: Text.AlignHCenter
         font.bold: true
+        z: 2
     }
 
 }

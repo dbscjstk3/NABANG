@@ -58,11 +58,11 @@ Item {
 
     NabangButton {
         id: button_guest
+        visible: false
         anchors.horizontalCenter: parent.horizontalCenter
         y: 462
         width: 456
         height: 72
-        visible: true
         text: qsTr("게스트 모드 접속")
         backgroundColor: "#f8f098"
         enabled: true

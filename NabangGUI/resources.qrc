@@ -105,6 +105,7 @@
         <file>qml/LoginScreen.qml</file>
         <file>qml/MenuView.qml</file>
         <file>qml/NabangButton.qml</file>
+        <file>qml/NabangInfo.qml</file>
         <file>qml/NabangRoundButton.qml</file>
         <file>qml/PowerSwitch.qml</file>
         <file>qml/QrCode_PWFind.qml</file>
