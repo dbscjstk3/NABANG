@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-gradient-to-b from-purple-50 via-violet-100 to-violet-200">
     <!-- Hero Section -->
     <div class="relative overflow-hidden">
-      <div class="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-60 pb-36">
+      <div class="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-52 pb-44">
         <!-- Logo & Brand -->
         <div class="text-center mb-16">
           <h1 class="text-3xl md:text-5xl font-black text-gray-700 mb-6 leading-tight tracking-tighter">
