@@ -967,7 +967,6 @@ onMounted(() => {
 onUnmounted(() => {
   wsController && wsController.close()
 })
-*/
 
 // 1분마다 now indicator 리렌더
 setInterval(() => {}, 60000)
