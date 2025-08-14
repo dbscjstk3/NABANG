@@ -73,9 +73,16 @@ function connect(onMessage, onStatus) {
   return { close: () => ws.close() }
 }
 
+// 일일 요약: [date_from, date_to] (YYYY-MM-DD)
+async function getDailySummary(deviceId, { dateFrom, dateTo }) {
+  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}`;
+  return await getJSON(url);
+}
+
 const RealtimeService = {
   getSessionsWindow,
   connect,
+  getDailySummary,
 }
 
 export default RealtimeService
