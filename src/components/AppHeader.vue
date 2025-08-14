@@ -1,16 +1,17 @@
 <template>
-  <header class="bg-white shadow-sm sticky top-0 z-50">
+  <header class="bg-white sticky top-0 z-50">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-14">
         <div class="flex items-center space-x-6">
           <router-link to="/">
-          <div class="flex items-center space-x-0">
+          <div class="flex items-center">
             <img
               alt="나방 로고"
-              class="w-9 h-9 object-contain filter "
+              class="w-9 h-9 object-contain filter hover:brightness-110 transition-all duration-300"
+              style="filter: brightness(0) saturate(100%) invert(27%) sepia(51%) saturate(2878%) hue-rotate(250deg) brightness(104%) contrast(97%);"
               src="/images/nabang-logo.png"
             />
-            <div class="text-xl font-bold text-orange-500">
+            <div class="text-xl font-bold text-black">
               나방
             </div>
           </div>
@@ -19,22 +20,22 @@
           <!-- Desktop Navigation -->
           <nav class="hidden lg:flex space-x-14 absolute left-1/2 transform -translate-x-1/2">
             <router-link
-              :class="{ 'text-orange-500 font-semibold': currentPage === 'StudyRoom' }"
-              class="text-gray-700 hover:text-orange-500 font-medium transition-colors whitespace-nowrap text-md"
+              :class="{ 'text-black font-semibold': currentPage === 'StudyRoom' }"
+              class="text-gray-700 hover:text-purple-800 font-medium transition-colors whitespace-nowrap text-md"
               to="/study-room"
             >
               내 공부방
             </router-link>
             <router-link
-              :class="{ 'text-orange-500 font-semibold': currentPage === 'Study' }"
-              class="text-gray-700 hover:text-orange-500 font-medium transition-colors whitespace-nowrap text-md"
+              :class="{ 'text-black font-semibold': currentPage === 'Study' }"
+              class="text-gray-700 hover:text-purple-800 font-medium transition-colors whitespace-nowrap text-md"
               to="/study"
             >
               스터디
             </router-link>
             <router-link
-              :class="{ 'text-orange-500 font-semibold': currentPage === 'Ranking' }"
-              class="text-gray-700 hover:text-orange-500 font-medium transition-colors whitespace-nowrap text-md"
+              :class="{ 'text-black font-semibold': currentPage === 'Ranking' }"
+              class="text-gray-700 hover:text-purple-800 font-medium transition-colors whitespace-nowrap text-md"
               to="/ranking"
             >
               랭킹
@@ -48,13 +49,13 @@
           <div class="sm:hidden flex items-center">
             <div v-if="isLoggedIn" class="flex items-center space-x-2">
               <span class="text-gray-700 text-sm font-medium">{{ user.nickname }}</span>
-              <button class="text-orange-500 hover:text-orange-600 transition-colors text-sm font-medium" @click="$emit('logout')">
+              <button class="text-orange-500 hover:text-purple-800 transition-colors text-sm font-medium" @click="$emit('logout')">
                 로그아웃
               </button>
             </div>
             <router-link
               v-else
-              class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-1.5 rounded-full font-medium transition-colors text-sm shadow-md hover:shadow-lg"
+              class="bg-orange-500 hover:text-purple-800 text-white px-4 py-1.5 rounded-full font-medium transition-colors text-sm shadow-md hover:shadow-lg"
               to="/login"
             >
               로그인
@@ -65,13 +66,13 @@
           <div class="hidden sm:flex items-center min-w-[180px] justify-end">
             <div v-if="isLoggedIn" class="flex items-center space-x-3">
               <span class="text-gray-700 whitespace-nowrap text-sm font-medium">{{ user.nickname }}님</span>
-              <button class="text-orange-500 hover:text-orange-600 transition-colors whitespace-nowrap text-sm font-medium" @click="$emit('logout')">
+              <button class="text-orange-500 hover:text-purple-800 transition-colors whitespace-nowrap text-sm font-medium" @click="$emit('logout')">
                 로그아웃
               </button>
             </div>
             <router-link
               v-else
-              class="text-gray-700 hover:text-orange-500 font-medium transition-colors whitespace-nowrap text-md"
+              class="text-gray-700 hover:text-purple-800 font-medium transition-colors whitespace-nowrap text-md"
               to="/login"
             >
               로그인
