@@ -1,111 +1,102 @@
 <template>
-  <div class="h-screen bg-gray-900 flex flex-col">
-    <!-- Header -->
-    <div class="bg-gray-800 shadow-md px-4 py-2 flex justify-between items-center border-b border-gray-700">
+  <div class="fixed inset-0 bg-gray-900 flex flex-col" style="z-index: 100;">
+    <!-- Header - 고정 높이 -->
+    <div class="h-14 bg-gray-800 shadow-md px-4 flex justify-between items-center border-b border-gray-700"
+      style="z-index: 1000; position: relative;">
       <!-- 좌측: 스터디룸 정보 -->
-      <div class="text-white">
-        <h1 class="text-lg font-bold">{{ studyInfo.title || '스터디룸' }}</h1>
-        <p class="text-sm opacity-80">
+      <div class="text-white flex-1 min-w-0">
+        <h1 class="text-base font-bold truncate">{{ studyInfo.title || '스터디룸' }}</h1>
+        <p class="text-xs opacity-80 truncate">
           호스트: {{ studyInfo.hostNickname || '호스트' }} |
           참여인원: {{ studyInfo.currentParticipants || 1 }}/{{ studyInfo.maxParticipants || 4 }}
         </p>
       </div>
 
       <!-- 우측: 버튼들 -->
-      <div class="flex space-x-2">
-        <button
-            v-if="isHost"
-            @click="finishStudyRoom"
-            :disabled="isFinishing"
-            class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-        >
+      <div class="flex space-x-2 flex-shrink-0">
+        <button v-if="isHost" @click="finishStudyRoom" :disabled="isFinishing"
+          class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded text-sm">
           {{ isFinishing ? '종료 중...' : '종료하기' }}
         </button>
-        <button
-            @click="leaveStudyRoom"
-            :disabled="isLeaving"
-            class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
+        <button @click="leaveStudyRoom" :disabled="isLeaving"
+          class="bg-red-500 hover:bg-red-600 text-white px-3 py-0 rounded text-sm">
           {{ isLeaving ? '나가는 중...' : '나가기' }}
         </button>
-        <!-- 채팅 토글 버튼 -->
-        <button
-            @click="toggleChat"
-            class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-lg transition-colors flex items-center space-x-2 relative"
-        >
+        <!-- 채팅 토글 버튼 - 강제로 보이게 -->
+        <button @click="toggleChat"
+          class="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-3 rounded-lg text-base font-bold border-4 border-red-500 shadow-lg"
+          style="min-width: 100px; z-index: 9999; position: relative;">
           <span>💬</span>
-          <span>채팅</span>
-          <span v-if="!isChatVisible && unreadMessageCount > 0" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+          <span>{{ isChatVisible ? '채팅닫기' : '채팅열기' }}</span>
+          <span v-if="!isChatVisible && unreadMessageCount > 0"
+            class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
             {{ unreadMessageCount > 9 ? '9+' : unreadMessageCount }}
           </span>
         </button>
       </div>
     </div>
 
-    <!-- Main Content Area -->
-    <div class="flex-1 flex">
+    <!-- Main Content Area - 나머지 전체 높이 -->
+    <div class="flex-1 flex" style="height: calc(100vh - 4rem);">
       <!-- Main Focus Area -->
-      <div class="flex-1 p-2">
+      <div class="flex-1 p-2" style="height: 100%; overflow: hidden;">
         <!-- Focus Cards Container -->
-        <div class="h-full flex flex-col">
-          <!-- Current User Focus Card -->
-          <div class="bg-gray-800 rounded-lg shadow-lg p-3 flex items-center justify-center border border-gray-700 mb-2">
-            <div class="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mr-3">
-              <span class="text-lg">🦋</span>
+        <div class="flex flex-col" style="height: 100%;">
+          <!-- Current User Focus Card - 고정 높이 -->
+          <div class="bg-gray-800 rounded-lg shadow-lg p-2 flex items-center border border-gray-700 mb-1"
+            style="height: 60px;">
+            <div class="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center mr-2">
+              <span class="text-xs">🦋</span>
             </div>
             <div class="flex-1">
-              <h3 class="text-sm font-bold text-white mb-1">{{ currentUser.nickname }} (나)</h3>
+              <h3 class="text-xs font-bold text-white mb-1">{{ currentUser.nickname }} (나)</h3>
 
               <!-- Focus Score -->
               <div class="flex items-center space-x-2">
                 <div class="text-center">
-                  <div class="text-lg font-bold text-orange-400">{{ myFocusScore }}점</div>
+                  <div class="text-xs font-bold text-orange-400">{{ myFocusScore }}점</div>
                   <div class="text-xs text-gray-400">집중도</div>
                 </div>
 
                 <!-- Progress Bar -->
-                <div class="flex-1 bg-gray-700 rounded-full h-2">
-                  <div
-                      class="bg-orange-500 h-2 rounded-full transition-all duration-500"
-                      :style="{ width: `${myFocusScore}%` }"
-                  ></div>
+                <div class="flex-1 bg-gray-700 rounded-full h-1">
+                  <div class="bg-orange-500 h-2 rounded-full transition-all duration-500"
+                    :style="{ width: `${myFocusScore}%` }"></div>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- Other Participants Focus Cards -->
-          <div class="flex-1">
-            <h4 class="text-sm font-bold text-white mb-2">다른 참여자들</h4>
-            <div class="flex space-x-2 overflow-x-auto pb-2">
-              <div
-                  v-for="participant in participants"
-                  :key="participant.id"
-                  class="bg-gray-800 rounded-lg shadow-lg p-2 flex flex-col items-center justify-center border border-gray-700 min-w-[140px] flex-shrink-0"
-              >
-                <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center mb-2">
-                  <span class="text-sm">{{ participant.emoji }}</span>
+          <div class="flex-1" style="height: calc(100% - 70px); overflow: hidden;">
+            <h4 class="text-xs font-bold text-white mb-1" style="height: 20px;">다른 참여자들</h4>
+            <div class="flex space-x-2 overflow-x-auto" style="height: calc(100% - 25px); max-height: 100px;">
+              <div v-for="participant in participants" :key="participant.id"
+                class="bg-gray-800 rounded-lg shadow-lg p-1 flex flex-col items-center justify-center border border-gray-700 min-w-[100px] flex-shrink-0"
+                style="height: 90px;">
+                <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center mb-1">
+                  <span class="text-xs">{{ participant.emoji }}</span>
                 </div>
-                <h3 class="text-xs font-bold text-white mb-1 text-center">{{ participant.name }}</h3>
+                <h3 class="text-xs font-bold text-white mb-1 text-center truncate w-full" style="height: 16px;">{{
+                  participant.name }}</h3>
 
                 <!-- Focus Score -->
-                <div class="text-center mb-2">
-                  <div class="text-sm font-bold text-purple-400">{{ participant.focusScore || 0 }}점</div>
+                <div class="text-center mb-1" style="height: 30px;">
+                  <div class="text-xs font-bold text-purple-400">{{ participant.focusScore || 0 }}점</div>
                   <div class="text-xs text-gray-400">집중도</div>
                 </div>
 
                 <!-- Progress Bar -->
-                <div class="w-full bg-gray-700 rounded-full h-1">
-                  <div
-                      class="bg-purple-500 h-1 rounded-full transition-all duration-500"
-                      :style="{ width: `${participant.focusScore || 0}%` }"
-                  ></div>
+                <div class="w-full bg-gray-700 rounded-full" style="height: 4px;">
+                  <div class="bg-purple-500 h-1 rounded-full transition-all duration-500"
+                    :style="{ width: `${participant.focusScore || 0}%` }"></div>
                 </div>
               </div>
 
               <!-- Empty State -->
-              <div v-if="participants.length === 0" class="bg-gray-800 rounded-lg shadow-lg p-2 flex flex-col items-center justify-center border border-gray-700 min-w-[140px] flex-shrink-0">
-                <div class="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center mb-2">
+              <div v-if="participants.length === 0"
+                class="bg-gray-800 rounded-lg shadow-lg p-1.5 flex flex-col items-center justify-center border border-gray-700 min-w-[120px] flex-shrink-0">
+                <div class="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center mb-1">
                   <span class="text-sm text-gray-400">👥</span>
                 </div>
                 <h3 class="text-xs font-bold text-gray-400 mb-1 text-center">대기 중</h3>
@@ -117,13 +108,10 @@
       </div>
 
       <!-- Chat Area (토글 가능) -->
-      <div
-          v-show="isChatVisible"
-          class="w-80 bg-white border-l border-gray-200 flex flex-col max-h-full transition-all duration-300 ease-in-out"
-          :class="{ 'animate-slide-in': isChatVisible }"
-      >
+      <div v-if="isChatVisible" class="w-64 bg-white border-l border-gray-200 flex flex-col"
+        style="height: 100%; overflow: hidden; flex-shrink: 0;">
         <!-- Chat Header -->
-        <div class="p-2 border-b border-gray-200 flex justify-between items-center">
+        <div class="p-1.5 border-b border-gray-200 flex justify-between items-center" style="height: 50px;">
           <div>
             <h3 class="font-bold text-gray-800 text-sm">💬 채팅</h3>
             <div class="text-xs mt-1" :class="isConnected ? 'text-green-600' : 'text-red-600'">
@@ -131,10 +119,7 @@
             </div>
           </div>
           <!-- 채팅창 닫기 버튼 -->
-          <button
-              @click="toggleChat"
-              class="text-gray-500 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100"
-          >
+          <button @click="toggleChat" class="text-gray-500 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
@@ -142,11 +127,7 @@
         </div>
 
         <!-- Chat Messages -->
-        <div
-            ref="chatContainer"
-            class="flex-1 overflow-y-auto p-2 space-y-2"
-            style="max-height: 300px;"
-        >
+        <div ref="chatContainer" class="overflow-y-auto p-1.5 space-y-1" style="height: calc(100% - 90px);">
           <div v-for="message in chatMessages" :key="message.id" class="space-y-2">
             <div class="flex space-x-2">
               <div class="flex-1">
@@ -167,21 +148,13 @@
         </div>
 
         <!-- Chat Input -->
-        <div class="p-2 border-t border-gray-200 flex-shrink-0">
+        <div class="p-1.5 border-t border-gray-200" style="height: 40px;">
           <form @submit.prevent="sendMessage" class="flex space-x-1">
-            <input
-                v-model="newMessage"
-                type="text"
-                placeholder="메시지를 입력하세요..."
-                class="flex-1 px-2 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-xs"
-                maxlength="500"
-                :disabled="!isConnected"
-            >
-            <button
-                type="submit"
-                :disabled="!newMessage.trim() || !isConnected"
-                class="bg-orange-500 hover:bg-orange-600 text-white px-2 py-1 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs"
-            >
+            <input v-model="newMessage" type="text" placeholder="메시지를 입력하세요..."
+              class="flex-1 px-2 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-xs"
+              maxlength="500" :disabled="!isConnected">
+            <button type="submit" :disabled="!newMessage.trim() || !isConnected"
+              class="bg-orange-500 hover:bg-orange-600 text-white px-2 py-1 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs">
               전송
             </button>
           </form>
@@ -249,7 +222,7 @@ const isFinishing = ref(false)
 // 호스트 여부 확인
 const isHost = computed(() => {
   return currentUser.value.id == studyInfo.value.hostId ||
-      currentUser.value.nickname === studyInfo.value.hostNickname
+    currentUser.value.nickname === studyInfo.value.hostNickname
 })
 
 // API에서 스터디 정보 가져오는 함수
@@ -462,7 +435,7 @@ let focusUpdateInterval = null
 const updateInterval = ref(null)
 
 // 채팅 토글 상태
-const isChatVisible = ref(false)
+const isChatVisible = ref(true)
 const unreadMessageCount = ref(0)
 
 // 헤더 자동 숨김 상태
@@ -471,7 +444,9 @@ let hideHeaderTimer = null
 
 // 채팅 토글 함수
 const toggleChat = () => {
+  console.log('채팅 토글 클릭됨, 현재 상태:', isChatVisible.value)
   isChatVisible.value = !isChatVisible.value
+  console.log('채팅 토글 후 상태:', isChatVisible.value)
 
   // 채팅창을 열었을 때 읽지 않은 메시지 카운트 초기화
   if (isChatVisible.value) {
@@ -863,3 +838,31 @@ onUnmounted(() => {
   stopRealTimeUpdate()
 })
 </script>
+
+<style scoped>
+/* 전체 페이지 고정 */
+body,
+html {
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* 채팅 메시지만 스크롤 가능 */
+.overflow-y-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e0 transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar {
+  width: 4px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb {
+  background-color: #cbd5e0;
+  border-radius: 2px;
+}
+</style>
