@@ -1,14 +1,12 @@
 <template>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <h1 class="text-3xl font-bold text-gray-800 mb-8">🏆 랭킹</h1>
-
     <!-- Weekly Challenges -->
     <ChallengeProgress class="mb-8" />
 
     <!-- Real-time Ranking -->
     <div class="bg-white rounded-2xl shadow-lg p-6">
       <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">⚡ 실시간 랭킹</h2>
+        <h2 class="text-xl font-bold text-gray-800">실시간 랭킹</h2>
         <div class="text-sm text-gray-500">
           총 {{ totalUsers }}명 중 {{ startRank }}-{{ endRank }}위
         </div>
@@ -36,21 +34,16 @@
             </tr>
           </thead>
           <tbody>
-            <tr 
-              v-for="(rank, index) in paginatedRanking" 
-              :key="rank.key" 
-              class="border-b border-gray-100 hover:bg-orange-50 transition-colors"
-            >
+            <tr v-for="(rank, index) in paginatedRanking" :key="rank.key"
+              class="border-b border-gray-100 hover:bg-orange-50 transition-colors">
               <!-- 등수 -->
               <td class="py-4 px-4">
                 <div class="flex items-center">
                   <span v-if="getRealIndex(index) < 3" class="text-2xl mr-2">
                     {{ ['🥇', '🥈', '🥉'][getRealIndex(index)] }}
                   </span>
-                  <span
-                    class="font-bold text-lg"
-                    :class="getRealIndex(index) < 3 ? 'text-orange-600' : 'text-gray-700'"
-                  >
+                  <span class="font-bold text-lg"
+                    :class="getRealIndex(index) < 3 ? 'text-orange-600' : 'text-gray-700'">
                     {{ getRealIndex(index) + 1 }}
                   </span>
                 </div>
@@ -83,51 +76,34 @@
       <div class="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
         <!--이전/처음-->
         <div class="flex items-center space-x-2">
-          <button 
-            @click="goToPage(1)"
-            :disabled="currentPage === 1"
-            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
+          <button @click="goToPage(1)" :disabled="currentPage === 1"
+            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
             처음
           </button>
-          <button 
-            @click="previousPage"
-            :disabled="currentPage === 1"
-            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
+          <button @click="previousPage" :disabled="currentPage === 1"
+            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
             이전
           </button>
         </div>
 
         <!--페이지 번호-->
         <div class="flex items-center space-x-1">
-          <button 
-            v-for="page in visiblePages" 
-            :key="page"
-            @click="goToPage(page)"
-            class="px-4 py-2 rounded-lg font-medium transition-colors"
-            :class="page === currentPage ? 
-              'bg-orange-500 text-white shadow-md' : 
-              'text-gray-700 hover:bg-gray-100 border border-gray-300'"
-          >
+          <button v-for="page in visiblePages" :key="page" @click="goToPage(page)"
+            class="px-4 py-2 rounded-lg font-medium transition-colors" :class="page === currentPage ?
+              'bg-orange-500 text-white shadow-md' :
+              'text-gray-700 hover:bg-gray-100 border border-gray-300'">
             {{ page }}
           </button>
         </div>
 
         <!-- 다음/ 마지막 -->
         <div class="flex items-center space-x-2">
-          <button 
-            @click="nextPage"
-            :disabled="currentPage === totalPages"
-            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
+          <button @click="nextPage" :disabled="currentPage === totalPages"
+            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
             다음
           </button>
-          <button 
-            @click="goToPage(totalPages)"
-            :disabled="currentPage === totalPages"
-            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
+          <button @click="goToPage(totalPages)" :disabled="currentPage === totalPages"
+            class="px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
             마지막
           </button>
         </div>
@@ -157,11 +133,11 @@ const itemsPerPage = 10
 // 티어 매핑 (백엔드 enum → 한글/이모지)
 // ※ 현재 FastAPI 랭킹 응답에는 tier/nickname이 없으니, 프런트에서 임시 매핑/기본값 처리
 const TIER_MAP = {
-  EGG:         { label: '알',     emoji: '🥚' },
+  EGG: { label: '알', emoji: '🥚' },
   CATERPILLAR: { label: '애벌레', emoji: '🐛' },
-  PUPA:        { label: '번데기', emoji:  '🟠' },
-  MOTH:        { label: '나방',   emoji: '🦋' },
-  QUEEN:       { label: '팅커벨',     emoji: '🧚‍♀️✨' },
+  PUPA: { label: '번데기', emoji: '🟠' },
+  MOTH: { label: '나방', emoji: '🦋' },
+  QUEEN: { label: '팅커벨', emoji: '🧚‍♀️✨' },
 }
 
 const minutesToHours = (m) => Math.round((Number(m || 0) / 60) * 10) / 10

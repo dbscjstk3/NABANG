@@ -3,10 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <h1 class="text-3xl font-bold text-gray-800">📚 스터디</h1>
-      <button 
-        @click="showCreateStudy = true"
-        class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-      >
+      <button @click="showCreateStudy = true"
+        class="bg-purple-500 hover:bg-purple-600 text-white px-6 py-3 rounded-lg font-medium transition-colors">
         스터디 생성하기
       </button>
     </div>
@@ -16,22 +14,15 @@
       <div class="flex flex-col sm:flex-row gap-4">
         <div class="flex-1">
           <div class="relative">
-            <input 
-              v-model="searchKeyword"
-              @keyup.enter="searchStudyRooms"
-              type="text" 
-              placeholder="스터디룸 제목을 검색하세요..."
-              class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent text-lg"
-            >
+            <input v-model="searchKeyword" @keyup.enter="searchStudyRooms" type="text" placeholder="스터디룸 제목을 검색하세요..."
+              class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-lg">
             <div class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400">
               🔍
             </div>
           </div>
         </div>
-        <button 
-          @click="searchStudyRooms"
-          class="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-lg font-medium transition-colors"
-        >
+        <button @click="searchStudyRooms"
+          class="bg-purple-500 hover:bg-purple-600 text-white px-8 py-3 rounded-lg font-medium transition-colors">
           검색
         </button>
       </div>
@@ -45,40 +36,24 @@
           <div class="space-y-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">스터디룸 제목</label>
-              <input 
-                v-model="newStudy.title"
-                type="text" 
+              <input v-model="newStudy.title" type="text"
                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                placeholder="스터디룸 제목을 입력하세요"
-                required
-              >
+                placeholder="스터디룸 제목을 입력하세요" required>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">참여자 수</label>
-              <input 
-                v-model="newStudy.maxParticipants"
-                type="number" 
-                min="2"
-                max="20"
+              <input v-model="newStudy.maxParticipants" type="number" min="2" max="20"
                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                placeholder="최대 참여자 수"
-                required
-              >
+                placeholder="최대 참여자 수" required>
             </div>
           </div>
           <div class="flex space-x-4 mt-6">
-            <button 
-              type="button"
-              @click="showCreateStudy = false"
-              class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-3 rounded-lg font-medium transition-colors"
-            >
+            <button type="button" @click="showCreateStudy = false"
+              class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-3 rounded-lg font-medium transition-colors">
               취소
             </button>
-            <button 
-              type="submit"
-              :disabled="isCreating"
-              class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
+            <button type="submit" :disabled="isCreating"
+              class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
               {{ isCreating ? '생성 중...' : '생성하기' }}
             </button>
           </div>
@@ -99,7 +74,8 @@
 
     <!-- Study List -->
     <div v-if="studyList.length > 0" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-for="study in studyList" :key="study.id" class="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+      <div v-for="study in studyList" :key="study.id"
+        class="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow">
         <h3 class="text-xl font-bold text-gray-800 mb-2">{{ study.title }}</h3>
         <div class="space-y-2 mb-4">
           <p class="text-gray-600">
@@ -109,20 +85,17 @@
             <span class="font-medium">생성일:</span> {{ formatDate(study.createdAt) }}
           </p>
         </div>
-        <button 
-          @click="joinStudy(study)"
+        <button @click="joinStudy(study)"
           :disabled="study.currentParticipants >= study.maxParticipants || joiningStudyId === study.id"
-          class="w-full py-3 rounded-lg font-medium transition-colors"
-          :class="study.currentParticipants >= study.maxParticipants ? 
-            'bg-gray-300 text-gray-500 cursor-not-allowed' : 
-            joiningStudyId === study.id ? 
-            'bg-orange-400 text-white cursor-not-allowed' :
-            'bg-purple-500 hover:bg-purple-600 text-white'"
-        >
-          {{ 
-            study.currentParticipants >= study.maxParticipants ? '참여 불가 (정원 초과)' : 
-            joiningStudyId === study.id ? '참여 중...' :
-            '스터디룸 참여하기' 
+          class="w-full py-3 rounded-lg font-medium transition-colors" :class="study.currentParticipants >= study.maxParticipants ?
+            'bg-gray-300 text-gray-500 cursor-not-allowed' :
+            joiningStudyId === study.id ?
+              'bg-orange-400 text-white cursor-not-allowed' :
+              'bg-purple-500 hover:bg-purple-600 text-white'">
+          {{
+            study.currentParticipants >= study.maxParticipants ? '참여 불가 (정원 초과)' :
+              joiningStudyId === study.id ? '참여 중...' :
+                '스터디룸 참여하기'
           }}
         </button>
       </div>
@@ -137,11 +110,8 @@
       <p class="text-gray-600 mb-6">
         {{ hasSearched ? '다른 키워드로 검색해보세요.' : '첫 번째 스터디룸을 만들어보세요!' }}
       </p>
-      <button 
-        v-if="!hasSearched"
-        @click="showCreateStudy = true"
-        class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-      >
+      <button v-if="!hasSearched" @click="showCreateStudy = true"
+        class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-medium transition-colors">
         스터디룸 생성하기
       </button>
     </div>
@@ -234,7 +204,7 @@ const loadStudyRooms = async () => {
 const searchStudyRooms = async () => {
   hasSearched.value = true
   isLoading.value = true
-  
+
   try {
     const keyword = searchKeyword.value.trim()
     const res = await api.get('/studyroom', {
@@ -242,7 +212,7 @@ const searchStudyRooms = async () => {
     })
     const payload = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.result ?? [])
     studyList.value = transformStudyData(payload)
-    
+
   } catch (error) {
     console.error('스터디룸 검색 실패:', error)
     studyList.value = []
@@ -254,7 +224,7 @@ const searchStudyRooms = async () => {
 // 성공 메시지 표시 함수
 const showSuccessNotification = () => {
   showSuccessMessage.value = true
-  
+
   // 3초 후 메시지 숨기기
   setTimeout(() => {
     showSuccessMessage.value = false
@@ -267,9 +237,9 @@ const createStudy = async () => {
     alert('모든 필드를 입력해주세요.')
     return
   }
-  
+
   isCreating.value = true
-  
+
   try {
     const requestData = {
       title: newStudy.title.trim(),
@@ -289,7 +259,7 @@ const createStudy = async () => {
     hasSearched.value = false
     searchKeyword.value = ''
     await loadStudyRooms()
-    
+
   } catch (error) {
     console.error('🔍 스터디 생성 실패 상세:', error.response?.data || error.message) // 상세 에러 로그
     if (error.response?.status === 401) {
@@ -318,7 +288,7 @@ const joinStudy = async (study) => {
   }
 
   joiningStudyId.value = study.id // 참여 중 상태 표시
-  
+
   try {
     console.log('스터디 참여 시도:', study.id)
     console.log('사용 중인 토큰:', token ? '토큰 있음' : '토큰 없음')
@@ -350,12 +320,12 @@ const joinStudy = async (study) => {
 // 날짜 포맷팅
 const formatDate = (dateString) => {
   if (!dateString) return ''
-  
+
   const date = new Date(dateString)
   const now = new Date()
   const diffTime = now - date
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
-  
+
   if (diffDays === 0) {
     return '오늘'
   } else if (diffDays === 1) {
