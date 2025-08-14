@@ -1,25 +1,25 @@
 <template>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="grid lg:grid-cols-3 gap-8">
+    <div class="grid lg:grid-cols-4 gap-8">
       <!-- Left Column - User Info & Study Button -->
       <div class="lg:col-span-1">
         <!-- User Profile Card -->
-        <div class="bg-white rounded-3xl shadow-lg p-8 mb-6 text-center border border-gray-100">
-          <div class="w-24 h-24 bg-gradient-to-br from-orange-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4">
+        <div class="bg-white rounded-3xl shadow-lg p-6 mb-4 text-center border border-gray-100">
+          <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
             <span class="text-white text-4xl">{{ getTierEmoji(user.tier) }}</span>
           </div>
-          <h3 class="text-2xl font-bold text-gray-800 mb-1">{{ user.nickname }}</h3>
-          <p class="text-orange-600 font-semibold text-lg mb-4">{{ user.tier }}</p>
+          <h3 class="text-xl font-bold text-gray-800 mb-1">{{ user.nickname }}</h3>
+          <p class="text-orange-600 font-semibold text-base mb-3">{{ user.tier }}</p>
 
           <!-- Experience Bar -->
           <div class="mb-6">
-            <div class="flex justify-between text-sm text-gray-600 mb-2">
+            <div class="flex justify-between text-sm text-gray-600 mb-1">
               <span>경험치</span>
               <span>{{ user.exp }}/{{ user.maxExp }}</span>
             </div>
-            <div class="bg-gray-100 rounded-full h-4 overflow-hidden">
+            <div class="bg-purple-100 rounded-full h-4 overflow-hidden">
               <div
-                class="bg-gradient-to-r from-orange-400 to-orange-500 h-4 rounded-full transition-all duration-500"
+                class="bg-gradient-to-r from-purple-400 to-purple-500 h-4 rounded-full transition-all duration-500"
                 :style="`width: ${user.expPercent}%`"
               ></div>
             </div>
@@ -28,10 +28,10 @@
           <!-- Study Button -->
           <button
             @click="toggleStudy"
-            class="w-full py-4 rounded-2xl font-bold text-xl mb-4 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+            class="w-full py-3 rounded-2xl font-bold text-xl mb-4 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
             :class="isStudying ?
               'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white' :
-              'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white'"
+              'bg-purple-100 border border-purple-300'"
           >
             {{ isStudying ? '공부 중' : '공부하기' }}
           </button>
@@ -144,7 +144,7 @@
                 :key="q"
                 @click="sendQuickMessage(q)"
                 :disabled="isLoadingAI"
-                class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+                class="bg-purple-300 hover:bg-purple-500 text-black px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
               >
                 {{ q }}
               </button>
@@ -158,12 +158,12 @@
                 :disabled="isLoadingAI"
                 type="text"
                 placeholder="메시지를 입력하세요..."
-                class="flex-1 bg-white border border-emerald-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent disabled:opacity-50"
+                class="flex-1 bg-white border border-purple-400 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent disabled:opacity-50"
               />
               <button
                 @click="sendMessage"
                 :disabled="isLoadingAI || !newMessage.trim()"
-                class="bg-emerald-500 hover:bg-emerald-600 disabled:bg-gray-300 text-white p-2 rounded-xl transition-colors"
+                class="bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 text-white p-2 rounded-xl transition-colors"
               >
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
@@ -175,114 +175,110 @@
       </div>
 
       <!-- Right Column (ALL sections stay inside this col-span-2) -->
-      <div class="lg:col-span-2">
-        <!-- Timeline + Weekly Summary -->
-        <div class="grid md:grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-
-          <!-- TODAY: Real-time Study Timeline -->
-          <div class="bg-white rounded-3xl shadow-lg p-8 border border-gray-100 hover:shadow-xl transition-shadow">
-            <div class="flex items-center justify-between mb-6">
-              <div>
-                <h3 class="text-xl font-bold text-gray-800 flex items-center">
-                  오늘 타임라인
-                  <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
-                        :class="sensorStatus === 'connected' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'">
-                    {{ sensorStatus === 'connected' ? 'LIVE' : 'OFFLINE' }}
-                  </span>
-                </h3>
-                <p class="text-gray-500 mt-1 text-sm">{{ todayLabel }}</p>
-              </div>
-
-              <div class="flex items-center gap-3">
-                <div class="px-3 py-2 rounded-2xl bg-orange-50 border border-orange-100 text-orange-700 text-sm font-semibold">
-                  ⏱️ {{ (todayStudyMinutes/60).toFixed(1) }}h
-                </div>
-                <div class="px-3 py-2 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-sm font-semibold">
-                  🎯 {{ isNaN(todayAvgConcentration) ? 0 : Math.round(todayAvgConcentration) }}%
-                </div>
-              </div>
+      <div class="lg:col-span-3">
+        <!-- Combined Timeline + Weekly Summary -->
+        <div class="bg-white rounded-3xl shadow-lg p-8 mb-8 border border-gray-100 hover:shadow-xl transition-shadow">
+          <!-- Section Header -->
+          <div class="flex items-center justify-between mb-8">
+            <div>
+              <h3 class="text-xl font-bold text-gray-800">📊 학습 현황</h3>
+              <p class="text-gray-500 mt-1 text-sm">오늘 타임라인 & 주간 요약</p>
             </div>
-
-            <!-- time scale -->
-            <div class="mb-2 flex justify-between text-[11px] text-gray-400 font-medium">
-              <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
-            </div>
-
-            <!-- track -->
-            <div class="relative h-8 rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden">
-              <!-- Study Sessions (blocks only for studied spans) -->
-              <div v-for="(s, i) in sessionsToday" :key="i"
-                  class="absolute top-0 bottom-0 rounded-2xl shadow-sm"
-                  :style="{
-                    left: s.leftPct + '%',
-                    width: s.widthPct + '%',
-                    background: 'linear-gradient(90deg,#34d399,#10b981)'
-                  }">
-                <!-- optional focus tint by avg -->
-                <div class="h-full w-full opacity-20"
-                    :style="{ backgroundColor: `rgba(16,185,129,${(s.avgConc || 0)/100})` }"></div>
-              </div>
-
-              <!-- now indicator -->
-              <div class="absolute top-0 bottom-0 w-[2px] bg-blue-500"
-                  :style="{ left: nowPct + '%' }"></div>
-            </div>
-
-            <!-- tiny ticks -->
-            <div class="mt-2 relative">
-              <div class="grid grid-cols-24 gap-0">
-                <div v-for="h in 24" :key="h" class="relative">
-                  <div class="h-2 border-l border-gray-200"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- legend -->
-            <div class="mt-4 flex items-center gap-4 text-xs text-gray-500">
-              <div class="flex items-center gap-2">
-                <span class="inline-block w-3 h-3 rounded bg-emerald-400"></span>
-                <span>공부 구간</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="inline-block w-[2px] h-3 bg-blue-500"></span>
-                <span>현재 시각</span>
-              </div>
+            <div class="flex items-center gap-3">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold"
+            :class="sensorStatus === 'connected' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'">
+        {{ sensorStatus === 'connected' ? 'LIVE' : 'OFFLINE' }}
+      </span>
             </div>
           </div>
 
-          <!-- THIS WEEK: Summary -->
-          <div class="bg-white rounded-3xl shadow-lg p-8 border border-gray-100 hover:shadow-xl transition-shadow">
-            <div class="flex items-center justify-between mb-6">
-              <div>
-                <h3 class="text-xl font-bold text-gray-800">이번주 요약</h3>
-                <p class="text-gray-500 mt-1 text-sm">{{ weekRangeLabel }}</p>
-              </div>
-              <div class="flex items-center gap-3">
-                <div class="px-3 py-2 rounded-2xl bg-blue-50 border border-blue-100 text-blue-700 text-sm font-semibold">
-                  ⏱️ {{ (weekStudyMinutes/60).toFixed(1) }}h
+          <div class="grid lg:grid-cols-3 gap-8">
+            <!-- Left: Today Timeline (2/3 width) -->
+            <div class="lg:col-span-2">
+              <div class="mb-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h4 class="text-lg font-bold text-gray-800">오늘 타임라인</h4>
+                  <div class="flex items-center gap-3">
+                    <div class="px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 text-sm font-semibold">
+                      ⏱️ {{ (todayStudyMinutes/60).toFixed(1) }}h
+                    </div>
+                    <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-sm font-semibold">
+                      🎯 {{ isNaN(todayAvgConcentration) ? 0 : Math.round(todayAvgConcentration) }}%
+                    </div>
+                  </div>
                 </div>
-                <div class="px-3 py-2 rounded-2xl bg-violet-50 border border-violet-100 text-violet-700 text-sm font-semibold">
-                  🎯 {{ isNaN(weekAvgConcentration) ? 0 : Math.round(weekAvgConcentration) }}%
+
+                <!-- Time scale -->
+                <div class="mb-2 flex justify-between text-[11px] text-gray-400 font-medium">
+                  <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+                </div>
+
+                <!-- Timeline track -->
+                <div class="relative h-8 rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden">
+                  <!-- Study Sessions -->
+                  <div v-for="(s, i) in sessionsToday" :key="i"
+                       class="absolute top-0 bottom-0 rounded-2xl shadow-sm"
+                       :style="{
+                left: s.leftPct + '%',
+                width: s.widthPct + '%',
+                background: 'linear-gradient(90deg,#34d399,#10b981)'
+              }">
+                    <div class="h-full w-full opacity-20"
+                         :style="{ backgroundColor: `rgba(16,185,129,${(s.avgConc || 0)/100})` }"></div>
+                  </div>
+
+                  <!-- Now indicator -->
+                  <div class="absolute top-0 bottom-0 w-[2px] bg-blue-500"
+                       :style="{ left: nowPct + '%' }"></div>
+                </div>
+
+                <!-- Legend -->
+                <div class="mt-3 flex items-center gap-4 text-xs text-gray-500">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-block w-3 h-3 rounded bg-emerald-400"></span>
+                    <span>공부 구간</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-block w-[2px] h-3 bg-blue-500"></span>
+                    <span>현재 시각</span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- tiny bars for each day -->
-            <div class="grid grid-cols-7 gap-3">
-              <div v-for="d in weekDays" :key="d.date" class="p-3 rounded-2xl bg-gray-50 border border-gray-100">
-                <div class="text-xs text-gray-500 mb-2 text-center font-medium">{{ d.label }}</div>
-                <div class="h-24 relative">
-                  <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 rounded-t-lg bg-gradient-to-t from-blue-400 to-blue-300"
-                      :style="{ height: d.barHeight + '%' }"></div>
+            <!-- Right: Weekly Summary (1/3 width) -->
+            <div class="lg:col-span-1">
+              <div class="mb-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h4 class="text-lg font-bold text-gray-800">이번주 요약</h4>
+                  <div class="text-xs text-gray-500">{{ weekRangeLabel }}</div>
                 </div>
-                <div class="mt-2 text-center">
-                  <div class="text-[11px] text-gray-500">⏱️ {{ (d.minutes/60).toFixed(1) }}h</div>
-                  <div class="text-[11px] text-gray-500">🎯 {{ Math.round(d.avgConc || 0) }}%</div>
+
+                <div class="flex items-center gap-3 mb-4">
+                  <div class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 text-sm font-semibold">
+                    ⏱️ {{ (weekStudyMinutes/60).toFixed(1) }}h
+                  </div>
+                  <div class="px-3 py-1.5 rounded-xl bg-violet-50 border border-violet-100 text-violet-700 text-sm font-semibold">
+                    🎯 {{ isNaN(weekAvgConcentration) ? 0 : Math.round(weekAvgConcentration) }}%
+                  </div>
+                </div>
+
+                <!-- Weekly bars -->
+                <div class="grid grid-cols-7 gap-2">
+                  <div v-for="d in weekDays" :key="d.date" class="p-2 rounded-xl bg-gray-50 border border-gray-100">
+                    <div class="text-[10px] text-gray-500 mb-1 text-center font-medium">{{ d.label }}</div>
+                    <div class="h-16 relative">
+                      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 rounded-t-md bg-gradient-to-t from-blue-400 to-blue-300"
+                           :style="{ height: d.barHeight + '%' }"></div>
+                    </div>
+                    <div class="mt-1 text-center">
+                      <div class="text-[10px] text-gray-500">{{ (d.minutes/60).toFixed(1) }}h</div>
+                      <div class="text-[9px] text-gray-400">{{ Math.round(d.avgConc || 0) }}%</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-
-            <div class="mt-4 text-[11px] text-gray-400 text-right">* 일일 합계 기준</div>
           </div>
         </div>
 

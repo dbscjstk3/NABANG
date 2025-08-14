@@ -4,14 +4,14 @@
       <div class="flex justify-between items-center h-14">
         <div class="flex items-center space-x-6">
           <router-link to="/">
-          <div class="flex items-center space-x-0">
+          <div class="flex items-center">
             <img
               alt="나방 로고"
               class="w-9 h-9 object-contain filter hover:brightness-110 transition-all duration-300"
               style="filter: brightness(0) saturate(100%) invert(27%) sepia(51%) saturate(2878%) hue-rotate(250deg) brightness(104%) contrast(97%);"
               src="/images/nabang-logo.png"
             />
-            <div class="text-xl font-bold text-purple-500">
+            <div class="text-xl font-bold text-black">
               나방
             </div>
           </div>
