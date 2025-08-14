@@ -1,50 +1,81 @@
-// services/api_fastapi.js
-import app from './api' // 기존 공용 axios 인스턴스
-const API_BASE = '/api/fastapi'
-const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/fastapi/ws'
+// src/services/api_fastapi.js
+const BASE = 'https://i13a101.p.ssafy.io/api/fastapi'
 
-const RealtimeService = {
-  async fetchLatest(deviceId) {
-    const { data } = await app.get(`${API_BASE}/realtime/latest/${encodeURIComponent(deviceId)}`)
-    return data
-  },
+async function getJSON(url) {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  return r.json()
+}
 
-  async sendDecision(deviceId, decision, targetMinutes) {
-    const payload = { device_id: deviceId, decision }
-    if (String(decision).toLowerCase() === 'on') {
-      payload.target_time = parseInt(targetMinutes ?? 0, 10)
+// ✅ 세션 API: /realtime/sessions/{device_id}/window 가 정답
+async function getSessionsWindow(deviceId, hours = 12) {
+  try {
+    return await getJSON(`${BASE}/realtime/sessions/${deviceId}/window?hours=${hours}`)
+  } catch (e) {
+    // 폴백: /realtime/timeseries ... 은 이미 잘 나오고 있으니 그대로 사용
+    const ts = await getJSON(
+      `${BASE}/realtime/timeseries/${deviceId}?hours=${hours}&fill=prev`
+    )
+    return buildSessionsFromTimeseries(ts)
+  }
+}
+
+// timeseries → sessions 폴백 (그대로 사용 가능)
+function buildSessionsFromTimeseries(ts) {
+  const points = (ts.points || []).map(p => ({
+    t: new Date(p.t || p.timestamp || p.time),
+    c: typeof p.concentration === 'number' ? p.concentration : null
+  }))
+
+  const sessions = []
+  let cur = null
+  for (const p of points) {
+    if (p.c == null) {
+      if (cur) { sessions.push(close(cur, cur.last)); cur = null }
+      continue
     }
-    const { data } = await app.post(`${API_BASE}/control/decision`, payload)
-    return data
-  },
+    if (!cur) cur = { start: p.t, last: p.t, sum: 0, cnt: 0 }
+    cur.sum += p.c
+    cur.cnt += 1
+    cur.last = p.t
+  }
+  if (cur) sessions.push(close(cur, cur.last))
 
-  connect(onMessage, onStatus) {
-    let ws = null, reconnectTimer = null, heartbeat = null
-    const open = () => {
-      ws = new WebSocket(WS_URL)
-      ws.onopen = () => {
-        onStatus && onStatus('connected')
-        heartbeat = setInterval(() => { try { ws && ws.send('ping') } catch(e){} }, 25000)
-      }
-      ws.onmessage = (evt) => {
-        try { onMessage && onMessage(JSON.parse(evt.data)) } catch(e){}
-      }
-      ws.onerror = () => onStatus && onStatus('error')
-      ws.onclose = () => {
-        onStatus && onStatus('disconnected')
-        if (heartbeat) clearInterval(heartbeat)
-        reconnectTimer = setTimeout(open, 1500)
-      }
-    }
-    open()
+  function close(s, endTime) {
+    const minutes = Math.max(1, Math.round((endTime - s.start) / 60000) + 1)
+    const avg_concentration = s.cnt ? s.sum / s.cnt : 0
     return {
-      close() {
-        if (reconnectTimer) clearTimeout(reconnectTimer)
-        if (heartbeat) clearInterval(heartbeat)
-        try { ws && ws.close() } catch(e){}
-      }
+      start: s.start.toISOString(),
+      end: endTime.toISOString(),
+      minutes,
+      avg_concentration
     }
   }
+  return { sessions }
+}
+
+// ✅ WebSocket: 백엔드가 /ws (realtime prefix 없음)
+function connect(onMessage, onStatus) {
+  const wsBase = BASE.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
+  const wsUrl = `${wsBase}/ws`  // <-- /realtime/ws 아니고 /ws
+
+  const ws = new WebSocket(wsUrl)
+
+  ws.onopen = () => onStatus && onStatus('connected')
+  ws.onclose = () => onStatus && onStatus('disconnected')
+  ws.onerror = () => onStatus && onStatus('error')
+  ws.onmessage = (ev) => {
+    let data = ev.data
+    try { data = JSON.parse(ev.data) } catch {}
+    onMessage && onMessage(data)
+  }
+
+  return { close: () => ws.close() }
+}
+
+const RealtimeService = {
+  getSessionsWindow,
+  connect,
 }
 
 export default RealtimeService
