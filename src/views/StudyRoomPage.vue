@@ -573,10 +573,86 @@ const generateCalendarDates = () => {
   }
   return dates
 }
-const calendarDates = ref(generateCalendarDates())
+//const calendarDates = ref(generateCalendarDates())
+const calendarDates = ref([])
 const getCurrentMonthYear = () => {
   const now = new Date()
   return now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })
+}
+
+// yyyy-MM 포맷 도우미
+function toYYYYMM(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  return `${y}-${m}`
+}
+
+// 달력 42칸 그리드 생성 (월 데이터 + 앞뒤 채우기)
+function buildMonthGrid(baseDate, dailyMap) {
+  // baseDate: JS Date (해당 월 아무 날짜)
+  const year = baseDate.getFullYear()
+  const month = baseDate.getMonth()
+  const first = new Date(year, month, 1)
+  const last = new Date(year, month + 1, 0)
+  const today = new Date()
+
+  const firstDOW = first.getDay() // 0(일)~6(토)
+  const daysInMonth = last.getDate()
+
+  const grid = []
+
+  // 앞 공백: 이전 달에서 끌어오기
+  const prevLast = new Date(year, month, 0).getDate()
+  for (let i = firstDOW - 1; i >= 0; i--) {
+    const day = prevLast - i
+    const d = new Date(year, month - 1, day)
+    grid.push(makeCell(d, dailyMap, { isCurrentMonth: false }))
+  }
+
+  // 해당 월 일자
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day)
+    grid.push(makeCell(d, dailyMap, { isCurrentMonth: true }))
+  }
+
+  // 뒤 공백 채워서 42칸
+  while (grid.length < 42) {
+    const nextDay = grid.length - (firstDOW + daysInMonth) + 1
+    const d = new Date(year, month + 1, nextDay)
+    grid.push(makeCell(d, dailyMap, { isCurrentMonth: false }))
+  }
+
+  // 오늘/미래 플래그 계산
+  const todayStr = today.toISOString().slice(0,10)
+  grid.forEach(cell => {
+    cell.isToday = (cell.date === todayStr)
+    cell.isFutureDate = (new Date(cell.date) > new Date(todayStr))
+  })
+
+  return grid
+}
+
+// 일일 데이터 -> 셀 생성기
+function makeCell(dateObj, dailyMap, extra) {
+  const dateStr = dateObj.toISOString().slice(0,10) // YYYY-MM-DD
+  const daily = dailyMap.get(dateStr)
+  const hasStudy = !!daily && ((daily.minutes ?? 0) > 0)
+
+  // 집중도(0~10)를 %로 보이고 싶다면 ×10
+  const focusPct = daily?.avg_concentration != null
+    ? Math.round(daily.avg_concentration * 10)
+    : 0
+
+  return {
+    date: dateStr,
+    day: dateObj.getDate(),
+    hasStudy,
+    studyTime: hasStudy ? (+(daily.minutes || 0) / 60).toFixed(1) : 0,
+    focus: hasStudy ? focusPct : 0,
+    isCurrentMonth: !!extra.isCurrentMonth,
+    isToday: false,
+    isFutureDate: false,
+  }
 }
 
 // 공부 상태 알림
@@ -743,6 +819,7 @@ const todayLabel = new Date().toLocaleDateString('ko-KR', {
   weekday: 'short',
 })
 
+
 // 타임라인 표시 데이터
 const sessionsToday = ref([]) // {startMin,endMin,avgConc,leftPct,widthPct}
 const todayStudyMinutes = ref(0)
@@ -758,6 +835,7 @@ const nowPct = computed(() => {
 const weekDays = ref([])
 const weekStudyMinutes = ref(0)
 const weekAvgConcentration = ref(0)
+
 const weekRangeLabel = computed(() => {
   const now = new Date()
   const day = now.getDay()
@@ -800,6 +878,79 @@ function avg(arr) {
   return arr.reduce((a, b) => a + b, 0) / arr.length
 }
 
+function getMonthGridRange(year, month /* 0-based */) {
+  const first = new Date(year, month, 1)
+  const startDow = first.getDay() // 0=일
+  const gridStart = new Date(year, month, 1 - startDow)
+  const gridEnd = new Date(gridStart)
+  gridEnd.setDate(gridStart.getDate() + 41) // 42칸
+  const toYMD = (d) => d.toISOString().slice(0, 10)
+  return { gridStart, gridEnd, fromYMD: toYMD(gridStart), toYMD: toYMD(gridEnd) }
+}
+
+// 월 불러와서 calendarDates 채우기 (API 실패해도 그리드는 채움)
+async function loadMonthCalendar(baseDate = new Date()) {
+  const yyyyMM = toYYYYMM(baseDate)
+  let rows = []
+  try {
+    rows = await RealtimeService.getDailySummaryMonth(deviceId.value, yyyyMM)
+  } catch (_) {
+    rows = []
+  }
+  const dailyMap = toDailyMap(rows)
+  calendarDates.value = buildMonthGrid(baseDate, dailyMap)
+}
+
+function buildWeekFromDaily(byDate, today) {
+  const dayIdx = today.getDay()
+  const start = new Date(today)
+  start.setHours(0, 0, 0, 0)
+  start.setDate(today.getDate() - dayIdx)
+  const labels = ['일', '월', '화', '수', '목', '금', '토']
+
+  const rows = []
+  let totalMin = 0
+  const concW = []
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start)
+    d.setDate(start.getDate() + i)
+    const ymd = d.toISOString().slice(0, 10)
+    const stat = byDate.get(ymd) || { minutes: 0, avg_concentration: null }
+    const minutes = stat.minutes || 0
+    rows.push({
+      date: ymd,
+      label: labels[i],
+      minutes,
+      avgConc: stat.avg_concentration != null ? Math.round((stat.avg_concentration / 10) * 100) : 0,
+    })
+    totalMin += minutes
+    if (stat.avg_concentration != null && minutes > 0) concW.push({ v: stat.avg_concentration, w: minutes })
+  }
+
+  weekDays.value = rows.map((r) => ({
+    ...r,
+    barHeight: Math.min(100, Math.round((r.minutes / (60 * 4)) * 100)), // 4시간=100%
+  }))
+  weekStudyMinutes.value = totalMin
+  const sumW = concW.reduce((a, b) => a + b.w, 0)
+  const sumVW = concW.reduce((a, b) => a + b.v * b.w, 0)
+  const avg10 = sumW ? sumVW / sumW : null
+  weekAvgConcentration.value = avg10 != null ? Math.round((avg10 / 10) * 100) : 0
+}
+
+// API 데이터 → Map(YYYY-MM-DD -> dailyRow)
+function toDailyMap(rows) {
+  const m = new Map()
+  for (const r of rows || []) {
+    // 허용 키: date / day / yyyy-mm-dd
+    const key = r.date || r.day || r['yyyy-mm-dd']
+    if (!key) continue
+    m.set(String(key), r)
+  }
+  return m
+}
+
 // ======================
 //   실시간 수신 핸들러
 // ======================
@@ -822,6 +973,7 @@ const handleSensorMessage = (raw) => {
   sensorData.temperature = finiteNum(s.tmp) ?? 0
   sensorData.humidity = finiteNum(s.humidity) ?? 0
   sensorData.illuminance = finiteNum(s.illuminance) ?? 0
+  sensorData.co2 = finiteNum(s.co2) ?? 0
   lastUpdate.value = new Date()
 
   // 새 샘플 들어오면 1.5초 디바운스로 세션 API 갱신
@@ -845,14 +997,12 @@ function safeParse(s) {
 // ========================
 async function fetchSessionsFromAPI(hours = 12) {
   const data = await RealtimeService.getSessionsWindow(deviceId.value, hours)
-  // data.sessions: [{ start, end, minutes, avg_concentration(0~10) }, ...]
   let totalMin = 0
   const concList = []
 
   sessionsToday.value = (data.sessions || []).map((s) => {
     const start = new Date(s.start)
     const end = new Date(s.end)
-
     const startMin = start.getHours() * 60 + start.getMinutes()
     const endMin = end.getHours() * 60 + end.getMinutes()
     const leftPct = (startMin / 1440) * 100
@@ -860,25 +1010,14 @@ async function fetchSessionsFromAPI(hours = 12) {
 
     totalMin += s.minutes || 0
 
-    // 평균 집중도: 0~10 → 프론트에서 ×10 = 0~100
-    const avg100 =
-      typeof s.avg_concentration === 'number' ? s.avg_concentration * 10 : 0
-    if (s.avg_concentration != null && s.minutes) {
-      concList.push({ val: avg100, w: s.minutes })
-    }
+    const avg100 = typeof s.avg_concentration === 'number' ? s.avg_concentration * 10 : 0 // 0~10 -> %
 
-    return {
-      startMin,
-      endMin,
-      leftPct,
-      widthPct,
-      avgConc: avg100,
-    }
+    if (s.avg_concentration != null && s.minutes) concList.push({ val: avg100, w: s.minutes })
+
+    return { startMin, endMin, leftPct, widthPct, avgConc: avg100 }
   })
 
   todayStudyMinutes.value = totalMin
-
-  // 가중 평균(분 가중)
   const sumW = concList.reduce((a, b) => a + b.w, 0)
   const sumVW = concList.reduce((a, b) => a + b.val * b.w, 0)
   todayAvgConcentration.value = sumW ? sumVW / sumW : 0
@@ -895,9 +1034,8 @@ function onLiveSampleArrived() {
 //   마운트 / 언마운트
 // ========================
 let wsController = null
-onMounted(() => {
+onMounted(async () => {
   // 주간 요약(더미) + 초기 세션
-  fetchWeeklySummary()
   fetchSessionsFromAPI(12)
   
   // 차트 데이터 생성
@@ -905,6 +1043,9 @@ onMounted(() => {
 
   // 웹소켓 연결 (api_fastapi.js)
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
+
+  await loadMonthCalendar(new Date())
+  updateMiniFocusGraph()
 })
 
 onUnmounted(() => {
