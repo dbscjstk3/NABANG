@@ -1036,6 +1036,7 @@ function onLiveSampleArrived() {
 let wsController = null
 onMounted(async () => {
   // 주간 요약(더미) + 초기 세션
+  fetchWeeklySummary()
   fetchSessionsFromAPI(12)
   
   // 차트 데이터 생성
