@@ -7,11 +7,12 @@ async function getJSON(url) {
   return r.json()
 }
 
-// 세션 API (있으면 사용)
+// ✅ 세션 API: /realtime/sessions/{device_id}/window 가 정답
 async function getSessionsWindow(deviceId, hours = 12) {
   try {
-    return await getJSON(`${BASE}/realtime/sessions/${deviceId}?hours=${hours}`)
+    return await getJSON(`${BASE}/realtime/sessions/${deviceId}/window?hours=${hours}`)
   } catch (e) {
+    // 폴백: /realtime/timeseries ... 은 이미 잘 나오고 있으니 그대로 사용
     const ts = await getJSON(
       `${BASE}/realtime/timeseries/${deviceId}?hours=${hours}&fill=prev`
     )
@@ -19,7 +20,7 @@ async function getSessionsWindow(deviceId, hours = 12) {
   }
 }
 
-// timeseries → sessions 폴백
+// timeseries → sessions 폴백 (그대로 사용 가능)
 function buildSessionsFromTimeseries(ts) {
   const points = (ts.points || []).map(p => ({
     t: new Date(p.t || p.timestamp || p.time),
@@ -53,9 +54,11 @@ function buildSessionsFromTimeseries(ts) {
   return { sessions }
 }
 
-// WebSocket 연결
+// ✅ WebSocket: 백엔드가 /ws (realtime prefix 없음)
 function connect(onMessage, onStatus) {
-  const wsUrl = `${BASE.replace('http', 'ws')}/ws/auth`
+  const wsBase = BASE.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
+  const wsUrl = `${wsBase}/ws`  // <-- /realtime/ws 아니고 /ws
+
   const ws = new WebSocket(wsUrl)
 
   ws.onopen = () => onStatus && onStatus('connected')
