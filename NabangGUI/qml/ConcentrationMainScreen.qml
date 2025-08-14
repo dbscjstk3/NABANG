@@ -16,11 +16,13 @@ Item {
     // Display label: countdown or overflow (+ss)
     Text {
         id: timerLabel
-        x: 400
-        y: 80
+        anchors.right: parent.right
+        anchors.rightMargin: 100
+        anchors.verticalCenter: parent.verticalCenter
+        z: 1
         font.pixelSize: 48
-        color: "#FE7709"
-        text: Qt.binding(function() {
+        color: "#a855f7"
+        text: {
             var target = iotManager.targetTime
             var elapsed = iotManager.elapsedTime
             var remaining = Math.max(0, target - elapsed)
@@ -33,7 +35,7 @@ Item {
             var mmS = mm < 10 ? "0" + mm : "" + mm
             var ssS = ss < 10 ? "0" + ss : "" + ss
             return sign + hhS + ":" + mmS + ":" + ssS
-        })
+        }
     }
 
     // Progress bar at bottom showing valid_time / target_time
@@ -41,32 +43,33 @@ Item {
         id: barBg
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 20
+        height: 40
         anchors.bottom: parent.bottom
+        visible: iotManager.elapsedTime > 0 && iotManager.targetTime > 0
         color: "#e0e0e0"
 
         Rectangle {
             id: barFill
             height: parent.height
-            width: Qt.binding(function() {
+            width: {
                 var target = iotManager.targetTime
                 if (target <= 0) return 0
                 var percent = Math.min(1.0, iotManager.validTime / target)
                 return parent.width * percent
-            })
-            color: "#FE7709"
+            }
+            color: "#a855f7"
         }
 
         Text {
             id: percentageText
             anchors.centerIn: parent
-            text: Qt.binding(function() {
+            text: {
                 var target = iotManager.targetTime
                 if (target <= 0) return "0%"
                 var percent = Math.min(100.0, (iotManager.validTime / target) * 100)
-                return percent.toFixed(0) + "%"
-            })
-            font.pixelSize: 16
+                return percent.toFixed(1) + "%"
+            }
+            font.pixelSize: 32
             font.bold: true
             color: "white"
         }
@@ -163,6 +166,15 @@ Item {
             if (iotManager.validTime >= iotManager.targetTime * 0.9) {
                 congrats.visible = true
             }
+            picker.hours = 0
+            picker.minutes = 0
+            picker.controllerReady = true
+        }
+        function onElapsedTimeChanged() {
+            console.log("Elapsed Time updated:", iotManager.elapsedTime)
+        }
+        function onValidTimeChanged() {
+            console.log("Valid Time updated:", iotManager.validTime)
         }
     }
 }

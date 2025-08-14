@@ -18,26 +18,26 @@ Item {
         Text {
             id: tempText
             font.pixelSize: 24
-            color: "#FE7709"
-            text: "Temperature: 0.00 °C"
+            color: "#a855f7"
+            text: "온도: 0.00 °C"
         }
         Text {
             id: humidText
             font.pixelSize: 24
-            color: "#FE7709"
-            text: "Humidity: 0.00 %"
+            color: "#a855f7"
+            text: "습도: 0.00 %"
         }
         Text {
             id: lightText
             font.pixelSize: 24
-            color: "#FE7709"
-            text: "Illuminance: 0.00 lux"
+            color: "#a855f7"
+            text: "빛: 0.00 lux"
         }
         Text {
             id: co2Text
             font.pixelSize: 24
-            color: "#FE7709"
-            text: "CO2: 0.00 ppm"
+            color: "#a855f7"
+            text: "CO₂: 0.00 ppm"
         }
 
         Connections {
@@ -59,7 +59,7 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: 80
         font.pixelSize: 48
-        color: "#FE7709"
+        color: "#a855f7"
         text: {
             var remaining = Math.max(0, iotManager.targetTime - iotManager.elapsedTime)
             var sign = iotManager.elapsedTime > iotManager.targetTime ? "+" : ""
@@ -79,10 +79,10 @@ Item {
         id: barBg
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 20
+        height: 40
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 50
         color: "#e0e0e0"
+        visible: iotManager.elapsedTime > 0 && iotManager.targetTime > 0
 
         Rectangle {
             id: barFill
@@ -92,7 +92,7 @@ Item {
                 var percent = Math.min(1.0, iotManager.validTime / iotManager.targetTime)
                 return parent.width * percent
             }
-            color: "#FE7709"
+            color: "#a855f7"
         }
 
         Text {
@@ -101,9 +101,9 @@ Item {
             text: {
                 if (iotManager.targetTime <= 0) return "0%"
                 var percent = Math.min(100.0, (iotManager.validTime / iotManager.targetTime) * 100)
-                return percent.toFixed(0) + "%"
+                return percent.toFixed(1) + "%"
             }
-            font.pixelSize: 16
+            font.pixelSize: 32
             font.bold: true
             color: "white"
         }
@@ -157,7 +157,7 @@ Item {
             anchors.centerIn: parent
             text: "Congratulations!"
             font.pixelSize: 64
-            color: "#FE7709"
+            color: "#a855f7"
             scale: 0
         }
         SequentialAnimation on visible {

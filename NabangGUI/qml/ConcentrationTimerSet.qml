@@ -9,7 +9,8 @@ Item {
 
     property int hours: 0
     property int minutes: 0
-    property bool controllerReady: false
+    property bool controllerReady: true
+    property bool running: false
 
     readonly property int delegateHeight: 40
     readonly property real targetTime: hours * 3600 + minutes * 60
@@ -24,11 +25,22 @@ Item {
         target: iotManager
         function onStopped() {
             console.log("QML: IoTController stopped and recreated")
-            controllerReady = true
+            root.hours = 0
+            root.minutes = 0
+            root.controllerReady = true
+            root.running = false
+            timerDisplay.text = "00:00:00"
+            percentageText.text = "0%"
         }
         function onLoginResult(success, message) {
             console.log("QML: Login result:", success, message)
-            controllerReady = success
+            root.controllerReady = success
+        }
+        function onLowEngagement(isLow) {
+            console.log("QML: Low engagement:", isLow)
+        }
+        function onElapsedTimeChanged() {
+            root.running = iotManager.elapsedTime > 0 && iotManager.targetTime > 0
         }
     }
 
@@ -59,7 +71,7 @@ Item {
                 height: 150
                 model: 24
                 snapMode: ListView.SnapToItem
-                interactive: true
+                interactive: !root.running // Disable when running
                 highlightFollowsCurrentItem: true
                 highlightMoveDuration: 150
                 preferredHighlightBegin: (height - delegateHeight) / 2
@@ -75,7 +87,7 @@ Item {
                 delegate: Item {
                     width: parent.width
                     height: root.delegateHeight
-                    readonly property bool isSelected: hoursView.currentIndex === index
+                    readonly property bool isSelected: hoursView.currentIndex == index
 
                     Text {
                         anchors.centerIn: parent
@@ -90,6 +102,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
+                        enabled: !root.running
                         onClicked: hoursView.currentIndex = index
                     }
                 }
@@ -115,7 +128,7 @@ Item {
                 height: 150
                 model: 60
                 snapMode: ListView.SnapToItem
-                interactive: true
+                interactive: !root.running // Disable when running
                 highlightFollowsCurrentItem: true
                 highlightMoveDuration: 150
                 preferredHighlightBegin: (height - delegateHeight) / 2
@@ -131,7 +144,7 @@ Item {
                 delegate: Item {
                     width: parent.width
                     height: root.delegateHeight
-                    readonly property bool isSelected: minutesView.currentIndex === index
+                    readonly property bool isSelected: minutesView.currentIndex == index
 
                     Text {
                         anchors.centerIn: parent
@@ -146,6 +159,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
+                        enabled: !root.running
                         onClicked: minutesView.currentIndex = index
                     }
                 }
@@ -153,34 +167,34 @@ Item {
         }
     }
 
-    // Digital timer
-    Rectangle {
-        id: timerDisplayContainer
-        anchors.right: parent.right
-        anchors.rightMargin: 20
-        anchors.verticalCenter: parent.verticalCenter
-        width: 200
-        height: 100
-        color: "#00000000"
-        border.color: "#a855f7"
-        border.width: 2
-        radius: 5
-        z: 1
+    // Deprecated: Digital timer
+    // Rectangle {
+    //     id: timerDisplayContainer
+    //     anchors.right: parent.right
+    //     anchors.rightMargin: 20
+    //     anchors.verticalCenter: parent.verticalCenter
+    //     width: 200
+    //     height: 100
+    //     color: "#00000000"
+    //     border.color: "#a855f7"
+    //     border.width: 2
+    //     radius: 5
+    //     z: 1
 
-        Text {
-            id: timerDisplay
-            anchors.centerIn: parent
-            font.pixelSize: 40
-            font.bold: true
-            color: "#a855f7"
-            text: {
-                var h = displayHours < 10 ? "0" + displayHours : displayHours
-                var m = displayMinutes < 10 ? "0" + displayMinutes : displayMinutes
-                var s = displaySeconds < 10 ? "0" + displaySeconds : displaySeconds
-                return (timeDiff >= 0 ? "" : "+") + h + ":" + m + ":" + s
-            }
-        }
-    }
+    //     Text {
+    //         id: timerDisplay
+    //         anchors.centerIn: parent
+    //         font.pixelSize: 40
+    //         font.bold: true
+    //         color: "#a855f7"
+    //         text: {
+    //             var h = displayHours < 10 ? "0" + displayHours : displayHours
+    //             var m = displayMinutes < 10 ? "0" + displayMinutes : displayMinutes
+    //             var s = displaySeconds < 10 ? "0" + displaySeconds : displaySeconds
+    //             return (timeDiff >= 0 ? "" : "+") + h + ":" + m + ":" + s
+    //         }
+    //     }
+    // }
 
     // Progress bar and percentage
     Column {
@@ -225,38 +239,42 @@ Item {
 
         NabangButton {
             text: "공부 시작"
-            border.color: controllerReady ? ColorStyle.greenDark : ColorStyle.greyDark1
+            border.color: root.running || targetTime <= 0 ? ColorStyle.greyDark1 : ColorStyle.greenDark
             border.width: 2
-            textColor: controllerReady ? ColorStyle.greenDark : ColorStyle.greyDark1
+            textColor: root.running || targetTime <= 0 ? ColorStyle.greyDark1 : ColorStyle.greenDark
             width: 100
             height: 50
             radius: 10
             fontSize: 20
-
-            enabled: controllerReady && targetTime > 0
+            enabled: !root.running && targetTime > 0
             onClicked: {
                 console.log("QML Start pressed. hours=", root.hours, "minutes=", root.minutes, "targetTime=", root.targetTime, "controllerReady=", controllerReady)
                 iotManager.targetTime = root.targetTime
                 iotManager.startMainLoop()
-                controllerReady = false
+                root.running = true
+                root.controllerReady = false
             }
         }
         NabangButton {
             text: "공부 중단"
-            border.color: controllerReady ? ColorStyle.greyDark1 : ColorStyle.pinkyRed
+            border.color: root.running ? ColorStyle.pinkyRed : ColorStyle.greyDark1
             border.width: 2
-            color: controllerReady ? "#FFFFFF" : ColorStyle.pinkyRed
-            textColor: controllerReady ? ColorStyle.greyDark1 : "#FFFFFF"
+            color: root.running ? ColorStyle.pinkyRed : "#FFFFFF"
+            textColor: root.running ? "#FFFFFF" : ColorStyle.greyDark1
             width: 100
             height: 50
             radius: 10
             fontSize: 20
-
+            enabled: true
             onClicked: {
                 console.log("QML Stop pressed")
                 iotManager.stop()
                 root.hours = 0
                 root.minutes = 0
+                root.running = false
+                root.controllerReady = true
+                timerDisplay.text = "00:00:00"
+                percentageText.text = "0%"
             }
         }
     }
@@ -271,5 +289,8 @@ Item {
         font.pixelSize: 16
         color: controllerReady ? "green" : "red"
         text: controllerReady ? "Controller Ready" : "Controller Initializing or Stopped"
+    }
+    Component.onCompleted: {
+        console.log("ConcentrationTimerSet initialized, controllerReady:", controllerReady)
     }
 }

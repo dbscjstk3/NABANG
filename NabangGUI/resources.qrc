@@ -116,6 +116,7 @@
         <file>qml/TopBar.qml</file>
         <file>qml/App.qml</file>
         <file>qml/DeviceView.qml</file>
+        <file>images/smart-things-noauth.png</file>
         <file>images/smart-things.png</file>
         <file>qml/qmldir</file>
         <file>qml/qtquickcontrols2.conf</file>

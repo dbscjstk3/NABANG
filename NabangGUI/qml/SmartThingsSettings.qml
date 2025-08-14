@@ -18,13 +18,12 @@ Item {
             horizontalAlignment: Text.AlignHCenter
         }
 
-        ColorizedImage {
+        Image {
             id: smartthingsIcon
-            source: "qrc:/images/smart-things.png"
+            source: SmartThingsClient.patValid ? "qrc:/images/smart-things.png" : "qrc:/images/smart-things-noauth.png"
             width: 50 * scaleFactor
             height: 50 * scaleFactor
             fillMode: Image.PreserveAspectFit
-            color: SmartThingsClient.patValid ? "#ffffff" : "#808080"
             anchors.horizontalCenter: parent.horizontalCenter
         }
 

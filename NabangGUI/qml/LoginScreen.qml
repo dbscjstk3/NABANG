@@ -59,10 +59,6 @@ Item {
             placeholderText: qsTr("비밀번호를 입력하세요.")
             echoMode: TextInput.Password
 
-            Component.onCompleted: {
-                QtGui.QGuiApplication.inputMethod().show()
-            }
-
             onActiveFocusChanged: {
                 if (activeFocus) {
                     Qt.inputMethod.show();
