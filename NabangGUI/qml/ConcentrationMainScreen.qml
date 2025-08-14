@@ -13,26 +13,27 @@ Item {
         x: 20
     }
 
-    // Display label: either countdown or overflow +ss
+    // Display label: countdown or overflow (+ss)
     Text {
         id: timerLabel
-        x: 400; y: 80
+        x: 400
+        y: 80
         font.pixelSize: 48
-        text: {
-            var target = picker.hours * 3600 + picker.minutes * 60;
-            var elapsed = controller.elapsed;
-            var remaining = Math.max(0, target - elapsed);
-            var sign = elapsed > target ? "+" : "";
-            var t = elapsed > target ? (elapsed - target) : remaining;
-            // format hh:mm:ss
-            var hh = Math.floor(t / 3600);
-            var mm = Math.floor((t % 3600) / 60);
-            var ss = Math.floor(t % 60);
-            var hhS = hh < 10 ? "0" + hh: "" + hh;
-            var mmS = mm < 10 ? "0" + mm: "" + mm;
-            var ssS = ss < 10 ? "0" + ss: "" + ss;
-            return sign + hhS + ":" + mmS + ":" + ssS;
-        }
+        color: "#FE7709"
+        text: Qt.binding(function() {
+            var target = iotManager.targetTime
+            var elapsed = iotManager.elapsedTime
+            var remaining = Math.max(0, target - elapsed)
+            var sign = elapsed > target ? "+" : ""
+            var t = elapsed > target ? (elapsed - target) : remaining
+            var hh = Math.floor(t / 3600)
+            var mm = Math.floor((t % 3600) / 60)
+            var ss = Math.floor(t % 60)
+            var hhS = hh < 10 ? "0" + hh : "" + hh
+            var mmS = mm < 10 ? "0" + mm : "" + mm
+            var ssS = ss < 10 ? "0" + ss : "" + ss
+            return sign + hhS + ":" + mmS + ":" + ssS
+        })
     }
 
     // Progress bar at bottom showing valid_time / target_time
@@ -42,23 +43,36 @@ Item {
         anchors.right: parent.right
         height: 20
         anchors.bottom: parent.bottom
-        color:"#ddd"
+        color: "#e0e0e0"
 
         Rectangle {
             id: barFill
             height: parent.height
-            width: {
-                var target = picker.hours * 3600 + picker.minutes * 60
-                if (target<=0)
-                    return 0
-                var percent = Math.min(1.0, controller.valid / target);
-                return parent.width * percent;
-            }
-            color: "#fe7709"
+            width: Qt.binding(function() {
+                var target = iotManager.targetTime
+                if (target <= 0) return 0
+                var percent = Math.min(1.0, iotManager.validTime / target)
+                return parent.width * percent
+            })
+            color: "#FE7709"
+        }
+
+        Text {
+            id: percentageText
+            anchors.centerIn: parent
+            text: Qt.binding(function() {
+                var target = iotManager.targetTime
+                if (target <= 0) return "0%"
+                var percent = Math.min(100.0, (iotManager.validTime / target) * 100)
+                return percent.toFixed(0) + "%"
+            })
+            font.pixelSize: 16
+            font.bold: true
+            color: "white"
         }
     }
 
-    // Alert overlay: red gradient + text (shows briefly when alertReceived)
+    // Alert overlay: red gradient + text (shows briefly when lowEngagement)
     Rectangle {
         id: alertOverlay
         anchors.fill: parent
@@ -66,14 +80,8 @@ Item {
         z: 100
         opacity: 0.0
         gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: "#00ff0000"
-            } // initially transparent
-            GradientStop {
-                position: 1.0
-                color: "#00ff0000"
-            }
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: "#ff0000" }
         }
         Text {
             anchors.centerIn: parent
@@ -88,15 +96,14 @@ Item {
             }
         }
 
-        // show briefly on alert
-        onVisibleChanged: if (visible) {
-            opacity = 0.8
-            Qt.callLater(function(){
+        Timer {
+            id: alertTimer
+            interval: 3000
+            running: alertOverlay.visible
+            onTriggered: {
                 alertOverlay.opacity = 0.0
-                Qt.callLater(function(){
-                    alertOverlay.visible=false
-                })
-            })
+                alertOverlay.visible = false
+            }
         }
     }
 
@@ -138,20 +145,24 @@ Item {
                 duration: 1500
             }
             ScriptAction {
-                script: congrats.visible=false
+                script: congrats.visible = false
             }
         }
     }
 
-    // React to controller signals
+    // React to iotManager signals
     Connections {
-        target: controller
-        onAlertReceived: {
-            // show red overlay for a moment
-            alertOverlay.visible = true
+        target: iotManager
+        function onLowEngagement(isLow) {
+            if (isLow) {
+                alertOverlay.visible = true
+                alertOverlay.opacity = 0.8
+            }
         }
-        onFinished: {
-            congrats.visible = true
+        function onStopped() {
+            if (iotManager.validTime >= iotManager.targetTime * 0.9) {
+                congrats.visible = true
+            }
         }
     }
 }

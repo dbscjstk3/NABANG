@@ -1,4 +1,4 @@
-from PySide6.QtCore import QObject, Signal, Slot, QThread, Property
+from PySide6.QtCore import QObject, Signal, Slot, QThread, Property, QTimer, QMetaObject, Qt
 from script.edge_ai.ai_engine import AIEngine
 from script.mqtt.mqtt_client import MQTTHandler
 from script.evaluate.evaluator import Evaluator
@@ -9,6 +9,7 @@ import os
 from adafruit_servokit import ServoKit
 import busio
 import board
+import threading
 
 # 전역으로 한 번만 초기화 (필요 최소)
 _i2c = busio.I2C(board.SCL, board.SDA)
@@ -41,24 +42,57 @@ def move_servo(angle: float, channel: int = 0) -> None:
 class IoTController(QObject):
     elapsedTimeChanged = Signal(float)
     validTimeChanged = Signal(float)
-    sensorValueChanged = Signal(dict)
-    lowEngagement = Signal(dict)
+    sensorValueChanged = Signal(float, float, float, float)
+    lowEngagement = Signal(bool)
     stopped = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.capture = cv2.VideoCapture(0)
-        self.ai = AIEngine()
-        self.eval = Evaluator()
-        self.sensor = SensorReader(port='/dev/ttyUSB0')
+        
+        self.capture = None
+        self.ai = None
+        self.eval = None
+        self.sensor = None
         
         self.running = False
         self.ready = False
+
         self._last_sensor_value = {}
         self._last_sensor_update = 0
 
-        move_servo(180)
+        try:
+            move_servo(180)
+        except Exception:
+            pass
     
+    @Slot()
+    def init_hardware(self):
+        try:
+            self.capture = cv2.VideoCapture(0)
+            self.ai = AIEngine()
+            self.eval = Evaluator()
+            self.sensor = SensorReader(port='/dev/ttyUSB0')
+            
+            self.ready = True
+            move_servo(180)
+            print("Hardware initialized in IoTController thread.")
+        except Exception as e:
+            print(f"[ERROR] Failed to initialized hardware in IoTController thread: {e}")
+            self.ready = False
+
+    @Slot()
+    def start(self, target_time):
+        if not self.ready:
+            print("[WARNING] IoTContoller is not ready.")
+            return
+        if self.running:
+            print("[WARNING] IoTController is already running.")
+            return
+
+        self.running = True
+        threading.Thread(target=self.main_loop, args=(target_time,), daemon=True).start()
+        print("[INFO] IoTController started.")
+
     # qt에서 호출 입력된 비밀번호와 함께 호출
     # qt에서는 만드시 init 이후에 set_mqtt를 호출하고 그 전까지는 main_loop가 실행되지 않도록 주의
     # 필요한 멤버 변수들 초기화 되지 않음
@@ -142,7 +176,6 @@ class IoTController(QObject):
             if (sensor_value != self._last_sensor_value and current_time - self._last_sensor_update >= 10.0):
                 self._last_sensor_value = sensor_value.copy()
                 self._last_sensor_update = current_time
-                self.sensorValueChanged.emit(sensor_value)
 
             # MQTT 전송 조건 확인
             if time.time() - self.last_mqtt_time > 5.0:
@@ -156,6 +189,8 @@ class IoTController(QObject):
                                "co2": f"{sensor_value['CO2']:.2f}"},
                     "pure_study_time": int(self.valid_time / 60)}) #분 단위 정수
             
+                self.sensorValueChanged.emit(sensor_value['TEMP'], sensor_value['HUMID'], sensor_value['LIGHT'], sensor_value['CO2'])
+
             # 5분마다 환경 제어 결정
             if time.time() - self.last_smartthings_time > 300.0:
                 self.last_smartthings_time = time.time()
@@ -164,7 +199,7 @@ class IoTController(QObject):
                 # 평균 집중도가 6.0 미만, 하품 혹은 눈깜빡임으로 감지된 프레임이 기준치 이상일 경우 콜백
                 if context["engagement_long_average"] < 6.0 or context["yawn"] > self.eval.yawn_per_3min or context["eye_closed"] > self.eval.blink_per_3min:
                     # ui 구현시 중요, 콜백의 인자로 'CO2', 'NOISE', 'LIGHT', 'TEMP', 'HUMID'와 같이 딕셔너리 전달
-                    self.lowEngagement.emit(sensor_value)
+                    self.lowEngagement.emit(True)
                     
                     # 서버와 웹 프론트에 집중도 하락을 현재 주변 환경 제어중이라는 메시지 전송, 5분마다 한번 전송하므로 프론트 입장에서는 2~3초 정도 띄우고 다시 돌아가게 설계할것
                     self.mqtt.publish_decision({"device_id": self.username, "decision": "control", "target_time": -1})
@@ -195,10 +230,12 @@ class IoTController(QObject):
         move_servo(180)
 
         self.running = False
-        self.capture.release()
+        if self.capture:
+            self.capture.release()
         self.mqtt.client.loop_stop()
         self.mqtt.client.disconnect()
-        self.sensor.stop()
+        if self.sensor:
+            self.sensor.stop()
         self.stopped.emit()
 
     def mqtt_callback(self, message):
@@ -234,18 +271,17 @@ class IoTManager(QObject):
     targetTimeChanged = Signal()
     elapsedTimeChanged = Signal()
     validTimeChanged = Signal()
-    sensorValueChanged = Signal(dict)
-    lowEngagement = Signal(dict)
+    sensorValueChanged = Signal(float, float, float, float)
+    lowEngagement = Signal(bool)
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
+    def __init__(self):
+        super().__init__()
         self._controller = None
         self._thread = None
         self._passwd = ""
         self._target_time = 0
         self._elapsed_time = 0
         self._valid_time = 0
-        self._sensor_value = {}
         self.createController()
 
     def createController(self):
@@ -255,17 +291,44 @@ class IoTManager(QObject):
             self._thread.wait()
             self._controller.deleteLater()
             self._thread.deleteLater()
+
         self._thread = QThread()
         self._controller = IoTController()
         self._controller.moveToThread(self._thread)
+
         self._controller.elapsedTimeChanged.connect(self.onElapsedTimeChanged)
         self._controller.validTimeChanged.connect(self.onValidTimeChanged)
-        self._controller.sensorValueChanged.connect(self.onSensorValueChanged)
+        self._controller.sensorValueChanged.connect(self.sensorValueChanged)
         self._controller.lowEngagement.connect(self.lowEngagement)
+
         self._controller.stopped.connect(self.onControllerStopped)
+        
         self._thread.start()
+
+        QMetaObject.invokeMethod(self._controller, "init_hardware", Qt.QueuedConnection)
+
         if self._passwd:
             self.tryLogin(self._passwd)
+
+    def destroyController(self):
+        if self._controller:
+            self._controller.stop()
+        if self._thread:
+            self._thread.quit()
+            self._thread.wait()
+        if self._controller:
+            self._controller.deleteLater()
+        if self._thread:
+            self._thread.deleteLater()
+
+    def recreateController(self):
+        self.destroyController()
+        self.createController()
+
+    @Slot()
+    def reconnectDevice(self):
+        print("[INFO] Reconnecting IoTController...")
+        self.recreateController()
 
     @Slot(float)
     def onElapsedTimeChanged(self, value):
@@ -279,15 +342,9 @@ class IoTManager(QObject):
             self._valid_time = value
             self.validTimeChanged.emit()
 
-    @Slot(dict)
-    def onSensorValueChanged(self, value):
-        if self._sensor_value != value:
-            self._sensor_value = value
-            self.sensorValueChanged.emit(value)
-
     @Slot()
     def onControllerStopped(self):
-        self.createController()
+        self.recreateController()
 
     @Property(float, notify=targetTimeChanged)
     def targetTime(self):
@@ -307,10 +364,6 @@ class IoTManager(QObject):
     def validTime(self):
         return self._valid_time
 
-    @Property(dict, notify=sensorValueChanged)
-    def sensorValue(self):
-        return self._sensor_value
-
     @Slot(str)
     def tryLogin(self, passwd):
         self._passwd = passwd
@@ -320,7 +373,7 @@ class IoTManager(QObject):
 
     @Slot()
     def startMainLoop(self):
-        self._controller.main_loop(self._target_time)
+        self._controller.start(self._target_time)
 
     @Slot()
     def stop(self):

@@ -23,7 +23,7 @@ Page {
         spacing: 20
 
         Label {
-            text: "Environment Sensor Values"
+            text: "나방 환경 정보"
             font.pixelSize: 26
             Layout.alignment: Qt.AlignHCenter
         }
@@ -36,13 +36,13 @@ Page {
             Label { text: "CO₂ (ppm)"; font.pixelSize: 18 }
             Label { text: co2Value.toFixed(2); font.pixelSize: 18 }
 
-            Label { text: "Light (lux)"; font.pixelSize: 18 }
+            Label { text: "빛 (lux)"; font.pixelSize: 18 }
             Label { text: lightValue.toFixed(2); font.pixelSize: 18 }
 
-            Label { text: "Temperature (°C)"; font.pixelSize: 18 }
+            Label { text: "온도 (°C)"; font.pixelSize: 18 }
             Label { text: tempValue.toFixed(2); font.pixelSize: 18 }
 
-            Label { text: "Humidity (%)"; font.pixelSize: 18 }
+            Label { text: "습도 (%)"; font.pixelSize: 18 }
             Label { text: humidValue.toFixed(2); font.pixelSize: 18 }
         }
     }
