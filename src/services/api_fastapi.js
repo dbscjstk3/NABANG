@@ -55,7 +55,7 @@ function buildSessionsFromTimeseries(ts) {
 
 // WebSocket 연결
 function connect(onMessage, onStatus) {
-  const wsUrl = `${BASE.replace('https', 'wss')}/ws/auth`
+  const wsUrl = `${BASE.replace('http', 'ws')}/ws/auth`
   const ws = new WebSocket(wsUrl)
 
   ws.onopen = () => onStatus && onStatus('connected')
