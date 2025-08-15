@@ -470,6 +470,12 @@ const chartStart  = computed(() => new Date(Date.now() - windowHours.value * 360
 const rangeData   = ref([])            // [{t, low, high}]
 function setWindow(h){ windowHours.value = h; refreshRange(); }
 
+const KST_OFFSET = 9 * 3600 * 1000
+function ymdKST(date) {
+  const k = new Date(date.getTime() + KST_OFFSET)
+  return k.toISOString().slice(0, 10)
+}
+
 // == 디바이스 아이디 ==
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
 
@@ -666,10 +672,10 @@ function buildMonthGrid(baseDate, dailyMap) {
   }
 
   // 오늘/미래 플래그 계산
-  const todayStr = today.toISOString().slice(0,10)
+  const todayStr = ymdKST(today)
   grid.forEach(cell => {
     cell.isToday = (cell.date === todayStr)
-    cell.isFutureDate = (new Date(cell.date) > new Date(todayStr))
+    cell.isFutureDate = (cell.date > todayStr)
   })
 
   return grid
@@ -677,7 +683,7 @@ function buildMonthGrid(baseDate, dailyMap) {
 
 // 일일 데이터 -> 셀 생성기
 function makeCell(dateObj, dailyMap, extra) {
-  const dateStr = dateObj.toISOString().slice(0,10) // YYYY-MM-DD
+  const dateStr = ymdKST(dateObj)
   const daily = dailyMap.get(dateStr)
   const hasStudy = !!daily && ((daily.minutes ?? 0) > 0)
 
@@ -927,7 +933,7 @@ function getMonthGridRange(year, month /* 0-based */) {
   const gridStart = new Date(year, month, 1 - startDow)
   const gridEnd = new Date(gridStart)
   gridEnd.setDate(gridStart.getDate() + 41) // 42칸
-  const toYMD = (d) => d.toISOString().slice(0, 10)
+  const toYMD = (d) => ymdKST(d)
   return { gridStart, gridEnd, fromYMD: toYMD(gridStart), toYMD: toYMD(gridEnd) }
 }
 
@@ -1121,9 +1127,7 @@ async function fetchTimeseriesForChart(hours) {
 
 // 오늘 공부시간
 function todayYMDKST() {
-  const now = new Date()
-  const kst = new Date(now.getTime() + 9 * 3600 * 1000) // +09:00
-  return kst.toISOString().slice(0, 10) // YYYY-MM-DD(KST 기준)
+  return ymdKST(new Date())
 }
 
 // 오늘 평균 집중도
