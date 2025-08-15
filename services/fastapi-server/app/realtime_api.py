@@ -56,7 +56,7 @@ def _to_float(x: Optional[object]) -> Optional[float]:
         except Exception:
             return None
 
-async def _daily_summary_from_mongo(device_id: str, d_from: date, d_to: date):
+async def _daily_summary_from_mongo(device_id: str, d_from: date_cls, d_to: date_cls):
     """
     MongoDB 'daily_summary'에서 사전 집계 값 읽어오기.
     스키마: { device_id, date:'YYYY-MM-DD', sum_pure_study_time:int(분), avg_concentration:float(0~10) }
