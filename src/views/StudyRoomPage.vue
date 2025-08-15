@@ -160,7 +160,7 @@
             </div>
             <div class="flex items-center space-x-4 text-sm">
               <div class="flex items-center space-x-2">
-                <div class="w-4 h-4 bg-orange-400 rounded-full shadow-sm"></div>
+                <div class="w-4 h-4 bg-purple-400 rounded-full shadow-sm"></div>
                 <span class="text-gray-600 font-medium">학습 완료</span>
               </div>
               <div class="flex items-center space-x-2">
@@ -514,7 +514,7 @@ const dailyStats = reactive({ studyTime: 4.5, targetTime: 6, achievement: 75 })
 const weeklyStats = reactive({ studyTime: 28, targetTime: 35, achievement: 80 })
 const goalSettings = reactive({ daily: 6, weekly: 35 })
 
-// === 캘린더 (placeholder 그대로) ===
+// === 캘린더 (현실적인 더미 데이터) ===
 const generateCalendarDates = () => {
   const now = new Date()
   const year = now.getFullYear()
@@ -525,24 +525,29 @@ const generateCalendarDates = () => {
   const prevMonth = month === 0 ? 11 : month - 1
   const prevYear = month === 0 ? year - 1 : year
   const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate()
+  
+  // 이전 달 데이터 (더 현실적인 패턴)
   for (let i = firstDayOfWeek - 1; i >= 0; i--) {
     const day = daysInPrevMonth - i
+    const hasStudy = Math.random() > 0.6 // 40% 확률로 공부
     dates.push({
       date: `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-${String(
         day
       ).padStart(2, '0')}`,
       day,
-      hasStudy: Math.random() > 0.7,
-      studyTime: 0,
-      focus: 0,
+      hasStudy,
+      studyTime: hasStudy ? (Math.random() * 4 + 1).toFixed(1) : 0,
+      focus: hasStudy ? Math.floor(Math.random() * 30) + 65 : 0,
       isCurrentMonth: false,
     })
   }
+  
   const today = now.getDate()
   for (let day = 1; day <= daysInMonth; day++) {
     const isFutureDate = day > today
     const isToday = day === today
     let hasStudy, studyTime, focus
+    
     if (isFutureDate) {
       hasStudy = false
       studyTime = 0
@@ -552,10 +557,31 @@ const generateCalendarDates = () => {
       studyTime = dailyStats.studyTime.toString()
       focus = Math.floor(dailyStats.achievement * 0.8 + 20)
     } else {
-      hasStudy = Math.random() > 0.3
-      studyTime = hasStudy ? (Math.random() * 6 + 1).toFixed(1) : 0
-      focus = hasStudy ? Math.floor(Math.random() * 40) + 60 : 0
+      // 주말과 평일 구분
+      const date = new Date(year, month, day)
+      const isWeekend = date.getDay() === 0 || date.getDay() === 6
+      
+      if (isWeekend) {
+        // 주말: 30% 확률로 공부, 짧은 시간
+        hasStudy = Math.random() > 0.7
+        studyTime = hasStudy ? (Math.random() * 3 + 0.5).toFixed(1) : 0
+        focus = hasStudy ? Math.floor(Math.random() * 25) + 70 : 0
+      } else {
+        // 평일: 70% 확률로 공부, 긴 시간
+        hasStudy = Math.random() > 0.3
+        studyTime = hasStudy ? (Math.random() * 5 + 2).toFixed(1) : 0
+        focus = hasStudy ? Math.floor(Math.random() * 35) + 60 : 0
+      }
+      
+      // 특별한 날 패턴 (시험기간, 프로젝트 등)
+      if (day >= 15 && day <= 20) {
+        // 시험기간 시뮬레이션
+        hasStudy = Math.random() > 0.1 // 90% 확률로 공부
+        studyTime = hasStudy ? (Math.random() * 3 + 4).toFixed(1) : 0
+        focus = hasStudy ? Math.floor(Math.random() * 20) + 75 : 0
+      }
     }
+    
     dates.push({
       date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(
         2,
@@ -570,6 +596,7 @@ const generateCalendarDates = () => {
       isFutureDate,
     })
   }
+  
   const totalCells = 42
   const remaining = totalCells - dates.length
   const nextMonth = month === 11 ? 0 : month + 1
@@ -585,12 +612,12 @@ const generateCalendarDates = () => {
       focus: 0,
       isCurrentMonth: false,
       isFutureDate: true,
+      isToday: false,
     })
   }
   return dates
 }
-//const calendarDates = ref(generateCalendarDates())
-const calendarDates = ref([])
+const calendarDates = ref(generateCalendarDates())
 const getCurrentMonthYear = () => {
   const now = new Date()
   return now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })
@@ -1145,6 +1172,9 @@ onMounted(async () => {
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
   await loadMonthCalendar(new Date())
   updateMiniFocusGraph()
+  
+  // 초기 차트 데이터 생성
+  generateChartData(12)
 })
 
 onUnmounted(() => {

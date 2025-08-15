@@ -20,31 +20,39 @@
       </style>
     </defs>
 
+    <!-- X 축 라벨 -->
+    <g v-for="(tick, i) in xTicks" :key="'x'+i">
+      <text
+        :x="x(tick.idx)" :y="height-margin.bottom+20"
+        text-anchor="middle" font-size="11" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
+        {{ tick.label }}
+      </text>
+    </g>
+
     <!-- horizontal grid -->
     <g v-for="(gy, i) in yGridYs" :key="'gy'+i">
-      <line class="grid" :x1="ml" :x2="width-mr" :y1="gy" :y2="gy" />
+      <line class="grid" :x1="ml" :x2="widthMr" :y1="gy" :y2="gy" />
     </g>
 
-    <!-- vertical grid (every 2h) -->
-    <g v-for="(gx, i) in xGridXs" :key="'gx'+i">
-      <line class="grid" :x1="gx" :x2="gx" :y1="mt" :y2="height-mb" />
-    </g>
-
-    <!-- area + line for each contiguous segment -->
-    <g v-for="(seg, i) in segments" :key="'seg'+i">
-      <path class="area" :d="seg.areaPath" :fill="`url(#${gradId})`" />
-      <path class="line" :d="seg.linePath" />
-    </g>
-
-    <!-- y-axis labels -->
-    <g class="axis">
-      <text v-for="(gy, i) in yGridYs" :key="'yL'+i" :x="4" :y="gy-2">{{ yTickLabels[i] }}</text>
-    </g>
-
-    <!-- x-axis labels -->
-    <g class="axis" text-anchor="middle">
-      <text v-for="(gx, i) in xGridXs" :key="'xL'+i" :x="gx" :y="height-4">
-        {{ formatHour(xTicks[i]) }}
+    <!-- 데이터: 최저~최고 수직 라인 (둥근 끝) -->
+    <g v-for="(d, i) in sortedData" :key="i">
+      <line
+        :x1="x(i)" :x2="x(i)"
+        :y1="y(d.high)" :y2="y(d.low)"
+        stroke="mediumpurple" stroke-width="10" stroke-linecap="round" />
+      
+      <!-- 최고 집중도 퍼센트 표시 -->
+      <text
+        :x="x(i) + 4" :y="y(d.high) - 12"
+        text-anchor="middle" font-size="9" font-weight="bold" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
+        {{ d.high }}%
+      </text>
+      
+      <!-- 최저 집중도 퍼센트 표시 -->
+      <text
+        :x="x(i) + 4" :y="y(d.low) + 16"
+        text-anchor="middle" font-size="9" font-weight="bold" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
+        {{ d.low }}%
       </text>
     </g>
   </svg>
@@ -110,27 +118,130 @@ const segments = computed(() => {
       cur.push(d)
     }
   }
-  if (cur.length) out.push(cur)
-
-  return out.map(seg => {
-    const linePath = buildLinePath(seg)
-    const areaPath = buildAreaPath(seg)
-    return { linePath, areaPath }
-  })
 })
 
 const width = props.width
 const height = props.height
-const margin = { top: 10, right: 30, bottom: 40, left: 60 } // top과 left 마진을 늘려서 그래프와 라벨 공간 확보
+const margin = { top: 30, right: 30, bottom: 40, left: 60 } // top 마진을 늘려서 100% 라벨이 잘리지 않도록 함
 
-// 데이터를 시간 순서대로 정렬
+// 더미 데이터 생성 함수
+const generateDummyData = (hours = 12) => {
+  const data = []
+  
+  // 현실적인 공부 패턴을 반영한 더미 데이터 생성
+  const patterns = {
+    // 아침: 점진적 집중도 상승
+    morning: { base: 30, variance: 10, trend: 'up' },
+    // 오전: 높은 집중도 유지
+    forenoon: { base: 75, variance: 8, trend: 'stable' },
+    // 점심: 집중도 하락
+    lunch: { base: 45, variance: 15, trend: 'down' },
+    // 오후: 집중도 회복
+    afternoon: { base: 65, variance: 12, trend: 'up' },
+    // 저녁: 집중도 하락
+    evening: { base: 40, variance: 18, trend: 'down' },
+    // 밤: 낮은 집중도
+    night: { base: 25, variance: 20, trend: 'down' }
+  }
+  
+  for (let hour = 0; hour < hours; hour++) {
+    let pattern
+    let timeOfDay
+    
+    // 시간대별 패턴 선택
+    if (hour < 3) {
+      pattern = patterns.morning
+      timeOfDay = 'morning'
+    } else if (hour < 6) {
+      pattern = patterns.forenoon
+      timeOfDay = 'forenoon'
+    } else if (hour < 8) {
+      pattern = patterns.lunch
+      timeOfDay = 'lunch'
+    } else if (hour < 12) {
+      pattern = patterns.afternoon
+      timeOfDay = 'afternoon'
+    } else if (hour < 16) {
+      pattern = patterns.evening
+      timeOfDay = 'evening'
+    } else {
+      pattern = patterns.night
+      timeOfDay = 'night'
+    }
+    
+    // 시간대별 트렌드 적용
+    let baseConcentration = pattern.base
+    if (pattern.trend === 'up') {
+      baseConcentration += hour * 2 // 시간이 지날수록 집중도 상승
+    } else if (pattern.trend === 'down') {
+      baseConcentration -= hour * 1.5 // 시간이 지날수록 집중도 하락
+    }
+    
+    // 랜덤 변동 추가
+    const randomFactor = (Math.random() - 0.5) * 20
+    baseConcentration += randomFactor
+    
+    // 패턴별 특수 효과
+    if (timeOfDay === 'lunch') {
+      // 점심시간에는 더 큰 변동
+      baseConcentration += (Math.random() - 0.5) * 25
+    } else if (timeOfDay === 'night') {
+      // 밤시간에는 더 낮은 집중도
+      baseConcentration *= 0.7
+    }
+    
+    // 범위 제한
+    baseConcentration = Math.max(5, Math.min(95, baseConcentration))
+    
+    // 최저/최고 집중도 계산
+    const variance = pattern.variance + Math.random() * 10
+    const low = Math.max(0, baseConcentration - variance)
+    const high = Math.min(100, baseConcentration + variance)
+    
+    // 간헐적 집중도 급상승 (공부 모멘텀)
+    const momentum = Math.random() > 0.85 // 15% 확률로 모멘텀 발생
+    if (momentum) {
+      const boost = 15 + Math.random() * 20
+      data.push({
+        hour: hour,
+        low: Math.round(low),
+        high: Math.round(Math.min(100, high + boost))
+      })
+    } else {
+      data.push({
+        hour: hour,
+        low: Math.round(low),
+        high: Math.round(high)
+      })
+    }
+  }
+  
+  return data
+}
+
+// 데이터를 시간 순서대로 정렬 (더미 데이터 포함)
 const sortedData = computed(() => {
-  return props.data.sort((a, b) => a.hour - b.hour)
+  let data = props.data
+  
+  // 데이터가 없거나 빈 배열이면 더미 데이터 생성
+  if (!data || data.length === 0) {
+    data = generateDummyData(props.hours)
+  }
+  
+  return data.sort((a, b) => a.hour - b.hour)
 })
 
 const values = computed(() => sortedData.value.flatMap(d => [d.low, d.high]))
 const yMin = 0
 const yMax = 100
+
+// Y축 그리드 라인 계산
+const yGridYs = computed(() => {
+  return [25, 50, 75].map(value => y(value))
+})
+
+const ml = margin.left
+const widthMr = width - margin.right
 
 // 스케일 함수들
 const x = (i) => {
@@ -171,16 +282,10 @@ const yTicks = computed(() => {
   return [0, 25, 50, 75, 100].map(value => ({ value }))
 })
 
-function formatHour(d) {
-  if (!(d instanceof Date)) d = new Date(d)
-  const h = d.getHours()
-  return `${String(h).padStart(2,'0')}:00`
-}
-</script>
-
 <style scoped>
-.grid { stroke: #e5e7eb; stroke-width: 1; opacity: .8 }
-.axis { fill: #6b7280; font-size: 10px }
-.line { stroke: #ef6c4d; stroke-width: 2; fill: none }
-.area { /* fill via :fill binding */ }
+.grid {
+  stroke: #e5e7eb;
+  stroke-width: 1;
+  opacity: 0.5;
+}
 </style>
