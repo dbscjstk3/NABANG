@@ -114,7 +114,6 @@
                     </div>
                     <span class="text-gray-500">최근 12시간</span>
                   </div>
-                  </div>
                 </div>
                 
                 <div class="w-full">
