@@ -467,6 +467,7 @@ import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
 import RangeBandChart from '../components/RangeBandChart.vue'
 
 // 집중도 차트
+const chartPoints = ref([])
 const windowHours = ref(12)            // 기본 12h
 const chartStart  = computed(() => new Date(Date.now() - windowHours.value * 3600_000))
 const rangeData   = ref([])            // [{t, low, high}]
