@@ -102,7 +102,7 @@
                 <div class="flex items-center justify-between mb-6">
                   <div>
                     <h4 class="text-lg font-bold text-gray-800">집중도 추이</h4>
-                    <p class="text-gray-500 mt-1">12시간 집중도 범위 차트</p>
+                    <p class="text-gray-500 mt-1">3시간 집중도 범위 차트</p>
                   </div>
                   <div class="flex items-center space-x-4 text-sm">
                     <div class="flex items-center space-x-2">
@@ -464,6 +464,7 @@ import CandleRangeChart from '../components/CandleRangeChart.vue'
 const chartPoints = ref([])         // [{ t: Date, y: 0..100 }]
 const chartWindowStart = ref(null)  // Date
 const chartWindowEnd = ref(null)    // Date
+const windowHours = ref(3)
 
 // == 디바이스 아이디 ==
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
@@ -1023,7 +1024,7 @@ function safeParse(s) {
 // ========================
 //   세션 API로 타임라인 채우기
 // ========================
-async function fetchSessionsFromAPI(hours = 3) {
+async function fetchSessionsFromAPI(hours) {
   const data = await RealtimeService.getSessionsWindow(deviceId.value, hours)
   let totalMin = 0
   const concList = []
@@ -1051,7 +1052,7 @@ async function fetchSessionsFromAPI(hours = 3) {
   todayAvgConcentration.value = sumW ? sumVW / sumW : 0
 
   // === 차트 (공부한 분만 반영) ===
-  await fetchTimeseriesForChart(12)
+  await fetchTimeseriesForChart(windowHours.value)
 }
 
 function sessionsToMinutePoints(sessions) {
@@ -1074,7 +1075,7 @@ function sessionsToMinutePoints(sessions) {
   return pts
 }
 
-async function fetchTimeseriesForChart(hours = 12) {
+async function fetchTimeseriesForChart(hours) {
   const ts = await RealtimeService.getTimeseries(deviceId.value, hours, 60, 'null')
   // 공부 기준: concentration >= 5.0 인 분만 채택
   const pts = []
@@ -1093,7 +1094,10 @@ async function fetchTimeseriesForChart(hours = 12) {
 let refetchTimer = null
 function onLiveSampleArrived() {
   clearTimeout(refetchTimer)
-  refetchTimer = setTimeout(() => fetchSessionsFromAPI(12), 1500)
+  refetchTimer = setTimeout(() => {
+    fetchSessionsFromAPI(windowHours.value)
+    fetchTimeseriesForChart(windowHours.value)
+  }, 1500)
 }
 
 // ========================
@@ -1102,8 +1106,8 @@ function onLiveSampleArrived() {
 let wsController = null
 onMounted(async () => {
   fetchWeeklySummary()
-  await fetchSessionsFromAPI(12)   // 카드 계산/타임라인 유지
-  await fetchTimeseriesForChart(12) // ✅ 차트는 분단위 원시값 기반
+  await fetchSessionsFromAPI(windowHours.value)   // 카드 계산/타임라인 유지
+  await fetchTimeseriesForChart(windowHours.value) // ✅ 차트는 분단위 원시값 기반
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
   await loadMonthCalendar(new Date())
   updateMiniFocusGraph()
