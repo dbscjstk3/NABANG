@@ -101,46 +101,51 @@
               <div class="mb-2">
                 <div class="flex items-center justify-between mb-6">
                   <div>
-                    <h4 class="text-lg font-bold text-gray-800">집중도 추이</h4>
-                    <p class="text-gray-500 mt-1">3시간 집중도 범위 차트</p>
+                    <h4 class="text-lg font-bold text-gray-800">시간대별 집중도 그래프</h4>
                   </div>
                   <div class="flex items-center space-x-4 text-sm">
                     <div class="flex items-center space-x-2">
-                      <div class="w-4 h-4 bg-black rounded-full shadow-sm"></div>
-                      <span class="text-gray-600 font-medium">집중도 범위 (최저~최고)</span>
+                      <div class="w-4 h-4 bg-purple-500 rounded-full shadow-sm"></div>
+                      <span class="text-gray-600 font-medium">집중도</span>
+                    </div>
+                    <!-- 시간 선택 버튼들 -->
+                    <div class="flex items-center space-x-2">
+                      <button 
+                        @click="generateChartData(12)" 
+                        class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                        12시간
+                      </button>
+                      <button 
+                        @click="generateChartData(24)" 
+                        class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                        24시간
+                      </button>
                     </div>
                   </div>
                 </div>
                 
                 <div class="w-full">
-                  <CandleRangeChart
-                    :data="chartPoints"
-                    :start="chartWindowStart"
-                    :end="chartWindowEnd"
-                    :width="600"
-                    :height="260"
-                  />
+                  <CandleRangeChart :data="chartData" :width="500" :height="300" :hours="chartHours" />
                 </div>
               </div>
             </div>
             
             <!-- Right: 오늘 통계 (1/4 width) -->
             <div class="lg:col-span-1">
-              <div class="flex flex-col justify-center h-full space-y-8">
-                <!-- 오늘 공부 시간 -->
-                <div class="text-center p-6 bg-gray-50 rounded-2xl">
-                  <div class="text-3xl mb-2">⏱️</div>
-                  <h5 class="text-sm font-bold text-blue-800 mb-2">오늘 공부 시간</h5>
-                  <div class="text-2xl font-bold text-blue-900 mb-1">{{ (todayStudyMinutes/60).toFixed(1) }}h</div>
-                  <div class="text-xs text-blue-600">총 {{ todayStudyMinutes }}분</div>
-                </div>
-                
+              <div class="flex flex-col justify-center h-full space-y-8">   
                 <!-- 실시간 집중도 점수 -->
                 <div class="text-center p-6 bg-gray-50 rounded-2xl">
                   <div class="text-3xl mb-2">🎯</div>
                   <h5 class="text-sm font-bold text-emerald-800 mb-2">실시간 집중도</h5>
                   <div class="text-2xl font-bold text-emerald-900 mb-1">{{ isNaN(todayAvgConcentration) ? 0 : Math.round(todayAvgConcentration) }}%</div>
                   <div class="text-xs text-emerald-600">평균 집중도</div>
+                </div>
+                <!-- 오늘 공부 시간 -->
+                <div class="text-center p-6 bg-gray-50 rounded-2xl">
+                  <div class="text-3xl mb-2">⏱️</div>
+                  <h5 class="text-sm font-bold text-blue-800 mb-2">오늘 공부 시간</h5>
+                  <div class="text-2xl font-bold text-blue-900 mb-1">{{ (todayStudyMinutes/60).toFixed(1) }}h</div>
+                  <div class="text-xs text-blue-600">총 {{ todayStudyMinutes }}분</div>
                 </div>
               </div>
             </div>
@@ -185,19 +190,19 @@
                   :class="[
                     date.isToday ? 'bg-gradient-to-br from-blue-100 to-blue-200 border-blue-400 ring-2 ring-blue-300' :
                     date.isFutureDate ? 'bg-gray-50 border-gray-200 opacity-50' :
-                    date.hasStudy ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200 hover:border-orange-300' :
+                    date.hasStudy ? 'bg-gradient-to-b from-purple-200 to-purple-300 border-purple-200 hover:border-purple-300' :
                     'bg-gray-50 border-gray-200 hover:border-gray-300 hover:bg-gray-100',
                     !date.isCurrentMonth ? 'opacity-40' : ''
                   ]"
-                  class="h-full rounded-2xl p-3 hover:shadow-lg transition-all cursor-pointer border-2 flex flex-col justify-between transform hover:scale-105"
+                  class="h-full rounded-2xl p-3 hover:shadow-lg transition-all cursor-pointer border-2 flex flex-col justify-start transform hover:scale-105"
                   @click="openDateDetail(date)"
                 >
-                  <div class="text-right">
+                  <div class="text-right -mt-2">
                     <span
                       :class="[
                         date.isToday ? 'text-blue-700' :
                         date.isFutureDate ? 'text-gray-400' :
-                        date.hasStudy ? 'text-orange-700' : 'text-gray-500'
+                        date.hasStudy ? 'text-purple-600' : 'text-gray-500'
                       ]"
                       class="font-bold text-lg"
                     >
@@ -206,10 +211,10 @@
                   </div>
 
                   <div v-if="date.hasStudy" class="space-y-1">
-                    <div class="text-xs text-orange-600 font-bold bg-orange-100 px-2 py-1 rounded-full text-center">
+                    <div class="text-xs text-red-500 font-bold px-2 py-1 text-center">
                       {{ date.studyTime }}h
                     </div>
-                    <div class="text-xs text-blue-600 font-bold bg-blue-100 px-2 py-1 rounded-full text-center">
+                    <div class="text-xs text-blue-600 font-bold px-2 py-1 text-center">
                       {{ date.focus }}%
                     </div>
                   </div>
@@ -1116,6 +1121,34 @@ onMounted(async () => {
 onUnmounted(() => {
   wsController && wsController.close()
 })
+
+// 차트 데이터 생성 (시간별 집중도 범위 데이터)
+const chartData = ref([])
+const chartHours = ref(12) // 기본 12시간
+
+const generateChartData = (hours = 12) => {
+  const data = []
+  
+  // 공부 시작 시간부터 지정된 시간 동안의 데이터 생성 (1시간 간격)
+  for (let hour = 0; hour < hours; hour++) {
+    // 집중도 범위 생성 (0~100 범위) - 더 극단적인 값으로 테스트
+    const baseConcentration = 20 + Math.random() * 60 // 기본 집중도 20-80
+    const variance = 5 + Math.random() * 15 // 변동폭 5-20
+    
+    const low = Math.max(0, baseConcentration - variance)
+    const high = Math.min(100, baseConcentration + variance)
+    
+    data.push({
+      hour: hour,
+      low: Math.round(low),
+      high: Math.round(high)
+    })
+  }
+  
+  console.log(`Generated chart data for ${hours} hours:`, data) // 디버깅용
+  chartData.value = data
+  chartHours.value = hours
+}
 
 // 1분마다 now indicator 리렌더
 setInterval(() => {}, 60000)
