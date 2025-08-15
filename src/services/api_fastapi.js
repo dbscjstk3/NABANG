@@ -96,6 +96,14 @@ async function getDailySummaryMonth(deviceId, yyyyMM) {
   return res.days || []
 }
 
+// 1분 버킷 시계열 (fill=null 권장: 빈 구간은 그대로 비우기)
+async function getTimeseries(deviceId, hours = 12, bucketSec = 60, fill = 'null') {
+  const url =
+    `${BASE}/realtime/timeseries/${encodeURIComponent(deviceId)}?hours=${hours}` +
+    `&bucket_sec=${bucketSec}&fill=${fill}`
+  return await getJSON(url)
+}
+
 const RealtimeService = {
   getSessionsWindow,
   connect,
@@ -103,6 +111,7 @@ const RealtimeService = {
     getDailySummaryRange(deviceId, dateFrom, dateTo),
   getDailySummaryMonth,
   getDailySummaryRange,
+  getTimeseries,
 }
 
 export default RealtimeService

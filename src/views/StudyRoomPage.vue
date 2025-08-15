@@ -1051,9 +1051,7 @@ async function fetchSessionsFromAPI(hours = 12) {
   todayAvgConcentration.value = sumW ? sumVW / sumW : 0
 
   // === 차트 (공부한 분만 반영) ===
-chartWindowStart.value = new Date(data.window_start_kst)
-chartWindowEnd.value = new Date(data.window_end_kst)
-chartPoints.value = sessionsToMinutePoints(data.sessions || [])
+  await fetchTimeseriesForChart(12)
 }
 
 function sessionsToMinutePoints(sessions) {
@@ -1076,6 +1074,21 @@ function sessionsToMinutePoints(sessions) {
   return pts
 }
 
+async function fetchTimeseriesForChart(hours = 12) {
+  const ts = await RealtimeService.getTimeseries(deviceId.value, hours, 60, 'null')
+  // 공부 기준: concentration >= 5.0 인 분만 채택
+  const pts = []
+  for (const p of (ts.points || [])) {
+    const c = typeof p.concentration === 'number' ? p.concentration : null
+    if (c != null && c >= 5.0) {
+      pts.push({ t: p.t, y: Math.round(c * 10) }) // 0~10 -> 0~100%
+    }
+  }
+  chartPoints.value = pts
+  chartWindowStart.value = new Date(ts.from_kst)
+  chartWindowEnd.value = new Date(ts.to_kst)
+}
+
 // 디바운스 리페치
 let refetchTimer = null
 function onLiveSampleArrived() {
@@ -1088,13 +1101,10 @@ function onLiveSampleArrived() {
 // ========================
 let wsController = null
 onMounted(async () => {
-  // 주간 요약(더미) + 초기 세션
   fetchWeeklySummary()
-  fetchSessionsFromAPI(12)
-
-  // 웹소켓 연결 (api_fastapi.js)
+  await fetchSessionsFromAPI(12)   // 카드 계산/타임라인 유지
+  await fetchTimeseriesForChart(12) // ✅ 차트는 분단위 원시값 기반
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
-
   await loadMonthCalendar(new Date())
   updateMiniFocusGraph()
 })
