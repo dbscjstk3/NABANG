@@ -81,8 +81,8 @@ async function getDailySummary(deviceId, { dateFrom, dateTo }) {
 
 // 기간형 요약 (백엔드 응답: { device_id, from, to, days: [{date, minutes, avg_concentration}] })
 async function getDailySummaryRange(deviceId, dateFrom, dateTo) {
-  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}`
-  return await getJSON(url) // 그대로 반환 (days 배열 포함)
+  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}&source=mongo`
+  return await getJSON(url)
 }
 
 // 월 편의 함수: YYYY-MM 기준으로 1일~말일까지 요청
