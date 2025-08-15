@@ -79,10 +79,30 @@ async function getDailySummary(deviceId, { dateFrom, dateTo }) {
   return await getJSON(url);
 }
 
+// 기간형 요약 (백엔드 응답: { device_id, from, to, days: [{date, minutes, avg_concentration}] })
+async function getDailySummaryRange(deviceId, dateFrom, dateTo) {
+  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}`
+  return await getJSON(url) // 그대로 반환 (days 배열 포함)
+}
+
+// 월 편의 함수: YYYY-MM 기준으로 1일~말일까지 요청
+async function getDailySummaryMonth(deviceId, yyyyMM) {
+  const [y, m] = yyyyMM.split('-').map(Number)
+  const first = new Date(y, m - 1, 1)
+  const last  = new Date(y, m, 0) // 말일
+  const dateFrom = first.toISOString().slice(0, 10)
+  const dateTo   = last.toISOString().slice(0, 10)
+  const res = await getDailySummaryRange(deviceId, dateFrom, dateTo)
+  return res.days || []
+}
+
 const RealtimeService = {
   getSessionsWindow,
   connect,
-  getDailySummary,
+  getDailySummary: async (deviceId, { dateFrom, dateTo }) =>
+    getDailySummaryRange(deviceId, dateFrom, dateTo),
+  getDailySummaryMonth,
+  getDailySummaryRange,
 }
 
 export default RealtimeService
