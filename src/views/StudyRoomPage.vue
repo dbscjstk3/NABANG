@@ -1077,10 +1077,8 @@ async function fetchSessionsFromAPI(hours) {
     return { startMin, endMin, leftPct, widthPct, avgConc: avg100 }
   })
 
-  todayStudyMinutes.value = totalMin
   const sumW = concList.reduce((a, b) => a + b.w, 0)
   const sumVW = concList.reduce((a, b) => a + b.val * b.w, 0)
-  todayAvgConcentration.value = sumW ? sumVW / sumW : 0
 
   // === 차트 (공부한 분만 반영) ===
   await fetchTimeseriesForChart(windowHours.value)
@@ -1124,8 +1122,8 @@ async function fetchTimeseriesForChart(hours) {
 // 오늘 공부시간
 function todayYMDKST() {
   const now = new Date()
-  // 로컬이 KST가 아니어도 서버는 KST로 저장하므로, 프론트 기준 YYYY-MM-DD로 맞추면 충분
-  return now.toISOString().slice(0, 10)
+  const kst = new Date(now.getTime() + 9 * 3600 * 1000) // +09:00
+  return kst.toISOString().slice(0, 10) // YYYY-MM-DD(KST 기준)
 }
 
 // 오늘 평균 집중도
@@ -1190,16 +1188,14 @@ function onLiveSampleArrived() {
 // ========================
 let wsController = null
 onMounted(async () => {
-  await fetchTodayFromDailySummary()     // ✅ 오늘 카드: daily_summary 기준
   fetchWeeklySummary()
-  await fetchSessionsFromAPI(windowHours.value)   // 카드 계산/타임라인 유지
-  await fetchTimeseriesForChart(windowHours.value) // ✅ 차트는 분단위 원시값 기반
+  await fetchSessionsFromAPI(windowHours.value)   // 타임라인/차트만 갱신
+  await fetchTimeseriesForChart(windowHours.value)
+  await fetchTodayFromDailySummary()  
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
   await loadMonthCalendar(new Date())
   updateMiniFocusGraph()
-  
-  // 초기 차트 데이터 생성
-  await refreshRange()
+  await refreshRange() // 초기 데이터 생성
 })
 
 onUnmounted(() => {
