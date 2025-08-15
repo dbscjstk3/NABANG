@@ -507,6 +507,7 @@ async def get_daily_summary(
         device_id: str,
         date_from: str,   # "YYYY-MM-DD"
         date_to: str,     # "YYYY-MM-DD" (inclusive)
+        source: str = Query("redis", regex="^(redis|mongo)$"),
         gap_seconds: int = Query(90, ge=5, le=600),
         max_scan: int = Query(20000, ge=1000, le=100000),
 ):
