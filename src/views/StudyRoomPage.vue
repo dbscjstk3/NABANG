@@ -618,7 +618,8 @@ const generateCalendarDates = () => {
   }
   return dates
 }
-const calendarDates = ref(generateCalendarDates())
+//const calendarDates = ref(generateCalendarDates())
+const calendarDates = ref([])
 const getCurrentMonthYear = () => {
   const now = new Date()
   return now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })
