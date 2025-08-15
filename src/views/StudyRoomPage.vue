@@ -618,8 +618,7 @@ const generateCalendarDates = () => {
   }
   return dates
 }
-//const calendarDates = ref(generateCalendarDates())
-const calendarDates = ref([])
+const calendarDates = ref(generateCalendarDates())
 const getCurrentMonthYear = () => {
   const now = new Date()
   return now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })
@@ -1144,6 +1143,9 @@ onMounted(async () => {
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
   await loadMonthCalendar(new Date())
   updateMiniFocusGraph()
+  
+  // 초기 차트 데이터 생성
+  generateChartData(12)
 })
 
 onUnmounted(() => {
