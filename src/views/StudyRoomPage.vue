@@ -105,22 +105,18 @@
                   </div>
                   <div class="flex items-center space-x-4 text-sm">
                     <div class="flex items-center space-x-2">
-                      <div class="w-4 h-4 bg-purple-500 rounded-full shadow-sm"></div>
-                      <span class="text-gray-600 font-medium">집중도</span>
+                      <div class="w-4 h-4 bg-orange-500 rounded-full shadow-sm"></div>
+                      <span class="text-gray-600 font-medium">최고 집중도</span>
                     </div>
                     <!-- 시간 선택 버튼들 -->
+                    <!-- 타이틀 우측: 시간 선택 버튼 → 문구로 교체 -->
+                  <div class="flex items-center space-x-4 text-sm">
                     <div class="flex items-center space-x-2">
-                      <button 
-                        @click="setWindow(12)" 
-                        class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
-                        12시간
-                      </button>
-                      <button 
-                        @click="setWindow(24)" 
-                        class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
-                        24시간
-                      </button>
+                      <div class="w-4 h-4 bg-purple-500 rounded-full shadow-sm"></div>
+                      <span class="text-gray-600 font-medium">최저 집중도</span>
                     </div>
+                    <span class="text-gray-500">최근 12시간</span>
+                  </div>
                   </div>
                 </div>
                 
