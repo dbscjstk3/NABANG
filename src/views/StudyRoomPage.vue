@@ -101,7 +101,7 @@
               <div class="mb-2">
                 <div class="flex items-center justify-between mb-6">
                   <div>
-                    <h4 class="text-lg font-bold text-gray-800">시간대별 집중도 그래프</h4>
+                    <h4 class="text-lg font-bold text-gray-800">12시간 집중도 그래프</h4>
                   </div>
                   <div class="flex items-center space-x-4 text-sm">
                     <div class="flex items-center space-x-2">
@@ -112,7 +112,6 @@
                       <div class="w-4 h-4 bg-purple-500 rounded-full shadow-sm"></div>
                       <span class="text-gray-600 font-medium">최저 집중도</span>
                     </div>
-                    <span class="text-gray-500">최근 12시간</span>
                   </div>
                 </div>
                 
@@ -1178,7 +1177,7 @@ async function refreshRange(){
 let refetchTimer = null
 function onLiveSampleArrived() {
   clearTimeout(refetchTimer)
-  refetchTimer = setTimeout(() => {
+  refetchTimer = setTimeout(async () => {
     fetchSessionsFromAPI(windowHours.value)
     fetchTimeseriesForChart(windowHours.value)
     await fetchTodayFromDailySummary() // ✅ 오늘 카드도 최신화
