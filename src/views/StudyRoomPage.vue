@@ -125,7 +125,7 @@
                 </div>
                 
                 <div class="w-full">
-                  <CandleRangeChart :data="chartData" :width="500" :height="300" :hours="chartHours" />
+                  <CandleRangeChart :data="chartData" :width="600" :height="400" :hours="chartHours" />
                 </div>
               </div>
             </div>
@@ -143,7 +143,7 @@
                 <div class="text-center p-6 bg-gray-50 rounded-2xl">
                   <div class="text-3xl mb-2">⏱️</div>
                   <h5 class="text-sm font-bold text-blue-800 mb-2">오늘 공부 시간</h5>
-                  <div class="text-2xl font-bold text-blue-900 mb-1">{{ (todayStudyMinutes/60).toFixed(1) }}h</div>
+                  <div class="text-xl font-bold text-blue-900 mb-1">{{ (todayStudyMinutes/60).toFixed(1) }}h</div>
                   <div class="text-xs text-blue-600">총 {{ todayStudyMinutes }}분</div>
                 </div>
               </div>
@@ -1150,6 +1150,7 @@ async function fetchTodayFromDailySummary() {
 }
 
 // 디바운스 리페치
+/*
 let refetchTimer = null
 function onLiveSampleArrived() {
   clearTimeout(refetchTimer)
@@ -1159,6 +1160,7 @@ function onLiveSampleArrived() {
     await fetchTodayFromDailySummary() // ✅ 오늘 카드도 최신화
   }, 1500)
 }
+*/
 
 // ========================
 //   마운트 / 언마운트

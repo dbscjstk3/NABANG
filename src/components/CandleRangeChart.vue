@@ -12,22 +12,41 @@
         <stop offset="0%" stop-opacity="0.35" stop-color="#f59e0b" />
         <stop offset="100%" stop-opacity="0.05" stop-color="#f59e0b" />
       </linearGradient>
-      <style>
-        .grid { stroke: #e5e7eb; stroke-width: 1; opacity: .8 }
-        .axis { fill: #6b7280; font-size: 10px }
-        .line { stroke: #ef6c4d; stroke-width: 2; fill: none }
-        .area { fill: url(#grad); }
-      </style>
-    </defs>
+         </defs>
 
-    <!-- X 축 라벨 -->
-    <g v-for="(tick, i) in xTicks" :key="'x'+i">
-      <text
-        :x="x(tick.idx)" :y="height-margin.bottom+20"
-        text-anchor="middle" font-size="11" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
-        {{ tick.label }}
-      </text>
-    </g>
+     <!-- Y 축 기준선 -->
+     <line
+       :x1="margin.left" :x2="margin.left"
+       :y1="margin.top" :y2="height-margin.bottom"
+       stroke="#9a9a93" stroke-width="1" />
+
+     <!-- Y 축 눈금 & 라벨 -->
+     <g v-for="(tick, i) in yTicks" :key="'y'+i">
+       <line
+         :x1="margin.left" :x2="margin.left-8"
+         :y1="y(tick.value)" :y2="y(tick.value)"
+         stroke="#9a9a93" stroke-width="1" />
+       <text
+         :x="margin.left-20" :y="y(tick.value)+5"
+         text-anchor="end" font-size="12" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
+         {{ tick.value }}
+       </text>
+     </g>
+
+     <!-- X 축 기준선 -->
+     <line
+       :x1="margin.left" :x2="width-margin.right"
+       :y1="height-margin.bottom" :y2="height-margin.bottom"
+       stroke="#9a9a93" stroke-width="1" />
+
+     <!-- X 축 라벨 -->
+     <g v-for="(tick, i) in xTicks" :key="'x'+i">
+       <text
+         :x="x(tick.idx)" :y="height-margin.bottom+20"
+         text-anchor="middle" font-size="11" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
+         {{ tick.label }}
+       </text>
+     </g>
 
     <!-- horizontal grid -->
     <g v-for="(gy, i) in yGridYs" :key="'gy'+i">
@@ -43,14 +62,14 @@
       
       <!-- 최고 집중도 퍼센트 표시 -->
       <text
-        :x="x(i) + 4" :y="y(d.high) - 12"
+        :x="x(i) + 3" :y="y(d.high) - 12"
         text-anchor="middle" font-size="9" font-weight="bold" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
         {{ d.high }}%
       </text>
       
       <!-- 최저 집중도 퍼센트 표시 -->
       <text
-        :x="x(i) + 4" :y="y(d.low) + 16"
+        :x="x(i) + 2" :y="y(d.low) + 16"
         text-anchor="middle" font-size="9" font-weight="bold" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
         {{ d.low }}%
       </text>
@@ -66,8 +85,8 @@ const props = defineProps({
   data: { type: Array, default: () => [] },
   start: { type: [String, Date], default: null },   // 윈도우 시작
   end:   { type: [String, Date], default: null },   // 윈도우 끝
-  width: { type: Number, default: 600 },
-  height:{ type: Number, default: 260 },
+  width: { type: Number, default: 800 },
+  height:{ type: Number, default: 400 },
   margin: { type: Object, default: () => ({ top: 16, right: 12, bottom: 22, left: 36 }) }
 })
 
@@ -240,7 +259,6 @@ const yGridYs = computed(() => {
   return [25, 50, 75].map(value => y(value))
 })
 
-const ml = margin.left
 const widthMr = width - margin.right
 
 // 스케일 함수들
@@ -259,14 +277,9 @@ const y = (v) => {
   return height - margin.bottom - t * innerH
 }
 
-// X축 라벨을 시간으로 변경 (24시간일 때는 시간만 표시)
+// X축 라벨을 시간으로 변경 (모든 경우에 시간만 표시)
 function fmtHour(hour) {
-  // 24시간일 때는 시간만 표시, 그 외에는 시:분 형식
-  if (props.hours >= 24) {
-    return `${hour}`
-  } else {
-    return `${hour}:00`
-  }
+  return `${hour}`
 }
 
 const xTicks = computed(() => {
@@ -282,10 +295,27 @@ const yTicks = computed(() => {
   return [0, 25, 50, 75, 100].map(value => ({ value }))
 })
 
+</script>
+
 <style scoped>
 .grid {
   stroke: #e5e7eb;
   stroke-width: 1;
-  opacity: 0.5;
+  opacity: 0.8;
+}
+
+.axis {
+  fill: #6b7280;
+  font-size: 10px;
+}
+
+.line {
+  stroke: #ef6c4d;
+  stroke-width: 2;
+  fill: none;
+}
+
+.area {
+  fill: url(#grad);
 }
 </style>
