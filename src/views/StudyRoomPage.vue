@@ -111,12 +111,12 @@
                     <!-- 시간 선택 버튼들 -->
                     <div class="flex items-center space-x-2">
                       <button 
-                        @click="generateChartData(12)" 
+                        @click="setWindow(12)" 
                         class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
                         12시간
                       </button>
                       <button 
-                        @click="generateChartData(24)" 
+                        @click="setWindow(24)" 
                         class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
                         24시간
                       </button>
@@ -125,7 +125,13 @@
                 </div>
                 
                 <div class="w-full">
-                  <CandleRangeChart :data="chartData" :width="600" :height="400" :hours="chartHours" />
+                  <RangeBandChart
+                    :data="rangeData"         
+                    :start="chartStart"
+                    :end="Date.now()"
+                    :width="600"
+                    :height="320"
+                  />
                 </div>
               </div>
             </div>
@@ -462,13 +468,13 @@
 import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import AIChatService from '../services/aiChatService.js'
 import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
-import CandleRangeChart from '../components/CandleRangeChart.vue'
+import RangeBandChart from '../components/RangeBandChart.vue'
 
 // 집중도 차트
-const chartPoints = ref([])         // [{ t: Date, y: 0..100 }]
-const chartWindowStart = ref(null)  // Date
-const chartWindowEnd = ref(null)    // Date
-const windowHours = ref(3)
+const windowHours = ref(12)            // 기본 12h
+const chartStart  = computed(() => new Date(Date.now() - windowHours.value * 3600_000))
+const rangeData   = ref([])            // [{t, low, high}]
+function setWindow(h){ windowHours.value = h; refreshRange(); }
 
 // == 디바이스 아이디 ==
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
@@ -1149,6 +1155,30 @@ async function fetchTodayFromDailySummary() {
   }
 }
 
+// timeseries를 받아 5분 버킷으로 low/high 생성 (공부한 분만: conc>=5)
+function buildLowHigh(points, bucketMs = 5*60*1000){
+  const m = new Map()
+  for (const p of points) {
+    const t = +new Date(p.t)
+    const c = typeof p.concentration === 'number' ? p.concentration : null
+    if (c == null || c < 5) continue               // 공부 안 한 분 제외
+    const pct = Math.round(c * 10)                 // 0..10 -> 0..100
+    const k = Math.floor(t / bucketMs) * bucketMs
+    const slot = m.get(k) || { t: k, low: 101, high: -1 }
+    slot.low  = Math.min(slot.low,  pct)
+    slot.high = Math.max(slot.high, pct)
+    m.set(k, slot)
+  }
+  return [...m.values()]
+    .filter(s => s.low !== 101 && s.high !== -1)
+    .sort((a,b)=>a.t-b.t)
+}
+
+async function refreshRange(){
+  const ts = await RealtimeService.getTimeseries(deviceId.value, windowHours.value, 60, 'prev')
+  rangeData.value = buildLowHigh(ts.points || [], 5*60*1000)
+}
+
 // 디바운스 리페치
 /*
 let refetchTimer = null
@@ -1176,7 +1206,7 @@ onMounted(async () => {
   updateMiniFocusGraph()
   
   // 초기 차트 데이터 생성
-  generateChartData(12)
+  await refreshRange()
 })
 
 onUnmounted(() => {

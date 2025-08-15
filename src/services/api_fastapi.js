@@ -79,12 +79,6 @@ async function getDailySummary(deviceId, { dateFrom, dateTo }) {
   return await getJSON(url);
 }
 
-// 기간형 요약 (백엔드 응답: { device_id, from, to, days: [{date, minutes, avg_concentration}] })
-async function getDailySummaryRange(deviceId, dateFrom, dateTo) {
-  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}&source=mongo`
-  return await getJSON(url)
-}
-
 // 월 편의 함수: YYYY-MM 기준으로 1일~말일까지 요청
 async function getDailySummaryMonth(deviceId, yyyyMM) {
   const [y, m] = yyyyMM.split('-').map(Number)
@@ -96,11 +90,15 @@ async function getDailySummaryMonth(deviceId, yyyyMM) {
   return res.days || []
 }
 
-// 1분 버킷 시계열 (fill=null 권장: 빈 구간은 그대로 비우기)
-async function getTimeseries(deviceId, hours = 12, bucketSec = 60, fill = 'null') {
-  const url =
-    `${BASE}/realtime/timeseries/${encodeURIComponent(deviceId)}?hours=${hours}` +
-    `&bucket_sec=${bucketSec}&fill=${fill}`
+async function getTimeseries(deviceId, hours = 12, bucketSec = 60, fill = 'prev') {
+  const url = `${BASE}/realtime/timeseries/${encodeURIComponent(deviceId)}?hours=${hours}&bucket_sec=${bucketSec}&fill=${fill}`
+  return await getJSON(url)
+}
+
+// 기간형 일일 요약 (YYYY-MM-DD ~ YYYY-MM-DD) — 이미 쓰고 있음
+async function getDailySummaryRange(deviceId, dateFrom, dateTo, source='mongo'){
+  // 백엔드에서 source=mongo 지원할 때만 붙이고, 없으면 제거
+  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}${source?`&source=${source}`:''}`
   return await getJSON(url)
 }
 
