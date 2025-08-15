@@ -84,7 +84,6 @@ const isLoggedIn = () => {
   return savedLoginState === "true" && !!accessToken
 }
 
-/*
 // 네비게이션 가드 - 페이지 이동 전에 인증 확인
 router.beforeEach((to, from, next) => {
   // 페이지 제목 설정
@@ -109,6 +108,5 @@ router.beforeEach((to, from, next) => {
     next()
   }
 })
-*/
 
 export default router
