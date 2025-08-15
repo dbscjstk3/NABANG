@@ -136,9 +136,8 @@
                 <!-- 실시간 집중도 점수 -->
                 <div class="text-center p-6 bg-gray-50 rounded-2xl">
                   <div class="text-3xl mb-2">🎯</div>
-                  <h5 class="text-sm font-bold text-emerald-800 mb-2">실시간 집중도</h5>
+                  <h5 class="text-sm font-bold text-emerald-800 mb-2">오늘 평균 집중도</h5>
                   <div class="text-2xl font-bold text-emerald-900 mb-1">{{ isNaN(todayAvgConcentration) ? 0 : Math.round(todayAvgConcentration) }}%</div>
-                  <div class="text-xs text-emerald-600">평균 집중도</div>
                 </div>
                 <!-- 오늘 공부 시간 -->
                 <div class="text-center p-6 bg-gray-50 rounded-2xl">
@@ -1122,6 +1121,34 @@ async function fetchTimeseriesForChart(hours) {
   chartWindowEnd.value = new Date(ts.to_kst)
 }
 
+// 오늘 공부시간
+function todayYMDKST() {
+  const now = new Date()
+  // 로컬이 KST가 아니어도 서버는 KST로 저장하므로, 프론트 기준 YYYY-MM-DD로 맞추면 충분
+  return now.toISOString().slice(0, 10)
+}
+
+// 오늘 평균 집중도
+async function fetchTodayFromDailySummary() {
+  const ymd = todayYMDKST()
+  try {
+    // Mongo 사전집계 사용 (이미 api_fastapi.js에서 source=mongo로 설정했으면 동일)
+    const res = await RealtimeService.getDailySummaryRange(deviceId.value, ymd, ymd)
+    const row = (res.days || [])[0]
+
+    const minutes = row?.minutes ?? 0
+    const avg10   = (typeof row?.avg_concentration === 'number') ? row.avg_concentration : null
+
+    // 카드에 반영
+    todayStudyMinutes.value = minutes
+    todayAvgConcentration.value = avg10 != null ? Math.round(avg10 * 10) : 0  // 0~10 -> %
+  } catch (e) {
+    // 실패 시 0 처리 (기존 세션 기반 계산으로 fallback 하려면 여기서 유지)
+    todayStudyMinutes.value = 0
+    todayAvgConcentration.value = 0
+  }
+}
+
 // 디바운스 리페치
 let refetchTimer = null
 function onLiveSampleArrived() {
@@ -1129,6 +1156,7 @@ function onLiveSampleArrived() {
   refetchTimer = setTimeout(() => {
     fetchSessionsFromAPI(windowHours.value)
     fetchTimeseriesForChart(windowHours.value)
+    await fetchTodayFromDailySummary() // ✅ 오늘 카드도 최신화
   }, 1500)
 }
 
@@ -1137,6 +1165,7 @@ function onLiveSampleArrived() {
 // ========================
 let wsController = null
 onMounted(async () => {
+  await fetchTodayFromDailySummary()     // ✅ 오늘 카드: daily_summary 기준
   fetchWeeklySummary()
   await fetchSessionsFromAPI(windowHours.value)   // 카드 계산/타임라인 유지
   await fetchTimeseriesForChart(windowHours.value) // ✅ 차트는 분단위 원시값 기반
