@@ -1,43 +1,49 @@
 <!-- src/components/RangeBandChart.vue -->
 <template>
     <svg :width="width" :height="height" :viewBox="`0 0 ${width} ${height}`" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-      <defs>
-        <linearGradient :id="idLow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"  stop-color="#a78bfa" stop-opacity="0.25"/>
-          <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.05"/>
-        </linearGradient>
-        <linearGradient :id="idBand" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"  stop-color="#f59e0b" stop-opacity="0.20"/>
-          <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.10"/>
-        </linearGradient>
-      </defs>
+        <defs>
+            <linearGradient :id="idLow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"  stop-color="#a78bfa" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.05"/>
+            </linearGradient>
+            <linearGradient :id="idBand" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"  stop-color="#f59e0b" stop-opacity="0.20"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.10"/>
+            </linearGradient>
+        </defs>
   
-      <!-- grid -->
-      <g v-for="(yPix,i) in yGrid" :key="'gy'+i">
-        <line class="grid" :x1="ml" :x2="width-mr" :y1="yPix" :y2="yPix"/>
-      </g>
-  
-      <!-- 보라~주황 사이 -->
-      <path v-if="bandPath" :d="bandPath" :fill="`url(#${idBand})`" />
-      <!-- 보라 아래 -->
-      <path v-if="lowAreaPath" :d="lowAreaPath" :fill="`url(#${idLow})`" />
-  
-      <!-- 최저(보라) / 최고(주황) 라인 -->
-      <path v-if="lowLinePath"  :d="lowLinePath"  class="low-line"/>
-      <path v-if="highLinePath" :d="highLinePath" class="high-line"/>
-  
-      <!-- x축 -->
-      <line :x1="ml" :x2="width-mr" :y1="height-mb" :y2="height-mb" class="axis-line"/>
-      <g class="axis-ticks" text-anchor="middle">
-        <text v-for="(t,i) in xTicks" :key="'xt'+i" :x="x(+t)" :y="height-mb+16">{{ formatTick(t) }}</text>
-        <text :x="x(+endTs)" :y="height-mb+16" class="now">지금</text>
-      </g>
-  
-      <!-- 가장 최근 1점 라벨(최고값 기준) -->
-      <g v-if="last">
-        <circle :cx="x(+last.t)" :cy="y(last.high)" r="3" fill="#f59e0b"/>
-        <text :x="x(+last.t)+6" :y="y(last.high)-8" class="last-label">{{ Math.round(last.high) }}%</text>
-      </g>
+        <!-- grid -->
+            <g v-for="(yPix,i) in yGrid" :key="'gy'+i">
+                <line class="grid" :x1="ml" :x2="width-mr" :y1="yPix" :y2="yPix"/>
+            </g>
+    
+        <!-- 보라~주황 사이 -->
+        <path v-if="bandPath" :d="bandPath" :fill="`url(#${idBand})`" />
+        <!-- 보라 아래 -->
+        <path v-if="lowAreaPath" :d="lowAreaPath" :fill="`url(#${idLow})`" />
+    
+        <!-- 최저(보라) / 최고(주황) 라인 -->
+        <path v-if="lowLinePath"  :d="lowLinePath"  class="low-line"/>
+        <path v-if="highLinePath" :d="highLinePath" class="high-line"/>
+    
+        <!-- x축 -->
+        <line :x1="ml" :x2="width-mr" :y1="height-mb" :y2="height-mb" class="axis-line"/>
+        <g class="axis-ticks" text-anchor="middle">
+            <text
+                v-for="(t,i) in xTicks"
+                :key="'xt'+i"
+                :x="x(+t)"
+                :y="height-mb+16"
+            >
+                {{ i === xTicks.length - 1 ? '지금' : formatTick(t) }}
+            </text>
+        </g>
+    
+        <!-- 가장 최근 1점 라벨(최고값 기준) -->
+        <g v-if="last">
+            <circle :cx="x(+last.t)" :cy="y(last.high)" r="3" fill="#f59e0b"/>
+            <text :x="x(+last.t)+6" :y="y(last.high)-8" class="last-label">{{ Math.round(last.high) }}%</text>
+        </g>
     </svg>
   </template>
   
