@@ -1023,7 +1023,7 @@ function safeParse(s) {
 // ========================
 //   세션 API로 타임라인 채우기
 // ========================
-async function fetchSessionsFromAPI(hours = 12) {
+async function fetchSessionsFromAPI(hours = 3) {
   const data = await RealtimeService.getSessionsWindow(deviceId.value, hours)
   let totalMin = 0
   const concList = []
