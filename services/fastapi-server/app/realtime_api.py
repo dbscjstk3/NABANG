@@ -8,6 +8,7 @@ from redis_cache import redis_cache  # KST 일일 누적 minutes 사용
 from datetime import datetime, timedelta, timezone
 from datetime import date as date_cls
 from zoneinfo import ZoneInfo
+from mongo import mongo_db
 
 router = APIRouter(prefix="/realtime", tags=["realtime"])
 
@@ -55,6 +56,53 @@ def _to_float(x: Optional[object]) -> Optional[float]:
         except Exception:
             return None
 
+async def _daily_summary_from_mongo(device_id: str, d_from: date, d_to: date):
+    """
+    MongoDB 'daily_summary'에서 사전 집계 값 읽어오기.
+    스키마: { device_id, date:'YYYY-MM-DD', sum_pure_study_time:int(분), avg_concentration:float(0~10) }
+    반환: [{"date", "minutes", "avg_concentration"}] (요청 기간의 모든 날짜 포함)
+    """
+    col = mongo_db["daily_summary"]
+    docs = await col.find(
+        {
+            "device_id": device_id,
+            "date": {"$gte": d_from.isoformat(), "$lte": d_to.isoformat()},
+        },
+        {"_id": 0, "date": 1, "sum_pure_study_time": 1, "avg_concentration": 1},
+    ).to_list(None)
+
+    by_date = {}
+    for d in docs:
+        date_str = str(d.get("date"))
+        minutes = d.get("sum_pure_study_time") or 0
+        try:
+            minutes = int(minutes)
+        except Exception:
+            minutes = 0
+
+        avgc = d.get("avg_concentration")
+        try:
+            avgc = float(avgc) if avgc is not None else None
+        except Exception:
+            avgc = None
+
+        # 간단 클램프/라운딩
+        if minutes < 0: minutes = 0
+        if avgc is not None:
+            if avgc < 0: avgc = 0.0
+            elif avgc > 10: avgc = 10.0
+            avgc = round(avgc, 2)
+
+        by_date[date_str] = {"minutes": minutes, "avg_concentration": avgc}
+
+    out = []
+    cur = d_from
+    while cur <= d_to:
+        key = cur.isoformat()
+        row = by_date.get(key, {"minutes": 0, "avg_concentration": None})
+        out.append({"date": key, "minutes": row["minutes"], "avg_concentration": row["avg_concentration"]})
+        cur = cur + timedelta(days=1)
+    return out
 
 # -------------------- latest --------------------
 @router.get("/latest/{device_id}")
@@ -472,6 +520,11 @@ async def get_daily_summary(
             raise ValueError
     except Exception:
         raise HTTPException(status_code=400, detail="invalid date_from/date_to")
+
+    if source == "mongo":
+        days = await _daily_summary_from_mongo(device_id, d_from, d_to)
+        return {"device_id": device_id, "from": d_from.isoformat(), "to": d_to.isoformat(), "days": days}
+
 
     r = await get_redis()
     # 넉넉히 최근 max_scan 읽고 필터 (성능 이슈 있으면 XRANGE로 바꿀 수 있음)
