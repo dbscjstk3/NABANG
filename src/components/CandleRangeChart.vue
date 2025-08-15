@@ -1,4 +1,3 @@
-<!-- CandleRangeChart.vue -->
 <template>
   <svg :viewBox="`0 0 ${width} ${height}`" class="w-full h-auto">
     <!-- Y 축 기준선 -->
@@ -26,17 +25,9 @@
       :y1="height-margin.bottom" :y2="height-margin.bottom"
       stroke="#9a9a93" stroke-width="1" />
 
-    <!-- X 축 눈금 & 라벨 -->
-    <g v-for="(tick, i) in xTicks" :key="'x'+i">
-      <line
-        :x1="x(tick.idx)" :x2="x(tick.idx)"
-        :y1="height-margin.bottom" :y2="height-margin.bottom+6"
-        stroke="#9a9a93" stroke-width="1" />
-      <text
-        :x="x(tick.idx)" :y="height-margin.bottom+22"
-        text-anchor="middle" font-size="12" fill="#6b6b6b" font-family="system-ui, -apple-system, Segoe UI, Roboto">
-        {{ tick.label }}
-      </text>
+    <!-- horizontal grid -->
+    <g v-for="(gy, i) in yGridYs" :key="'gy'+i">
+      <line class="grid" :x1="ml" :x2="width-mr" :y1="gy" :y2="gy" />
     </g>
 
     <!-- 데이터: 최저~최고 수직 라인 (둥근 끝) -->
@@ -83,6 +74,13 @@ const props = defineProps({
     type: Number,
     default: 7
   }
+  if (cur.length) out.push(cur)
+
+  return out.map(seg => {
+    const linePath = buildLinePath(seg)
+    const areaPath = buildAreaPath(seg)
+    return { linePath, areaPath }
+  })
 })
 
 const width = props.width
@@ -138,6 +136,9 @@ const yTicks = computed(() => {
 })
 </script>
 
-<style scoped>
-svg { display:block; }
-</style>
+function formatHour(d) {
+  if (!(d instanceof Date)) d = new Date(d)
+  const h = d.getHours()
+  return `${String(h).padStart(2,'0')}:00`
+}
+</script>
