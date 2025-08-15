@@ -73,9 +73,45 @@ function connect(onMessage, onStatus) {
   return { close: () => ws.close() }
 }
 
+// 일일 요약: [date_from, date_to] (YYYY-MM-DD)
+async function getDailySummary(deviceId, { dateFrom, dateTo }) {
+  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}`;
+  return await getJSON(url);
+}
+
+// 기간형 요약 (백엔드 응답: { device_id, from, to, days: [{date, minutes, avg_concentration}] })
+async function getDailySummaryRange(deviceId, dateFrom, dateTo) {
+  const url = `${BASE}/realtime/daily_summary/${encodeURIComponent(deviceId)}?date_from=${dateFrom}&date_to=${dateTo}&source=mongo`
+  return await getJSON(url)
+}
+
+// 월 편의 함수: YYYY-MM 기준으로 1일~말일까지 요청
+async function getDailySummaryMonth(deviceId, yyyyMM) {
+  const [y, m] = yyyyMM.split('-').map(Number)
+  const first = new Date(y, m - 1, 1)
+  const last  = new Date(y, m, 0) // 말일
+  const dateFrom = first.toISOString().slice(0, 10)
+  const dateTo   = last.toISOString().slice(0, 10)
+  const res = await getDailySummaryRange(deviceId, dateFrom, dateTo)
+  return res.days || []
+}
+
+// 1분 버킷 시계열 (fill=null 권장: 빈 구간은 그대로 비우기)
+async function getTimeseries(deviceId, hours = 12, bucketSec = 60, fill = 'null') {
+  const url =
+    `${BASE}/realtime/timeseries/${encodeURIComponent(deviceId)}?hours=${hours}` +
+    `&bucket_sec=${bucketSec}&fill=${fill}`
+  return await getJSON(url)
+}
+
 const RealtimeService = {
   getSessionsWindow,
   connect,
+  getDailySummary: async (deviceId, { dateFrom, dateTo }) =>
+    getDailySummaryRange(deviceId, dateFrom, dateTo),
+  getDailySummaryMonth,
+  getDailySummaryRange,
+  getTimeseries,
 }
 
 export default RealtimeService
