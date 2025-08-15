@@ -102,7 +102,7 @@
                 <div class="flex items-center justify-between mb-6">
                   <div>
                     <h4 class="text-lg font-bold text-gray-800">집중도 추이</h4>
-                    <p class="text-gray-500 mt-1">최근 1주간 집중도 범위 차트</p>
+                    <p class="text-gray-500 mt-1">12시간 집중도 범위 차트</p>
                   </div>
                   <div class="flex items-center space-x-4 text-sm">
                     <div class="flex items-center space-x-2">
@@ -113,7 +113,13 @@
                 </div>
                 
                 <div class="w-full">
-                  <CandleRangeChart :data="chartData.slice(-7)" :width="500" :height="300" />
+                  <CandleRangeChart
+                    :data="chartPoints"
+                    :start="chartWindowStart"
+                    :end="chartWindowEnd"
+                    :width="600"
+                    :height="260"
+                  />
                 </div>
               </div>
             </div>
@@ -453,6 +459,11 @@ import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import AIChatService from '../services/aiChatService.js'
 import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
 import CandleRangeChart from '../components/CandleRangeChart.vue'
+
+// 집중도 차트
+const chartPoints = ref([])         // [{ t: Date, y: 0..100 }]
+const chartWindowStart = ref(null)  // Date
+const chartWindowEnd = ref(null)    // Date
 
 // == 디바이스 아이디 ==
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
@@ -1038,6 +1049,31 @@ async function fetchSessionsFromAPI(hours = 12) {
   const sumW = concList.reduce((a, b) => a + b.w, 0)
   const sumVW = concList.reduce((a, b) => a + b.val * b.w, 0)
   todayAvgConcentration.value = sumW ? sumVW / sumW : 0
+
+  // === 차트 (공부한 분만 반영) ===
+chartWindowStart.value = new Date(data.window_start_kst)
+chartWindowEnd.value = new Date(data.window_end_kst)
+chartPoints.value = sessionsToMinutePoints(data.sessions || [])
+}
+
+function sessionsToMinutePoints(sessions) {
+  const pts = []
+  for (const s of sessions || []) {
+    const val = (typeof s.avg_concentration === 'number')
+      ? Math.round(s.avg_concentration * 10) // 0..10 -> 0..100%
+      : null
+    if (val == null) continue
+    let t = new Date(s.start)
+    t.setSeconds(0,0)
+    const end = new Date(s.end)
+    const endCeil = new Date(Math.ceil(end.getTime() / 60000) * 60000)
+    while (t < endCeil) {
+      pts.push({ t: new Date(t), y: val })  // 분 단위 포인트
+      t = new Date(t.getTime() + 60000)
+    }
+  }
+  pts.sort((a,b) => a.t - b.t)
+  return pts
 }
 
 // 디바운스 리페치
@@ -1055,9 +1091,6 @@ onMounted(async () => {
   // 주간 요약(더미) + 초기 세션
   fetchWeeklySummary()
   fetchSessionsFromAPI(12)
-  
-  // 차트 데이터 생성
-  generateChartData()
 
   // 웹소켓 연결 (api_fastapi.js)
   wsController = RealtimeService.connect(handleSensorMessage, handleStatus, { deviceId: deviceId.value })
@@ -1069,35 +1102,6 @@ onMounted(async () => {
 onUnmounted(() => {
   wsController && wsController.close()
 })
-
-// 차트 데이터 생성 (최근 2주간 집중도 범위 데이터)
-const chartData = ref([])
-
-const generateChartData = () => {
-  const data = []
-  const today = new Date()
-  
-  // 최근 14일간의 데이터 생성
-  for (let i = 13; i >= 0; i--) {
-    const date = new Date(today)
-    date.setDate(today.getDate() - i)
-    
-    // 집중도 범위 생성 (50K~300K 범위로 매핑)
-    const baseConcentration = 150000 + Math.random() * 50000 // 기본 집중도
-    const variance = 30000 + Math.random() * 40000 // 변동폭
-    
-    const low = Math.max(50000, baseConcentration - variance)
-    const high = Math.min(300000, baseConcentration + variance)
-    
-    data.push({
-      date: date.toISOString().split('T')[0],
-      low: Math.round(low),
-      high: Math.round(high)
-    })
-  }
-  
-  chartData.value = data
-}
 
 // 1분마다 now indicator 리렌더
 setInterval(() => {}, 60000)
