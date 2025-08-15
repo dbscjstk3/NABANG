@@ -108,9 +108,6 @@
                       <div class="w-4 h-4 bg-orange-500 rounded-full shadow-sm"></div>
                       <span class="text-gray-600 font-medium">최고 집중도</span>
                     </div>
-                    <!-- 시간 선택 버튼들 -->
-                    <!-- 타이틀 우측: 시간 선택 버튼 → 문구로 교체 -->
-                  <div class="flex items-center space-x-4 text-sm">
                     <div class="flex items-center space-x-2">
                       <div class="w-4 h-4 bg-purple-500 rounded-full shadow-sm"></div>
                       <span class="text-gray-600 font-medium">최저 집중도</span>
@@ -468,6 +465,8 @@ import RangeBandChart from '../components/RangeBandChart.vue'
 
 // 집중도 차트
 const chartPoints = ref([])
+const chartWindowStart = ref(null)
+const chartWindowEnd   = ref(null)
 const windowHours = ref(12)            // 기본 12h
 const chartStart  = computed(() => new Date(Date.now() - windowHours.value * 3600_000))
 const rangeData   = ref([])            // [{t, low, high}]
@@ -1177,7 +1176,6 @@ async function refreshRange(){
 }
 
 // 디바운스 리페치
-/*
 let refetchTimer = null
 function onLiveSampleArrived() {
   clearTimeout(refetchTimer)
@@ -1187,7 +1185,7 @@ function onLiveSampleArrived() {
     await fetchTodayFromDailySummary() // ✅ 오늘 카드도 최신화
   }, 1500)
 }
-*/
+
 
 // ========================
 //   마운트 / 언마운트
@@ -1209,34 +1207,6 @@ onMounted(async () => {
 onUnmounted(() => {
   wsController && wsController.close()
 })
-
-// 차트 데이터 생성 (시간별 집중도 범위 데이터)
-const chartData = ref([])
-const chartHours = ref(12) // 기본 12시간
-
-const generateChartData = (hours = 12) => {
-  const data = []
-  
-  // 공부 시작 시간부터 지정된 시간 동안의 데이터 생성 (1시간 간격)
-  for (let hour = 0; hour < hours; hour++) {
-    // 집중도 범위 생성 (0~100 범위) - 더 극단적인 값으로 테스트
-    const baseConcentration = 20 + Math.random() * 60 // 기본 집중도 20-80
-    const variance = 5 + Math.random() * 15 // 변동폭 5-20
-    
-    const low = Math.max(0, baseConcentration - variance)
-    const high = Math.min(100, baseConcentration + variance)
-    
-    data.push({
-      hour: hour,
-      low: Math.round(low),
-      high: Math.round(high)
-    })
-  }
-  
-  console.log(`Generated chart data for ${hours} hours:`, data) // 디버깅용
-  chartData.value = data
-  chartHours.value = hours
-}
 
 // 1분마다 now indicator 리렌더
 setInterval(() => {}, 60000)
