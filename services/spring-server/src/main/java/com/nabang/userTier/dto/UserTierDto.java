@@ -9,7 +9,6 @@ import lombok.Getter;
 @Builder
 public class UserTierDto {
     private Long userId;
-    private String nickname;
     private Tier tier;
     private Integer pureStudyTime; // 분
     private Integer exPoint;

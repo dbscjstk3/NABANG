@@ -88,4 +88,16 @@ public class UserTierService {
         userTier.setExPoint(exPoint + score);
     }
 
+    @Transactional
+    public UserTier getOrCreate(Long userId) {
+        return userTierRepository.findById(userId)
+                .orElseGet(() -> userTierRepository.save(
+                        UserTier.builder()
+                                .userId(userId)
+                                .tier(Tier.EGG)
+                                .pureStudyTime(0)
+                                .exPoint(0)
+                                .build()
+                ));
+    }
 }
