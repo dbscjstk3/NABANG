@@ -890,15 +890,32 @@ function getMonthGridRange(year, month /* 0-based */) {
 
 // 월 불러와서 calendarDates 채우기 (API 실패해도 그리드는 채움)
 async function loadMonthCalendar(baseDate = new Date()) {
-  const yyyyMM = toYYYYMM(baseDate)
-  let rows = []
+  // 1) 현재 달 42칸 그리드(앞·뒤 달 포함)의 실제 날짜 범위 계산
+  const { fromYMD, toYMD } = getMonthGridRange(baseDate.getFullYear(), baseDate.getMonth())
+
+  // 2) 기간형 요약 호출
+  let days = []
   try {
-    rows = await RealtimeService.getDailySummaryMonth(deviceId.value, yyyyMM)
+    const res = await RealtimeService.getDailySummaryRange(deviceId.value, fromYMD, toYMD)
+    days = res.days || []
   } catch (_) {
-    rows = []
+    days = []
   }
-  const dailyMap = toDailyMap(rows)
+
+  // 3) Map(YYYY-MM-DD -> { minutes, avg_concentration })으로 변환
+  const dailyMap = new Map()
+  for (const d of days) {
+    dailyMap.set(d.date, { minutes: d.minutes, avg_concentration: d.avg_concentration })
+  }
+
+  // 4) 월 그리드 채우기
   calendarDates.value = buildMonthGrid(baseDate, dailyMap)
+
+  // 5) 주간 요약 갱신 (같은 데이터 재활용)
+  buildWeekFromDaily(dailyMap, new Date())
+
+  // 6) 미니 포커스 그래프 갱신
+  updateMiniFocusGraph()
 }
 
 function buildWeekFromDaily(byDate, today) {
