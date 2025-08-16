@@ -6,10 +6,10 @@
         <!-- User Profile Card -->
         <div class="bg-white rounded-3xl shadow-lg p-5 mb-4 text-center border border-gray-100">
           <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
-            <span class="text-white text-4xl">{{ getTierEmoji(user.tier) }}</span>
+            <span class="text-white text-4xl">{{ getTierEmoji(user.tierCode) }}</span>
           </div>
           <h3 class="text-xl font-bold text-gray-800 mb-1">{{ user.nickname }}</h3>
-          <p class="text-orange-600 font-semibold text-base mb-3">{{ user.tier }}</p>
+          <p class="text-orange-600 font-semibold text-base mb-3">{{ user.tierLabel }}</p>
 
           <!-- Experience Bar -->
           <div class="mb-6">
@@ -460,6 +460,7 @@ import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import AIChatService from '../services/aiChatService.js'
 import RealtimeService from '../services/api_fastapi.js' // ✅ 여기로 변경
 import RangeBandChart from '../components/RangeBandChart.vue'
+import TierService from '../services/tierService.js'
 
 // 집중도 차트
 const chartPoints = ref([])
@@ -479,20 +480,41 @@ function ymdKST(date) {
 // == 디바이스 아이디 ==
 const deviceId = ref(localStorage.getItem('deviceId') || 'gochi7777')
 
-const getTierKorean = (tier) => ({
-  'EGG' : '알',
-  'CATERPILLAR' : '애벌레',
-  'PUPA' : '번데기',
-  'MOTH' : '나방',
-  'QUEEN' : '팅커벨'
-}[tier])
+// === 티어 매핑 ===
+const TIER_LABELS = {
+  EGG: '알',
+  CATERPILLAR: '애벌레',
+  PUPA: '번데기',
+  MOTH: '나방',
+  QUEEN: '팅커벨' // 원래 '팅커벨' 쓰고 싶으면 여기만 바꾸면 됨
+}
+const TIER_EMOJI = {
+  EGG: '🥚',
+  CATERPILLAR: '🐛',
+  PUPA: '🟠',
+  MOTH: '🦋',        // 나방 아이콘이 마땅치 않아 임시로 🦋, 원하면 바꿔줘
+  QUEEN: '🧚'        // 또는 🧚
+}
+
+function computeMaxExpForTier(code) {
+  // 백엔드 룰: <100 EGG, <500 CATERPILLAR, <1500 BUTTERFLY, <3000 MOTH, 그 외 QUEEN
+  switch (code) {
+    case 'EGG':          return 100
+    case 'CATERPILLAR':  return 500   // EGG→CATERPILLAR 경계
+    case 'PUPA':         return 1500
+    case 'MOTH':         return 3000
+    case 'QUEEN':        return 3000  // 최상위: 게이지를 100%로 보이게 하려면 현재 exp 기준 100% 처리
+    default:             return 1000
+  }
+}
 
 // 사용자 정보
 const user = reactive({
   nickname: localStorage.getItem('userNickname') || '나방이',
-  tier: getTierKorean(localStorage.getItem('userTier')) || '알',
+  tierCode: localStorage.getItem('userTier') || 'EGG',     // 백엔드 enum 코드
+  tierLabel: TIER_LABELS[localStorage.getItem('userTier')] || '알',
   exp: parseInt(localStorage.getItem('userExp')) || 0,
-  maxExp: parseInt(localStorage.getItem('userMaxExp')) || 1000,
+  maxExp: parseInt(localStorage.getItem('userMaxExp')) || computeMaxExpForTier(localStorage.getItem('userTier') || 'EGG'),
   expPercent: 0,
 })
 user.expPercent =
@@ -818,12 +840,7 @@ const saveGoals = () => {
   showGoalModal.value = false
 }
 
-const getTierEmoji = (tier) =>
-  (
-    { 알: '🥚', 애벌레: '🐛', 번데기: '🛡️', 나방: '🦋', 팅커벨: '🧚' }[
-      tier
-    ] || '🥚'
-  )
+const getTierEmoji = (code) => TIER_EMOJI[code] || '🥚'
 
 // === (핵심) 실시간 센서 데이터 ===
 const sensorData = reactive({
@@ -1186,12 +1203,30 @@ function onLiveSampleArrived() {
   }, 1500)
 }
 
+async function loadMyTier() {
+  try {
+    const t = await TierService.getMyTier() // { userId, tier, exPoint, pureStudyTime }
+    user.tierCode = t.tier || 'EGG'
+    user.tierLabel = TIER_LABELS[user.tierCode] || '알'
+    user.exp = Number.isFinite(t.exPoint) ? t.exPoint : 0
+    user.maxExp = computeMaxExpForTier(user.tierCode)
+    user.expPercent = user.maxExp > 0 ? Math.round(Math.min(100, (user.exp / user.maxExp) * 100)) : 0
+
+    // 로컬 캐시(선택)
+    localStorage.setItem('userTier', user.tierCode)
+    localStorage.setItem('userExp', String(user.exp))
+    localStorage.setItem('userMaxExp', String(user.maxExp))
+  } catch (e) {
+    console.error('티어 조회 실패', e)
+  }
+}
 
 // ========================
 //   마운트 / 언마운트
 // ========================
 let wsController = null
 onMounted(async () => {
+  await loadMyTier()
   fetchWeeklySummary()
   await fetchSessionsFromAPI(windowHours.value)   // 타임라인/차트만 갱신
   await fetchTimeseriesForChart(windowHours.value)
