@@ -1,51 +1,88 @@
 <template>
   <div class="min-h-screen bg-gradient-to-b from-purple-50 via-violet-100 to-violet-200">
     <!-- Hero Section -->
-    <div class="relative overflow-hidden h-screen flex items-center justify-center" ref="heroSection">
-      <div class="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Logo & Brand -->
-        <div class="text-center mb-16">
-          <h1 class="text-3xl md:text-5xl font-black text-gray-700 mb-6 leading-tight tracking-tighter">
-            <span class="relative text-indigo-600">
-              나
-              <span class="absolute -top-3 left-1/3 transform -translate-x-1/2 text-black text-sm">•</span>
-            </span><span class="text-gray-700">만의 공부</span>
-            <span class="relative text-purple-600">
-              방
-              <span class="absolute -top-3 left-1/2 transform -translate-x-1/2 text-black text-sm">•</span>
-            </span><span class="text-gray-700">법</span>
-          </h1>
+    <div class="relative overflow-hidden h-screen flex items-center" ref="heroSection">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <!-- Left Content -->
+          <div class="text-left">
+            <div class="flex justify-center mb-6">
+              <h1 class="text-3xl md:text-5xl font-black text-gray-700 leading-tight tracking-tighter">
+                <span class="relative text-indigo-600">
+                  나
+                  <span class="absolute -top-3 left-1/3 transform -translate-x-1/2 text-black text-sm">•</span>
+                </span><span class="text-gray-700">만의 공부</span>
+                <span class="relative text-purple-600">
+                  방
+                  <span class="absolute -top-3 left-1/2 transform -translate-x-1/2 text-black text-sm">•</span>
+                </span><span class="text-gray-700">법</span>
+              </h1>
+            </div>
 
-          <h2 class="text-4xl md:text-7xl font-black mb-8 leading-tight">
-            <span class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent animate-float">
-              나방
-            </span>
-          </h2>
+            <div class="flex justify-center mb-8">
+              <h2 class="text-4xl md:text-7xl font-black leading-tight">
+                <span class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent animate-float">
+                  나방
+                </span>
+              </h2>
+            </div>
 
-          <p class="text-xl md:text-2xl text-slate-600 mb-12 max-w-4xl mx-auto leading-relaxed">
-            당신의 집중과 환경을 분석해 최적의 학습 방법을 찾아드립니다.<br/>
-          </p>
+            <p class="text-xl md:text-2xl text-slate-600 mb-12 leading-relaxed whitespace-nowrap">
+              당신의 집중과 환경을 분석해 최적의 학습 방법을 찾아드립니다.
+            </p>
 
-          <!-- CTA Buttons -->
-          <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <router-link
-                to="/login"
-                class="group relative px-9 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl font-bold text-lg transition-all duration-300 hover:shadow-2xl hover:shadow-indigo-500/25 hover:-translate-y-1"
-            >
-              <span class="relative z-10">지금 시작하기</span>
-              <div class="absolute inset-0 bg-gradient-to-r from-indigo-700 to-purple-700 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </router-link>
-            <button
-                @click="scrollToFeatures"
-                class="px-10 py-4 bg-white/80 backdrop-blur-sm text-slate-700 rounded-2xl font-bold text-lg border border-slate-200 hover:bg-white hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-            >
-              더 알아보기
-            </button>
+            <!-- CTA Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <router-link
+                  to="/login"
+                  class="group relative px-9 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl font-bold text-lg transition-all duration-300 hover:shadow-2xl hover:shadow-indigo-500/25 hover:-translate-y-1"
+              >
+                <span class="relative z-10">지금 시작하기</span>
+                <div class="absolute inset-0 bg-gradient-to-r from-indigo-700 to-purple-700 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              </router-link>
+              <button
+                  @click="scrollToFeatures"
+                  class="px-10 py-4 bg-white/80 backdrop-blur-sm text-slate-700 rounded-2xl font-bold text-lg border border-slate-200 hover:bg-white hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+              >
+                더 알아보기
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Image Slider -->
+          <div class="relative flex items-center justify-center lg:justify-end overflow-visible">
+            <div class="relative w-full max-w-4xl px-4 overflow-visible">
+              <!-- Image Container -->
+              <div class="relative overflow-visible rounded-2xl shadow-2xl">
+                <!-- Images -->
+                <div class="relative">
+                  <div v-for="(slide, index) in slides" :key="index"
+                       class="transition-opacity duration-500 ease-in-out"
+                       :class="{ 'opacity-100': currentSlide === index, 'opacity-0 absolute top-0 left-0': currentSlide !== index }">
+                    <img
+                      :src="slide.image"
+                      :alt="slide.alt"
+                      class="w-full h-auto object-contain rounded-2xl transition-transform duration-300 hover:scale-125 cursor-pointer relative z-10 hover:z-50 block transform-gpu"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Dot Navigation -->
+              <div class="flex justify-center mt-8 space-x-3 relative z-50 bg-white/10 backdrop-blur-sm rounded-full px-4 py-4">
+                <button
+                  v-for="(slide, index) in slides"
+                  :key="index"
+                  @click="currentSlide = index"
+                  class="w-4 h-4 rounded-full transition-all duration-300 relative z-50 p-2"
+                  :class="currentSlide === index ? 'bg-indigo-600 scale-125' : 'bg-gray-300 hover:bg-gray-400'"
+                  style="min-width: 16px; min-height: 16px;"
+                ></button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      
-      
     </div>
 
     <!-- Device Showcase -->
@@ -121,13 +158,13 @@
 
                 <!-- Sensor Data -->
                 <div class="absolute -bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                  <div class="bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-slate-700">
+                  <div class="backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-white">
                     🌡️ 22°C
                   </div>
-                  <div class="bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-slate-700">
+                  <div class="backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-white">
                     💧 45%
                   </div>
-                  <div class="bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-slate-700">
+                  <div class="backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-white">
                     💡 350lx
                   </div>
                 </div>
@@ -223,6 +260,16 @@ const isScrolling = ref(false)
 const lastScrollTop = ref(0)
 const scrollHistory = ref([])
 const lastDirectionTime = ref(0)
+
+// Image Slider
+const currentSlide = ref(0)
+const slides = ref([
+  { id: 1, image: '/images/example.png', alt: '나방 대시보드 예시' },
+  { id: 2, image: '/images/video-example.png', alt: '나방 스터디 비디오 예시' }
+])
+
+// Auto slide functionality - DISABLED
+// 자동 슬라이드 기능 완전 비활성화
 
 const handlePurchase = () => {
   // 구매 버튼 클릭 시 아무 동작 안함 (요청사항)
@@ -349,10 +396,12 @@ const handleAutoScroll = () => {
 
 onMounted(() => {
   window.addEventListener('scroll', handleAutoScroll)
+  // 자동 슬라이드 제거 - 수동으로만 변경
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleAutoScroll)
+  // 자동 슬라이드 정리 코드 제거
 })
 
 </script>

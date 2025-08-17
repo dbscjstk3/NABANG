@@ -42,27 +42,29 @@
         <!-- Focus Cards Container -->
         <div class="flex flex-col" style="height: 100%;">
           <!-- Other Participants Focus Cards -->
-          <div class="flex-1" style="height: calc(100% - 90px); overflow: hidden;">
+          <div class="flex-1" style="height: calc(100% - 140px); overflow: hidden;">
             <h4 class="text-sm font-bold text-white mb-2" style="height: 24px;">다른 참여자들</h4>
             <div class="flex space-x-3 overflow-x-auto" style="height: calc(100% - 30px); max-height: 120px;">
               <div v-for="participant in participants" :key="participant.id"
-                class="bg-gray-800 rounded-lg shadow-lg p-3 flex flex-col items-center justify-center border border-gray-700 min-w-[130px] flex-shrink-0"
-                style="height: 110px;">
-                <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center mb-2">
-                  <span class="text-base">{{ participant.emoji }}</span>
+                class="bg-gray-800 rounded-lg shadow-lg p-3 flex flex-col items-center justify-center border border-gray-700 min-w-[150px] flex-shrink-0"
+                style="height: 120px;">
+                <div class="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center mb-2">
+                  <span class="text-lg">{{ participant.emoji }}</span>
                 </div>
-                <h3 class="text-sm font-bold text-white mb-2 text-center truncate w-full" style="height: 20px;">{{
-                  participant.name }}</h3>
+                <h3 class="text-base font-bold text-white mb-2 text-center w-full px-1" 
+                    style="height: 24px; line-height: 1.2; word-break: break-word; overflow-wrap: break-word;">
+                  {{ participant.name }}
+                </h3>
 
                 <!-- Focus Score -->
-                <div class="text-center mb-2" style="height: 35px;">
+                <div class="text-center mb-2" style="height: 32px;">
                   <div class="text-sm font-bold text-purple-400">{{ participant.focusScore || 0 }}점</div>
-                  <div class="text-sm text-gray-400">집중도</div>
+                  <div class="text-xs text-gray-400">집중도</div>
                 </div>
 
                 <!-- Progress Bar -->
                 <div class="w-full bg-gray-700 rounded-full" style="height: 6px;">
-                  <div class="bg-purple-500 h-1 rounded-full transition-all duration-500"
+                  <div class="bg-purple-500 h-full rounded-full transition-all duration-500"
                     :style="{ width: `${participant.focusScore || 0}%` }"></div>
                 </div>
               </div>
@@ -81,15 +83,15 @@
 
           <!-- Current User Focus Card - 고정 높이 -->
           <div class="bg-gray-800 rounded-lg shadow-lg p-4 flex items-start border border-gray-700 mt-2"
-            style="height: 400px;">
+            style="height: 480px;">
             <div class="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center mr-3">
               <span class="text-lg">🦋</span>
             </div>
             <div class="flex-1">
-              <h3 class="text-base font-bold text-white mb-2">{{ currentUser.nickname }} (나)</h3>
+              <h3 class="text-lg font-bold text-white mb-3">{{ currentUser.nickname }} (나)</h3>
 
               <!-- Focus Score -->
-              <div class="flex items-center space-x-3">
+              <div class="flex items-center space-x-3 mb-4">
                 <div class="text-center">
                   <div class="text-sm font-bold text-orange-400">{{ myFocusScore }}점</div>
                   <div class="text-sm text-gray-400">집중도</div>
@@ -100,6 +102,90 @@
                   <div class="bg-orange-500 h-2 rounded-full transition-all duration-500"
                     :style="{ width: `${myFocusScore}%` }"></div>
                 </div>
+              </div>
+
+              <!-- Study Session Info -->
+              <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-gray-700 rounded-lg p-3 text-center">
+                  <div class="text-lg font-bold text-blue-400">{{ studyDuration }}</div>
+                  <div class="text-xs text-gray-400">학습시간</div>
+                </div>
+                <div class="bg-gray-700 rounded-lg p-3 text-center">
+                  <div class="text-lg font-bold text-green-400">{{ todayGoalProgress }}%</div>
+                  <div class="text-xs text-gray-400">오늘 목표</div>
+                </div>
+              </div>
+
+              <!-- Focus History Chart -->
+              <div class="mb-4">
+                <div class="flex justify-between items-center mb-2">
+                  <h4 class="text-sm font-semibold text-white">집중도 변화 (최근 12시간)</h4>
+                  <span class="text-xs text-gray-400">{{ getChartTimeRange() }}</span>
+                </div>
+                
+                <!-- Chart Container -->
+                <div class="bg-gray-700 rounded-lg p-3">
+                  <!-- Y-axis labels -->
+                  <div class="flex justify-between text-xs text-gray-400 mb-1">
+                    <span>0%</span>
+                    <span>50%</span>
+                    <span>100%</span>
+                  </div>
+                  
+                  <!-- Chart bars with values -->
+                  <div class="flex items-end justify-between h-16 mb-2 relative">
+                    <div v-for="(score, index) in focusHistory" :key="index" 
+                      class="flex flex-col items-center group cursor-pointer"
+                      :style="{ width: 'calc(100% / 12 - 2px)' }">
+                      
+                      <!-- Value label on hover -->
+                      <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 
+                                  absolute -top-6 bg-gray-900 text-white text-xs px-2 py-1 rounded 
+                                  pointer-events-none z-10"
+                           :style="{ transform: 'translateX(-50%)' }">
+                        {{ score }}%
+                      </div>
+                      
+                      <!-- Bar -->
+                      <div class="w-full rounded-t-sm transition-all duration-500 relative"
+                           :class="getBarColor(score)"
+                           :style="{ height: `${Math.max(score * 0.6, 3)}px` }">
+                        
+                        <!-- Value on top of bar for high values -->
+                        <div v-if="score >= 85" 
+                             class="absolute -top-5 left-1/2 transform -translate-x-1/2 
+                                    text-xs font-bold text-white">
+                          {{ score }}
+                        </div>
+                      </div>
+                      
+                      <!-- Time labels for every 3rd bar -->
+                      <div v-if="index % 3 === 0" 
+                           class="text-xs text-gray-500 mt-1 transform rotate-45 origin-left">
+                        {{ getTimeLabel(index) }}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Chart statistics -->
+                  <div class="flex justify-between items-center pt-2 border-t border-gray-600">
+                    <div class="text-xs text-gray-400">
+                      평균: <span class="text-orange-400 font-semibold">{{ getAverageFocus() }}%</span>
+                    </div>
+                    <div class="text-xs text-gray-400">
+                      최고: <span class="text-green-400 font-semibold">{{ getMaxFocus() }}%</span>
+                    </div>
+                    <div class="text-xs text-gray-400">
+                      트렌드: <span :class="getTrendColor()" class="font-semibold">{{ getTrendDirection() }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Motivational Message -->
+              <div class="bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg p-3 text-center">
+                <div class="text-sm font-medium text-white">{{ motivationalMessage }}</div>
+                <div class="text-xs text-purple-200 mt-1">{{ getTimeBasedMessage() }}</div>
               </div>
             </div>
           </div>
@@ -144,7 +230,7 @@
             <div v-else class="flex justify-start">
               <div class="max-w-xs">
                 <div class="flex items-center mb-1">
-                  <span class="font-medium text-base text-gray-800">{{ message.senderNickname }}</span>
+                  <span class="font-bold text-base text-gray-800 bg-gray-200 px-2 py-1 rounded-full text-sm">{{ message.senderNickname }}</span>
                   <span class="text-sm text-gray-500 ml-2">{{ formatTimestamp(message.timestamp) }}</span>
                 </div>
                 <div class="bg-gray-100 text-gray-700 rounded-lg px-4 py-3 break-words">
@@ -445,6 +531,25 @@ const myFocusScore = ref(0) // 백엔드에서 받아올 값으로 초기화
 // 집중도 업데이트 인터벌
 let focusUpdateInterval = null
 
+// 스터디 세션 관련 상태
+const studyStartTime = ref(new Date())
+const studyDuration = ref('00:00')
+const todayGoalProgress = ref(0)
+const focusHistory = ref([85, 78, 92, 88, 95, 82, 90, 87, 93, 89, 91, 85])
+const motivationalMessage = ref('집중하고 있어요! 💪')
+
+// 시간 기반 메시지 함수
+const getTimeBasedMessage = () => {
+  const hour = new Date().getHours()
+  if (hour < 12) {
+    return '좋은 아침! 오늘도 화이팅! ☀️'
+  } else if (hour < 18) {
+    return '오후에도 집중력 유지! 🌤️'
+  } else {
+    return '밤늦게까지 수고하세요! 🌙'
+  }
+}
+
 // 스터디 정보 주기적 업데이트를 위한 변수
 const updateInterval = ref(null)
 
@@ -564,6 +669,7 @@ const loadParticipants = async () => {
     }))
 
     console.log('🔍 변환된 참여자 목록:', participants.value) // 디버깅 로그 추가
+    console.log('🔍 참여자 닉네임들:', participants.value.map(p => p.name)) // 닉네임만 추출해서 로그
     console.log('🔍 현재 사용자 ID:', currentUser.value.id) // 디버깅 로그 추가
 
   } catch (error) {
@@ -645,6 +751,15 @@ const updateFocusScores = (focusData) => {
   // 내 집중도 업데이트 - 백엔드 DTO camelCase에 맞춤
   if (focusData.myFocusScore !== undefined) {
     myFocusScore.value = focusData.myFocusScore
+    
+    // 집중도 히스토리 업데이트
+    updateFocusHistory(focusData.myFocusScore)
+    
+    // 목표 달성률 업데이트
+    updateTodayGoal()
+    
+    // 동기부여 메시지 업데이트
+    updateMotivationalMessage()
 
     console.log('내 집중도 업데이트됨:', myFocusScore.value)
   }
@@ -678,6 +793,102 @@ const stopFocusUpdate = () => {
     clearInterval(focusUpdateInterval)
     focusUpdateInterval = null
   }
+}
+
+// 스터디 시간 업데이트 함수
+const updateStudyDuration = () => {
+  const now = new Date()
+  const diff = now - studyStartTime.value
+  const hours = Math.floor(diff / (1000 * 60 * 60))
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+  studyDuration.value = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+}
+
+// 목표 달성률 업데이트 함수
+const updateTodayGoal = () => {
+  // 현재 집중도를 기반으로 목표 달성률 계산 (예시)
+  const baseProgress = Math.floor(myFocusScore.value * 0.8) + Math.floor(Math.random() * 20)
+  todayGoalProgress.value = Math.min(baseProgress, 100)
+}
+
+// 집중도 히스토리 업데이트
+const updateFocusHistory = (newScore) => {
+  focusHistory.value.push(newScore)
+  if (focusHistory.value.length > 12) {
+    focusHistory.value.shift()
+  }
+}
+
+// 동기부여 메시지 업데이트
+const updateMotivationalMessage = () => {
+  const messages = [
+    '집중하고 있어요! 💪',
+    '훌륭한 집중력이에요! ✨',
+    '계속 이 조자로! 🔥',
+    '최고의 성과를 내고 있어요! 🌟',
+    '집중 모드 ON! 🎯',
+    '멋진 학습 세션이에요! 📚'
+  ]
+  
+  if (myFocusScore.value >= 90) {
+    motivationalMessage.value = messages[Math.floor(Math.random() * 3) + 3] // 높은 집중도 메시지
+  } else if (myFocusScore.value >= 70) {
+    motivationalMessage.value = messages[Math.floor(Math.random() * 3)] // 일반 메시지
+  } else {
+    motivationalMessage.value = '조금 더 집중해보세요! 💡'
+  }
+}
+
+// 차트 관련 헬퍼 함수들
+const getBarColor = (score) => {
+  if (score >= 90) return 'bg-green-500'
+  if (score >= 75) return 'bg-orange-500'
+  if (score >= 60) return 'bg-yellow-500'
+  return 'bg-red-500'
+}
+
+const getChartTimeRange = () => {
+  const now = new Date()
+  const sixHoursAgo = new Date(now.getTime() - 6 * 60 * 60 * 1000)
+  return `${sixHoursAgo.getHours().toString().padStart(2, '0')}:00 ~ ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`
+}
+
+const getTimeLabel = (index) => {
+  const now = new Date()
+  const hoursAgo = Math.floor((11 - index) * 0.5) // 30분 간격으로 가정
+  const time = new Date(now.getTime() - hoursAgo * 60 * 60 * 1000)
+  return `${time.getHours().toString().padStart(2, '0')}:${Math.floor(time.getMinutes() / 30) * 30}`
+}
+
+const getAverageFocus = () => {
+  const sum = focusHistory.value.reduce((acc, score) => acc + score, 0)
+  return Math.round(sum / focusHistory.value.length)
+}
+
+const getMaxFocus = () => {
+  return Math.max(...focusHistory.value)
+}
+
+const getTrendDirection = () => {
+  const recent = focusHistory.value.slice(-3)
+  const older = focusHistory.value.slice(-6, -3)
+  const recentAvg = recent.reduce((acc, score) => acc + score, 0) / recent.length
+  const olderAvg = older.reduce((acc, score) => acc + score, 0) / older.length
+  
+  if (recentAvg > olderAvg + 5) return '상승 📈'
+  if (recentAvg < olderAvg - 5) return '하락 📉'
+  return '안정 ➡️'
+}
+
+const getTrendColor = () => {
+  const recent = focusHistory.value.slice(-3)
+  const older = focusHistory.value.slice(-6, -3)
+  const recentAvg = recent.reduce((acc, score) => acc + score, 0) / recent.length
+  const olderAvg = older.reduce((acc, score) => acc + score, 0) / older.length
+  
+  if (recentAvg > olderAvg + 5) return 'text-green-400'
+  if (recentAvg < olderAvg - 5) return 'text-red-400'
+  return 'text-blue-400'
 }
 
 // STOMP WebSocket 연결 함수
@@ -827,6 +1038,9 @@ onMounted(async () => {
   currentUser.value = getUserInfo()
   console.log('현재 사용자 정보:', currentUser.value)
 
+  // 스터디 시작 시간 설정
+  studyStartTime.value = new Date()
+
   // 스터디 정보를 로드
   await loadStudyInfo(roomId)
 
@@ -839,10 +1053,21 @@ onMounted(async () => {
   // 실시간 참가자 수 업데이트 시작
   startRealTimeUpdate()
 
+  // 스터디 시간 업데이트 시작 (1분마다)
+  const timeUpdateInterval = setInterval(updateStudyDuration, 60000)
+
+  // 초기 목표 달성률 설정
+  todayGoalProgress.value = Math.floor(Math.random() * 30) + 40 // 40-70% 사이
+
   // WebSocket 연결
   setTimeout(() => {
     connectWebSocket()
   }, 500)
+
+  // 정리 함수에 시간 업데이트 인터벌 추가
+  onUnmounted(() => {
+    clearInterval(timeUpdateInterval)
+  })
 })
 
 // 컴포넌트 언마운트 시 WebSocket 연결 해제 및 집중도 업데이트 중지
