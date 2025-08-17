@@ -21,7 +21,8 @@
 
             <div class="flex justify-center mb-8">
               <h2 class="text-4xl md:text-7xl font-black leading-tight">
-                <span class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent animate-float">
+                <span
+                  class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent animate-float">
                   나방
                 </span>
               </h2>
@@ -33,17 +34,15 @@
 
             <!-- CTA Buttons -->
             <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <router-link
-                  to="/login"
-                  class="group relative px-9 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl font-bold text-lg transition-all duration-300 hover:shadow-2xl hover:shadow-indigo-500/25 hover:-translate-y-1"
-              >
+              <router-link to="/login"
+                class="group relative px-9 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl font-bold text-lg transition-all duration-300 hover:shadow-2xl hover:shadow-indigo-500/25 hover:-translate-y-1">
                 <span class="relative z-10">지금 시작하기</span>
-                <div class="absolute inset-0 bg-gradient-to-r from-indigo-700 to-purple-700 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <div
+                  class="absolute inset-0 bg-gradient-to-r from-indigo-700 to-purple-700 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                </div>
               </router-link>
-              <button
-                  @click="scrollToFeatures"
-                  class="px-10 py-4 bg-white/80 backdrop-blur-sm text-slate-700 rounded-2xl font-bold text-lg border border-slate-200 hover:bg-white hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-              >
+              <button @click="scrollToFeatures"
+                class="px-10 py-4 bg-white/80 backdrop-blur-sm text-slate-700 rounded-2xl font-bold text-lg border border-slate-200 hover:bg-white hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
                 더 알아보기
               </button>
             </div>
@@ -56,28 +55,21 @@
               <div class="relative overflow-visible rounded-2xl shadow-2xl">
                 <!-- Images -->
                 <div class="relative">
-                  <div v-for="(slide, index) in slides" :key="index"
-                       class="transition-opacity duration-500 ease-in-out"
-                       :class="{ 'opacity-100': currentSlide === index, 'opacity-0 absolute top-0 left-0': currentSlide !== index }">
-                    <img
-                      :src="slide.image"
-                      :alt="slide.alt"
-                      class="w-full h-auto object-contain rounded-2xl transition-transform duration-300 hover:scale-125 cursor-pointer relative z-10 hover:z-50 block transform-gpu"
-                    />
+                  <div v-for="(slide, index) in slides" :key="index" class="transition-opacity duration-500 ease-in-out"
+                    :class="{ 'opacity-100': currentSlide === index, 'opacity-0 absolute top-0 left-0': currentSlide !== index }">
+                    <img :src="slide.image" :alt="slide.alt"
+                      class="w-full h-auto object-contain rounded-2xl transition-transform duration-300 hover:scale-125 cursor-pointer relative z-10 hover:z-50 block transform-gpu" />
                   </div>
                 </div>
               </div>
-              
+
               <!-- Dot Navigation -->
-              <div class="flex justify-center mt-8 space-x-3 relative z-50 bg-white/10 backdrop-blur-sm rounded-full px-4 py-4">
-                <button
-                  v-for="(slide, index) in slides"
-                  :key="index"
-                  @click="currentSlide = index"
+              <div
+                class="flex justify-center mt-8 space-x-3 relative z-50 bg-white/10 backdrop-blur-sm rounded-full px-4 py-4">
+                <button v-for="(slide, index) in slides" :key="index" @click="currentSlide = index"
                   class="w-4 h-4 rounded-full transition-all duration-300 relative z-50 p-2"
                   :class="currentSlide === index ? 'bg-indigo-600 scale-125' : 'bg-gray-300 hover:bg-gray-400'"
-                  style="min-width: 16px; min-height: 16px;"
-                ></button>
+                  style="min-width: 16px; min-height: 16px;"></button>
               </div>
             </div>
           </div>
@@ -86,12 +78,14 @@
     </div>
 
     <!-- Device Showcase -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-40 pb-20 transition-all duration-3000 ease-out" ref="featuresSection">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-40 pb-20 transition-all duration-3000 ease-out"
+      ref="featuresSection">
       <div class="bg-white/60 backdrop-blur-sm rounded-3xl shadow-2xl border border-white/20 overflow-hidden">
         <div class="grid lg:grid-cols-2 gap-0">
           <!-- Content -->
           <div class="p-12 lg:p-16">
-            <div class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-full text-indigo-700 font-semibold text-sm mb-6">
+            <div
+              class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-indigo-100 to-purple-100 rounded-full text-indigo-700 font-semibold text-sm mb-6">
               🏺 IoT Device
             </div>
 
@@ -107,7 +101,8 @@
             <!-- Features Grid -->
             <div class="grid grid-cols-1 gap-4 mb-10">
               <div class="flex items-center space-x-4 p-4 bg-slate-50 rounded-xl">
-                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                <div
+                  class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
                   <span class="text-white text-xl">📱</span>
                 </div>
                 <div>
@@ -117,7 +112,8 @@
               </div>
 
               <div class="flex items-center space-x-4 p-4 bg-slate-50 rounded-xl">
-                <div class="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center">
+                <div
+                  class="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center">
                   <span class="text-white text-xl">🌡️</span>
                 </div>
                 <div>
@@ -127,7 +123,8 @@
               </div>
 
               <div class="flex items-center space-x-4 p-4 bg-slate-50 rounded-xl">
-                <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center">
+                <div
+                  class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center">
                   <span class="text-white text-xl">🧠</span>
                 </div>
                 <div>
@@ -137,24 +134,19 @@
               </div>
             </div>
 
-            <button
-                @click="handlePurchase"
-                class="w-full bg-gradient-to-r from-slate-800 to-slate-900 text-white py-4 px-8 rounded-2xl font-bold text-lg hover:shadow-2xl hover:shadow-slate-500/25 transition-all duration-300 hover:-translate-y-1"
-            >
+            <button @click="handlePurchase"
+              class="w-full bg-gradient-to-r from-slate-800 to-slate-900 text-white py-4 px-8 rounded-2xl font-bold text-lg hover:shadow-2xl hover:shadow-slate-500/25 transition-all duration-300 hover:-translate-y-1">
               🛒 기기 구매하기
             </button>
           </div>
 
           <!-- Visual -->
-          <div class="relative bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-500 p-12 lg:p-16 flex items-center justify-center">
+          <div
+            class="relative bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-500 p-12 lg:p-16 flex items-center justify-center">
             <div class="relative">
               <!-- Main Device -->
               <div class="w-80 h-80 flex items-center justify-center relative">
-                <img
-                  src="/images/gochi-image.png"
-                  alt="나방 IoT Device"
-                  class="w-full h-full object-contain"
-                />
+                <img src="/images/gochi-image.png" alt="나방 IoT Device" class="w-full h-full object-contain" />
 
                 <!-- Sensor Data -->
                 <div class="absolute -bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-2">
@@ -187,8 +179,10 @@
       </div>
 
       <div class="grid md:grid-cols-3 gap-8">
-        <div class="group bg-white/60 backdrop-blur-sm rounded-2xl p-8 border border-white/20 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 hover:-translate-y-2">
-          <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+        <div
+          class="group bg-white/60 backdrop-blur-sm rounded-2xl p-8 border border-white/20 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 hover:-translate-y-2">
+          <div
+            class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
             <span class="text-2xl text-white">📊</span>
           </div>
           <h3 class="text-xl font-bold text-slate-800 mb-4 text-center">정밀한 학습 분석</h3>
@@ -197,8 +191,10 @@
           </p>
         </div>
 
-        <div class="group bg-white/60 backdrop-blur-sm rounded-2xl p-8 border border-white/20 hover:shadow-2xl hover:shadow-purple-500/10 transition-all duration-300 hover:-translate-y-2">
-          <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+        <div
+          class="group bg-white/60 backdrop-blur-sm rounded-2xl p-8 border border-white/20 hover:shadow-2xl hover:shadow-purple-500/10 transition-all duration-300 hover:-translate-y-2">
+          <div
+            class="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
             <span class="text-2xl text-white">🤖</span>
           </div>
           <h3 class="text-xl font-bold text-slate-800 mb-4 text-center">AI 학습 코치</h3>
@@ -207,8 +203,10 @@
           </p>
         </div>
 
-        <div class="group bg-white/60 backdrop-blur-sm rounded-2xl p-8 border border-white/20 hover:shadow-2xl hover:shadow-emerald-500/10 transition-all duration-300 hover:-translate-y-2">
-          <div class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
+        <div
+          class="group bg-white/60 backdrop-blur-sm rounded-2xl p-8 border border-white/20 hover:shadow-2xl hover:shadow-emerald-500/10 transition-all duration-300 hover:-translate-y-2">
+          <div
+            class="w-16 h-16 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-300">
             <span class="text-2xl text-white">👥</span>
           </div>
           <h3 class="text-xl font-bold text-slate-800 mb-4 text-center">소셜 스터디</h3>
@@ -221,7 +219,8 @@
 
     <!-- CTA Section -->
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-      <div class="relative bg-gradient-to-r from-slate-900 via-indigo-900 to-purple-900 rounded-3xl p-12 text-center overflow-hidden">
+      <div
+        class="relative bg-gradient-to-r from-slate-900 via-indigo-900 to-purple-900 rounded-3xl p-12 text-center overflow-hidden">
         <div class="relative z-10">
           <h2 class="text-4xl font-black text-white mb-6">
             지금 바로 시작하세요
@@ -231,16 +230,12 @@
           </p>
 
           <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <router-link
-                to="/signup"
-                class="bg-white text-slate-900 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-slate-100 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1"
-            >
+            <router-link to="/signup"
+              class="bg-white text-slate-900 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-slate-100 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
               무료 회원가입
             </router-link>
-            <router-link
-                to="/login"
-                class="bg-transparent border-2 border-white/30 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white/10 hover:border-white/50 transition-all duration-300"
-            >
+            <router-link to="/login"
+              class="bg-transparent border-2 border-white/30 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white/10 hover:border-white/50 transition-all duration-300">
               로그인
             </router-link>
           </div>
@@ -260,6 +255,8 @@ const isScrolling = ref(false)
 const lastScrollTop = ref(0)
 const scrollHistory = ref([])
 const lastDirectionTime = ref(0)
+const userScrollTimeout = ref(null)
+const isUserScrolling = ref(false)
 
 // Image Slider
 const currentSlide = ref(0)
@@ -281,27 +278,30 @@ const scrollToFeatures = () => {
 }
 
 // 부드러운 스크롤 애니메이션 함수
-const smoothScrollTo = (targetY, duration = 2000) => {
+const smoothScrollTo = (targetY, duration = 800) => {
   const startY = window.pageYOffset
   const distance = targetY - startY
   const startTime = performance.now()
 
-  const easeInOutCubic = (t) => {
-    return t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1
+  // 더 자연스러운 ease-out 애니메이션
+  const easeOutQuart = (t) => {
+    return 1 - (--t) * t * t * t
   }
 
   const animateScroll = (currentTime) => {
     const timeElapsed = currentTime - startTime
     const progress = Math.min(timeElapsed / duration, 1)
-    const easedProgress = easeInOutCubic(progress)
-    
+    const easedProgress = easeOutQuart(progress)
+
     window.scrollTo(0, startY + distance * easedProgress)
-    
+
     if (progress < 1) {
       requestAnimationFrame(animateScroll)
     } else {
-      // 애니메이션 완료 즉시 플래그 리셋 (딜레이 제거)
-      isScrolling.value = false
+      // 애니메이션 완료 후 약간의 딜레이를 두고 플래그 리셋
+      setTimeout(() => {
+        isScrolling.value = false
+      }, 100)
     }
   }
 
@@ -310,86 +310,96 @@ const smoothScrollTo = (targetY, duration = 2000) => {
 
 // 자동 스크롤 함수
 const handleAutoScroll = () => {
-  if (isScrolling.value) return
-  
+  if (isScrolling.value || isUserScrolling.value) return
+
   const scrollTop = window.pageYOffset || document.documentElement.scrollTop
   const windowHeight = window.innerHeight
   const currentTime = Date.now()
-  
-  // 스크롤 방향 감지 (최소 3px 이상 움직임만 인정)
+
+  // 사용자가 수동으로 스크롤하는 중인지 감지
+  if (userScrollTimeout.value) {
+    clearTimeout(userScrollTimeout.value)
+  }
+
+  isUserScrolling.value = true
+  userScrollTimeout.value = setTimeout(() => {
+    isUserScrolling.value = false
+  }, 500) // 500ms 후에 자동 스크롤 재개
+
+  // 스크롤 방향 감지 (최소 50px 이상 움직임만 인정하여 민감도 낮춤)
   const scrollDiff = scrollTop - lastScrollTop.value
   let currentDirection = null
-  
-  if (Math.abs(scrollDiff) >= 1) {
+
+  if (Math.abs(scrollDiff) >= 50) {
     currentDirection = scrollDiff > 0 ? 'down' : 'up'
-    
-    // 스크롤 히스토리에 추가 (최근 5개만 유지)
+
+    // 스크롤 히스토리에 추가 (최근 3개만 유지)
     scrollHistory.value.push({
       direction: currentDirection,
       time: currentTime
     })
-    
-    if (scrollHistory.value.length > 5) {
+
+    if (scrollHistory.value.length > 3) {
       scrollHistory.value.shift()
     }
-    
+
     lastScrollTop.value = scrollTop
   }
-  
-  // 최근 100ms 동안의 일관된 방향 확인 (더 빠른 반응을 위해 시간 단축)
-  const recentHistory = scrollHistory.value.filter(item => currentTime - item.time < 100)
-  const consistentDirection = recentHistory.length >= 1 && 
+
+  // 최근 300ms 동안의 일관된 방향 확인 (시간을 늘려서 안정성 향상)
+  const recentHistory = scrollHistory.value.filter(item => currentTime - item.time < 300)
+  const consistentDirection = recentHistory.length >= 2 &&
     recentHistory.every(item => item.direction === currentDirection) ? currentDirection : null
-  
+
   // 일관된 방향이 감지되지 않으면 자동 스크롤 실행하지 않음
   if (!consistentDirection) return
-  
+
   const isScrollingDown = consistentDirection === 'down'
   const isScrollingUp = consistentDirection === 'up'
-  
+
   // 각 섹션의 위치 계산
   const deviceSection = featuresSection.value
   const deviceSectionTop = deviceSection ? deviceSection.offsetTop : 0
   const whySectionElement = whySection.value
   const whySectionTop = whySectionElement ? whySectionElement.offsetTop : 0
-  
-  // Hero Section에서 아래로 스크롤을 조금만 내리면 자동으로 Device Showcase로 이동
-  if (isScrollingDown && scrollTop > 0 && scrollTop < windowHeight * 0.9) {
+
+  // Hero Section에서 아래로 스크롤을 충분히 내렸을 때만 자동으로 Device Showcase로 이동
+  if (isScrollingDown && scrollTop > windowHeight * 0.3 && scrollTop < windowHeight * 0.8) {
     isScrolling.value = true
-    
+
     if (deviceSection) {
       const targetY = deviceSection.offsetTop
-      smoothScrollTo(targetY, 1500) // 1.5초 동안 부드럽게 스크롤
+      smoothScrollTo(targetY, 800) // 0.8초로 단축
     }
   }
-  
+
   // Device Showcase 영역에서 위로 스크롤하면 자동으로 Hero Section으로 이동
-  else if (isScrollingUp && scrollTop > deviceSectionTop - windowHeight * 0.9 && scrollTop < deviceSectionTop + windowHeight * 0.2) {
+  else if (isScrollingUp && scrollTop > deviceSectionTop - windowHeight * 0.5 && scrollTop < deviceSectionTop + windowHeight * 0.3) {
     isScrolling.value = true
-    
+
     const heroElement = heroSection.value
     if (heroElement) {
-      smoothScrollTo(0, 1500) // Hero Section 맨 위로 1.5초 동안 부드럽게 스크롤
+      smoothScrollTo(0, 800) // Hero Section 맨 위로 0.8초 동안 부드럽게 스크롤
     }
   }
-  
+
   // Device Showcase 영역에서 아래로 스크롤하면 자동으로 Features Section으로 이동
-  else if (isScrollingDown && scrollTop > deviceSectionTop + windowHeight * 0.2 && scrollTop < whySectionTop + windowHeight * 0.1) {
+  else if (isScrollingDown && scrollTop > deviceSectionTop + windowHeight * 0.5 && scrollTop < whySectionTop - windowHeight * 0.2) {
     isScrolling.value = true
-    
+
     if (whySectionElement) {
       const targetY = whySectionElement.offsetTop
-      smoothScrollTo(targetY, 1500) // 1.5초 동안 부드럽게 스크롤
+      smoothScrollTo(targetY, 800) // 0.8초 동안 부드럽게 스크롤
     }
   }
-  
+
   // Features Section 영역에서 위로 스크롤하면 자동으로 Device Showcase로 이동
-  else if (isScrollingUp && scrollTop > whySectionTop - windowHeight * 0.7 && scrollTop < whySectionTop + windowHeight * 0.2) {
+  else if (isScrollingUp && scrollTop > whySectionTop - windowHeight * 0.3 && scrollTop < whySectionTop + windowHeight * 0.5) {
     isScrolling.value = true
-    
+
     if (deviceSection) {
       const targetY = deviceSection.offsetTop
-      smoothScrollTo(targetY, 1500) // 1.5초 동안 부드럽게 스크롤
+      smoothScrollTo(targetY, 800) // 0.8초 동안 부드럽게 스크롤
     }
   }
 }
@@ -401,6 +411,12 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleAutoScroll)
+
+  // 타이머 정리
+  if (userScrollTimeout.value) {
+    clearTimeout(userScrollTimeout.value)
+  }
+
   // 자동 슬라이드 정리 코드 제거
 })
 
@@ -408,9 +424,12 @@ onUnmounted(() => {
 
 <style scoped>
 @keyframes float {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(-6px);
   }
@@ -419,7 +438,7 @@ onUnmounted(() => {
 .animate-float {
   animation: float 2s ease-in-out infinite;
   display: inline-block;
-  text-shadow: 
+  text-shadow:
     0 2px 4px rgba(79, 70, 229, 0.3),
     0 4px 8px rgba(67, 56, 202, 0.2),
     0 8px 16px rgba(0, 0, 0, 0.1);
