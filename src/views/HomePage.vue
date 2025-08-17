@@ -1,8 +1,8 @@
 <template>
   <div class="min-h-screen bg-gradient-to-b from-purple-50 via-violet-100 to-violet-200">
     <!-- Hero Section -->
-    <div class="relative overflow-hidden">
-      <div class="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-52 pb-44">
+    <div class="relative overflow-hidden h-screen flex items-center justify-center" ref="heroSection">
+      <div class="relative max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Logo & Brand -->
         <div class="text-center mb-16">
           <h1 class="text-3xl md:text-5xl font-black text-gray-700 mb-6 leading-tight tracking-tighter">
@@ -17,13 +17,13 @@
           </h1>
 
           <h2 class="text-4xl md:text-7xl font-black mb-8 leading-tight">
-            <span class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+            <span class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent animate-float">
               나방
             </span>
           </h2>
 
           <p class="text-xl md:text-2xl text-slate-600 mb-12 max-w-4xl mx-auto leading-relaxed">
-            IoT 기반 집중력 분석으로 <strong class="text-slate-800">순수 공부시간</strong>을 정확히 측정<br/>
+            당신의 집중과 환경을 분석해 최적의 학습 방법을 찾아드립니다.<br/>
           </p>
 
           <!-- CTA Buttons -->
@@ -44,10 +44,12 @@
           </div>
         </div>
       </div>
+      
+      
     </div>
 
     <!-- Device Showcase -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20" ref="featuresSection">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-40 pb-20 transition-all duration-3000 ease-out" ref="featuresSection">
       <div class="bg-white/60 backdrop-blur-sm rounded-3xl shadow-2xl border border-white/20 overflow-hidden">
         <div class="grid lg:grid-cols-2 gap-0">
           <!-- Content -->
@@ -137,7 +139,7 @@
     </div>
 
     <!-- Features Section -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20" ref="whySection">
       <div class="text-center mb-16">
         <h2 class="text-4xl font-black text-slate-800 mb-4">
           왜 <span class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">나방</span>인가요?
@@ -181,7 +183,7 @@
     </div>
 
     <!-- CTA Section -->
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
       <div class="relative bg-gradient-to-r from-slate-900 via-indigo-900 to-purple-900 rounded-3xl p-12 text-center overflow-hidden">
         <div class="relative z-10">
           <h2 class="text-4xl font-black text-white mb-6">
@@ -208,20 +210,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Privacy Notice -->
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-      <div class="bg-slate-100/80 backdrop-blur-sm border border-slate-200/50 rounded-2xl p-8 text-center">
-        <div class="inline-flex items-center justify-center w-12 h-12 bg-slate-200 rounded-xl mb-4">
-          <span class="text-slate-600 text-xl">🔒</span>
-        </div>
-        <h3 class="text-lg font-bold text-slate-800 mb-2">개인정보 보호</h3>
-        <p class="text-slate-600 leading-relaxed">
-          모든 센서 데이터와 학습 정보는 개인정보보호법에 따라 암호화되어 처리되며,<br/>
-          분석 완료 후 즉시 안전하게 폐기됩니다.
-        </p>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -229,6 +217,12 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 const featuresSection = ref(null)
+const heroSection = ref(null)
+const whySection = ref(null)
+const isScrolling = ref(false)
+const lastScrollTop = ref(0)
+const scrollHistory = ref([])
+const lastDirectionTime = ref(0)
 
 const handlePurchase = () => {
   // 구매 버튼 클릭 시 아무 동작 안함 (요청사항)
@@ -239,4 +233,152 @@ const scrollToFeatures = () => {
   featuresSection.value?.scrollIntoView({ behavior: 'smooth' })
 }
 
+// 부드러운 스크롤 애니메이션 함수
+const smoothScrollTo = (targetY, duration = 2000) => {
+  const startY = window.pageYOffset
+  const distance = targetY - startY
+  const startTime = performance.now()
+
+  const easeInOutCubic = (t) => {
+    return t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1
+  }
+
+  const animateScroll = (currentTime) => {
+    const timeElapsed = currentTime - startTime
+    const progress = Math.min(timeElapsed / duration, 1)
+    const easedProgress = easeInOutCubic(progress)
+    
+    window.scrollTo(0, startY + distance * easedProgress)
+    
+    if (progress < 1) {
+      requestAnimationFrame(animateScroll)
+    } else {
+      // 애니메이션 완료 즉시 플래그 리셋 (딜레이 제거)
+      isScrolling.value = false
+    }
+  }
+
+  requestAnimationFrame(animateScroll)
+}
+
+// 자동 스크롤 함수
+const handleAutoScroll = () => {
+  if (isScrolling.value) return
+  
+  const scrollTop = window.pageYOffset || document.documentElement.scrollTop
+  const windowHeight = window.innerHeight
+  const currentTime = Date.now()
+  
+  // 스크롤 방향 감지 (최소 3px 이상 움직임만 인정)
+  const scrollDiff = scrollTop - lastScrollTop.value
+  let currentDirection = null
+  
+  if (Math.abs(scrollDiff) >= 1) {
+    currentDirection = scrollDiff > 0 ? 'down' : 'up'
+    
+    // 스크롤 히스토리에 추가 (최근 5개만 유지)
+    scrollHistory.value.push({
+      direction: currentDirection,
+      time: currentTime
+    })
+    
+    if (scrollHistory.value.length > 5) {
+      scrollHistory.value.shift()
+    }
+    
+    lastScrollTop.value = scrollTop
+  }
+  
+  // 최근 100ms 동안의 일관된 방향 확인 (더 빠른 반응을 위해 시간 단축)
+  const recentHistory = scrollHistory.value.filter(item => currentTime - item.time < 100)
+  const consistentDirection = recentHistory.length >= 1 && 
+    recentHistory.every(item => item.direction === currentDirection) ? currentDirection : null
+  
+  // 일관된 방향이 감지되지 않으면 자동 스크롤 실행하지 않음
+  if (!consistentDirection) return
+  
+  const isScrollingDown = consistentDirection === 'down'
+  const isScrollingUp = consistentDirection === 'up'
+  
+  // 각 섹션의 위치 계산
+  const deviceSection = featuresSection.value
+  const deviceSectionTop = deviceSection ? deviceSection.offsetTop : 0
+  const whySectionElement = whySection.value
+  const whySectionTop = whySectionElement ? whySectionElement.offsetTop : 0
+  
+  // Hero Section에서 아래로 스크롤을 조금만 내리면 자동으로 Device Showcase로 이동
+  if (isScrollingDown && scrollTop > 0 && scrollTop < windowHeight * 0.9) {
+    isScrolling.value = true
+    
+    if (deviceSection) {
+      const targetY = deviceSection.offsetTop
+      smoothScrollTo(targetY, 1500) // 1.5초 동안 부드럽게 스크롤
+    }
+  }
+  
+  // Device Showcase 영역에서 위로 스크롤하면 자동으로 Hero Section으로 이동
+  else if (isScrollingUp && scrollTop > deviceSectionTop - windowHeight * 0.9 && scrollTop < deviceSectionTop + windowHeight * 0.2) {
+    isScrolling.value = true
+    
+    const heroElement = heroSection.value
+    if (heroElement) {
+      smoothScrollTo(0, 1500) // Hero Section 맨 위로 1.5초 동안 부드럽게 스크롤
+    }
+  }
+  
+  // Device Showcase 영역에서 아래로 스크롤하면 자동으로 Features Section으로 이동
+  else if (isScrollingDown && scrollTop > deviceSectionTop + windowHeight * 0.2 && scrollTop < whySectionTop + windowHeight * 0.1) {
+    isScrolling.value = true
+    
+    if (whySectionElement) {
+      const targetY = whySectionElement.offsetTop
+      smoothScrollTo(targetY, 1500) // 1.5초 동안 부드럽게 스크롤
+    }
+  }
+  
+  // Features Section 영역에서 위로 스크롤하면 자동으로 Device Showcase로 이동
+  else if (isScrollingUp && scrollTop > whySectionTop - windowHeight * 0.7 && scrollTop < whySectionTop + windowHeight * 0.2) {
+    isScrolling.value = true
+    
+    if (deviceSection) {
+      const targetY = deviceSection.offsetTop
+      smoothScrollTo(targetY, 1500) // 1.5초 동안 부드럽게 스크롤
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', handleAutoScroll)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleAutoScroll)
+})
+
 </script>
+
+<style scoped>
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float {
+  animation: float 2s ease-in-out infinite;
+  display: inline-block;
+  text-shadow: 
+    0 2px 4px rgba(79, 70, 229, 0.3),
+    0 4px 8px rgba(67, 56, 202, 0.2),
+    0 8px 16px rgba(0, 0, 0, 0.1);
+}
+</style>
+
+<style>
+html {
+  scroll-behavior: smooth;
+}
+</style>
