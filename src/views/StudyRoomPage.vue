@@ -120,7 +120,7 @@
                     :data="rangeData"         
                     :start="chartStart"
                     :end="Date.now()"
-                    :width="600"
+                    :width="580"
                     :height="320"
                   />
                 </div>

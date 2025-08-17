@@ -68,7 +68,7 @@
     data:   { type: Array,  default: () => [] },       // [{t, low, high}]
     start:  { type: [String, Number, Date], default: null },
     end:    { type: [String, Number, Date], default: null },
-    width:  { type: Number, default: 720 },
+    width:  { type: Number, default: 680 },
     height: { type: Number, default: 320 },
     margin: { type: Object, default: () => ({ top:16, right:16, bottom:28, left:44 }) },
   })
