@@ -4,6 +4,7 @@ name = "NabangGUI in Python"
 [tool.pyside6-project]
 files = [
     "main.py",
+    "qml/AirPurifierControllerView.qml",
     "qml/App.qml",
     "script/__init__.py",
     "script/iot_controller.py",

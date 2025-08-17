@@ -25,8 +25,8 @@ import QtQuickUltralite.Extras 1.9
 
 Button {
     id: root
-    width: 80
-    height: 80
+    width: 45
+    height: 45
     checkable: true
 
     property alias pulsing: anim.running
@@ -53,21 +53,16 @@ Button {
 
     contentItem: Item {
         Image {
-            source: root.pressed ? "qrc:/images/btn-bg-down.png" : (root.enabled && root.checked)  ? "qrc:/images/btn-bg-big-on.png" : "qrc:/images/btn-bg-big-off.png";
-            sourceSize.height: 80
-            sourceSize.width: 80
-            anchors.horizontalCenter: parent.horizontalCenter;
-            y: root.pressed ? 0 : -6;
-            width: 104
-            height: 104 // Because of the 6 pixel shadow in the on and off image
+            source: "qrc:/images/btn-bg-down.png"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            y: 0
         }
 
         ColorizedImage {
             source: root.icon.source
             anchors.centerIn: parent
             property color toggledColor: (root.enabled && root.checked) ? ColorStyle.blue : ColorStyle.greyMedium3
-            width: 0
-            height: 0
             Behavior on toggledColor { ColorAnimation{} }
             color: root.pulsing ? root.pulsingColor : toggledColor
         }

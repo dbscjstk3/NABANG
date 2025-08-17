@@ -70,6 +70,13 @@ Item {
                 placeholderText: qsTr("토큰을 입력하세요.")
                 echoMode: TextInput.Password
                 width: parent.width
+                focus: true
+
+                Keys.onReturnPressed: {
+                    if(patField.text.length > 0){
+                        patDialog.accept()
+                    }
+                }
             }
             onAccepted: {
                 console.log("PAT submitted")

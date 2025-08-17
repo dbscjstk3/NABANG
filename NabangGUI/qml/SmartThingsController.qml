@@ -5,7 +5,9 @@ Item {
     id: root
     anchors.fill: parent
     property real scaleFactor: Math.min(parent.width / Constants.width, parent.height / Constants.height)
-    property bool isLocalsViewActive: false
+    property bool isLocalsViewActive: false // Added property
+    property string pendingRoomsLocationId: ""
+    property string selectedRoomId: "All"
     signal deviceSelected(var device)
 
     ListModel {
@@ -22,22 +24,27 @@ Item {
         running: true
         repeat: false
         onTriggered: {
+            console.log("Initializing locations fetch")
+            root.parent.loading = true
             SmartThingsClient.fetchLocations()
         }
     }
 
     Timer {
         id: refreshTimer
-        interval: 30000
-        running: isLocalsViewActive
+        interval: 60000
+        running: isLocalsViewActive && SmartThingsClient.refreshEnabled
         repeat: true
         onTriggered: {
-            if (!isLocalsViewActive)
+            if (!isLocalsViewActive || !SmartThingsClient.refreshEnabled) {
+                console.log("Refresh skipped: LocalsView inactive or refresh disabled")
                 return
+            }
             if (houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count) {
                 var locationId = houseModel.get(houseComboBox.currentIndex).locationId
-                var roomId = roomListView.currentIndex >= 0 && roomListView.currentIndex < roomModel.count ? roomModel.get(roomListView.currentIndex).roomId : "All"
+                var roomId = root.selectedRoomId || "All"
                 console.log("Periodic refresh for location:", locationId, "room:", roomId)
+                root.parent.loading = true
                 SmartThingsClient.fetchDevices(locationId, roomId)
             } else {
                 console.log("No valid location selected for refresh")
@@ -56,11 +63,22 @@ Item {
         textRole: "name"
         valueRole: "locationId"
         currentIndex: -1
-        onCurrentValueChanged: {
+        onCurrentIndexChanged: {
             if (currentIndex >= 0 && currentIndex < houseModel.count) {
                 var locationId = houseModel.get(currentIndex).locationId
                 console.log("Selected location:", currentText, "ID:", locationId)
+                // Prepare room model immediately so the UI shows 'All' while fetching
+                roomModel.clear()
+                roomModel.append({ name: "All", roomId: "All" })
+                root.selectedRoomId = "All"
+
+                // Remember which location's rooms we are waiting for
+                root.pendingRoomsLocationId = locationId
+
+                root.parent.loading = true
                 SmartThingsClient.fetchRooms(locationId)
+                // Fetch devices for the location using "All" for now
+                SmartThingsClient.fetchDevices(locationId, "All")
             } else {
                 console.log("Invalid houseComboBox.currentIndex:", currentIndex, "houseModel.count:", houseModel.count)
             }
@@ -113,58 +131,117 @@ Item {
         }
     }
 
-    ListView {
-        id: roomListView
+    Rectangle {
+        id: roomSelectorWrap
         width: parent.width
-        height: 50 * scaleFactor
+        height: 70 * scaleFactor
         anchors.top: houseComboBox.bottom
         anchors.topMargin: 10 * scaleFactor
-        orientation: ListView.Horizontal
-        model: roomModel
-        highlightFollowsCurrentItem: true
-        highlight: Rectangle {
-            color: Constants.themeColor
-            radius: 15
+        color: "transparent"
+
+        BusyIndicator {
+            id: roomsSpinner
+            running: root.pendingRoomsLocationId !== ""
+            anchors.left: parent.left
+            anchors.leftMargin: 12 * scaleFactor
+            anchors.verticalCenter: parent.verticalCenter
+            visible: running
         }
-        delegate: Item {
-            width: 120 * scaleFactor
-            height: 40 * scaleFactor
-            property string roomId: model.roomId
-            Rectangle {
-                anchors.fill: parent
-                color: roomListView.currentIndex === index ? Constants.themeColor : "#ffffff"
-                border.color: "#d5dbe0"
-                border.width: 1
-                radius: 15
-                Text {
-                    anchors.centerIn: parent
-                    text: model.name
-                    font.family: "Roboto"
-                    font.pixelSize: 18 * scaleFactor
-                    color: roomListView.currentIndex === index ? "#ffffff" : Constants.themeColor
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                    if (index >= 0 && index < roomModel.count) {
-                        roomListView.currentIndex = index
-                        var locationId = houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count ? houseModel.get(houseComboBox.currentIndex).locationId : ""
-                        console.log("Selected room:", model.name, "ID:", model.roomId)
-                        if (locationId) {
-                            SmartThingsClient.fetchDevices(locationId, model.roomId)
+
+        Flickable {
+            id: roomFlick
+            anchors.fill: parent
+            contentWidth: rowContent.width + 24 * scaleFactor
+            interactive: roomModel.count > 0
+            clip: true
+            flickableDirection: Flickable.HorizontalFlick
+
+            Row {
+                id: rowContent
+                spacing: 12 * scaleFactor
+                anchors.left: parent.left
+                anchors.leftMargin: 44 * scaleFactor
+                anchors.verticalCenter: parent.verticalCenter
+
+                Item {
+                    width: implicitWidth
+                    height: 40 * scaleFactor
+                    Rectangle {
+                        id: allBubble
+                        radius: 20 * scaleFactor
+                        color: root.selectedRoomId === "All" ? Constants.themeColor : "#ffffff"
+                        border.color: "#d5dbe0"
+                        border.width: 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitWidth: Math.max(80 * scaleFactor, allText.paintedWidth + 24 * scaleFactor)
+                        height: 40 * scaleFactor
+
+                        Text {
+                            id: allText
+                            anchors.centerIn: parent
+                            text: qsTr("All")
+                            font.pixelSize: 16 * scaleFactor
+                            color: root.selectedRoomId === "All" ? "#ffffff" : Constants.themeColor
                         }
-                    } else {
-                        console.log("Invalid roomListView.currentIndex:", index, "roomModel.count:", roomModel.count)
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                root.selectedRoomId = "All"
+                                var locationId = houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count ? houseModel.get(houseComboBox.currentIndex).locationId : ""
+                                if (locationId) {
+                                    root.parent.loading = true
+                                    SmartThingsClient.fetchDevices(locationId, "All")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Repeater {
+                    id: roomRepeater
+                    model: roomModel
+                    delegate: Item {
+                        width: bubbleRect.implicitWidth
+                        height: bubbleRect.height
+                        Rectangle {
+                            id: bubbleRect
+                            radius: 20 * scaleFactor
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: root.selectedRoomId === model.roomId ? Constants.themeColor : "#ffffff"
+                            border.color: "#d5dbe0"
+                            border.width: 1
+                            implicitWidth: Math.max(100 * scaleFactor, labelText.paintedWidth + 28 * scaleFactor)
+                            height: 40 * scaleFactor
+
+                            Text {
+                                id: labelText
+                                anchors.centerIn: parent
+                                text: model.name
+                                font.pixelSize: 16 * scaleFactor
+                                color: root.selectedRoomId === model.roomId ? "#ffffff" : Constants.themeColor
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    root.selectedRoomId = model.roomId
+                                    var locationId = houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count ? houseModel.get(houseComboBox.currentIndex).locationId : ""
+                                    if (locationId) {
+                                        root.parent.loading = true
+                                        SmartThingsClient.fetchDevices(locationId, model.roomId)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-        spacing: 10 * scaleFactor
-        anchors.horizontalCenter: parent.horizontalCenter
-        clip: true
-        boundsBehavior: Flickable.OvershootBounds
-        Component.onCompleted: console.log("roomListView loaded")
+
+        Component.onCompleted: {
+            console.log("room selector ready, model count:", roomModel.count)
+        }
     }
 
     NabangRoundButton {
@@ -182,8 +259,9 @@ Item {
         onClicked: {
             if (houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count) {
                 var locationId = houseModel.get(houseComboBox.currentIndex).locationId
-                var roomId = roomListView.currentIndex >= 0 && roomListView.currentIndex < roomModel.count ? roomModel.get(roomListView.currentIndex).roomId : "All"
+                var roomId = root.selectedRoomId || "All"
                 console.log("Manual refresh for location:", locationId, "room:", roomId)
+                root.parent.loading = true
                 SmartThingsClient.fetchDevices(locationId, roomId)
             } else {
                 console.log("No valid location selected for refresh")
@@ -193,17 +271,20 @@ Item {
 
     CardRow {
         id: deviceListView
-        anchors.top: roomListView.bottom
+        anchors.top: roomSelectorWrap.bottom
         anchors.topMargin: 10 * scaleFactor
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         scaleFactor: root.scaleFactor
+        model: SmartThingsClient
         onSelected: function(device) {
             root.deviceSelected(device)
             if (device && device.deviceId) {
-                console.log("Fetching status for device:", device.label, "ID:", device.deviceId)
-                SmartThingsClient.fetchDeviceStatus(device.deviceId)
+                console.log("Fetching fanMode and airQuality for device:", device.label, "ID:", device.deviceId)
+                SmartThingsClient.fetchCapabilityStatus(device.deviceId, "main", "airConditionerFanMode")
+                SmartThingsClient.fetchCapabilityStatus(device.deviceId, "main", "samsungce.airQualityHealthConcern")
+                SmartThingsClient.fetchCapabilityStatus(device.deviceId, "main", "switch")
             }
         }
     }
@@ -219,27 +300,48 @@ Item {
             console.log("houseModel populated with", houseModel.count, "houses")
             if (houseModel.count > 0 && houseComboBox.currentIndex === -1) {
                 houseComboBox.currentIndex = 0
-                SmartThingsClient.fetchRooms(houseModel.get(0).locationId)
             }
         }
         function onRoomsFetched() {
-            console.log("Rooms fetched in QML:", JSON.stringify(SmartThingsClient.rooms))
+            var locId = root.pendingRoomsLocationId
+            if (!locId && houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count) {
+                locId = houseModel.get(houseComboBox.currentIndex).locationId
+            }
+
+            var roomsForLoc = []
+            try {
+                roomsForLoc = SmartThingsClient.getRooms(locId) || []
+                console.log("Rooms fetched for location:", locId, "rawCount:", roomsForLoc.length)
+            } catch (e) {
+                console.log("Error calling getRooms():", e)
+                roomsForLoc = []
+            }
+
+            // Populate roomModel deterministically
             roomModel.clear()
-            roomModel.append({ name: "All", roomId: "All" })
-            for (var i = 0; i < SmartThingsClient.rooms.length; i++) {
-                roomModel.append({ name: SmartThingsClient.rooms[i].name, roomId: SmartThingsClient.rooms[i].roomId })
+            roomModel.append({ name: "All", roomId: "All" }) // Ensure "All" is always included
+            for (var i = 0; i < roomsForLoc.length; i++) {
+                roomModel.append({ name: roomsForLoc[i].name, roomId: roomsForLoc[i].roomId })
             }
-            console.log("roomModel populated with", roomModel.count, "rooms")
-            if (roomModel.count > 0 && roomListView.currentIndex === -1) {
-                roomListView.currentIndex = 0
-                var locationId = houseComboBox.currentIndex >= 0 && houseComboBox.currentIndex < houseModel.count ? houseModel.get(houseComboBox.currentIndex).locationId : ""
-                if (locationId) {
-                    SmartThingsClient.fetchDevices(locationId, "All")
-                }
-            }
+
+            // Default to "All" room selected, and clear pending marker
+            root.selectedRoomId = "All"
+            root.pendingRoomsLocationId = ""
+            root.parent.loading = false
+            console.log("roomModel populated with", roomModel.count, "rooms for", locId)
         }
         function onDevicesFetched() {
             console.log("Devices fetched, count:", SmartThingsClient.rowCount())
+            deviceListView.model = SmartThingsClient
+        }
+        function onDeviceListChanged() {
+            console.log("Device list changed, refreshing CardRow")
+            deviceListView.model = SmartThingsClient
+        }
+        function onDeviceStatusChanged(deviceId, status, attributes) {
+            console.log("Device status changed:", deviceId, status, JSON.stringify(attributes))
+            // Only update model if needed; reassigning often causes flicker — keep simple
+            deviceListView.model = SmartThingsClient
         }
         function onErrorOccurred(error) {
             console.log("SmartThings error:", error)

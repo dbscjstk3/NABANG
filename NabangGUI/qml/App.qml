@@ -128,13 +128,13 @@ ApplicationWindow {
     Connections {
         target: iotManager
         function onLowEngagement(sensorValue) {
-	    var sourceStr = screenLoader.source.toString()
-	    if (sourceStr.endsWith("AppMainScreen.qml") || sourceStr.endsWith("ConcentrationMainScreen.qml") || sourceStr.endsWith("EnvironmentInfoMainScreen.qml")){
-		    console.log("Main: Low engagement:", JSON.stringify(sensorValue))
-		    lowEngagementOverlay.visible = true
-		    overlayTimer.start()
-    			}
-    		}
+        var sourceStr = screenLoader.source.toString()
+        if (sourceStr.endsWith("AppMainScreen.qml") || sourceStr.endsWith("ConcentrationMainScreen.qml") || sourceStr.endsWith("EnvironmentInfoMainScreen.qml")){
+            console.log("Main: Low engagement:", JSON.stringify(sensorValue))
+            lowEngagementOverlay.visible = true
+            overlayTimer.start()
+                }
+            }
         function onElapsedTimeChanged() {
             console.log("Elapsed Time:", iotManager.elapsedTime)
         }

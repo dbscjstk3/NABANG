@@ -6,19 +6,37 @@ MenuView {
     property bool showMain: true
     property Item appWindow
     property bool showPatError: false
+    property bool loading: false
     property real scaleFactor: Math.min(parent.width / Constants.width, parent.height / Constants.height)
     property int cardSizeWithSpacing: 334 * scaleFactor
     property int pageCount: 6
+    property var currentDevice: null
 
     Connections {
         target: SmartThingsClient
         function onInvalidPat() {
             console.log("Invalid PAT detected, showing overlay")
             root.showPatError = true
+            root.loading = false
         }
         function onLocationsFetched() {
             console.log("Locations fetched successfully, hiding overlay")
             root.showPatError = false
+            root.loading = false
+        }
+        function onRoomsFetched() {
+            console.log("Rooms fetched successfully")
+            root.loading = false
+        }
+        function onDevicesFetched() {
+            console.log("Devices fetched successfully")
+            root.loading = false
+        }
+        function onDeviceStatusChanged(deviceId, status, attributes) {
+            console.log("Device status changed:", deviceId, "status:", status, "attributes:", JSON.stringify(attributes))
+            if (root.currentDevice && deviceId === root.currentDevice.deviceId) {
+                console.log("Skipping status update for current device:", root.currentDevice.label)
+            }
         }
     }
 
@@ -32,7 +50,7 @@ MenuView {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {} // Prevent clicks from passing through
+            onClicked: {}
         }
 
         Button {
@@ -53,20 +71,42 @@ MenuView {
             }
             onClicked: {
                 console.log("Opening SettingsScreen to SmartThingsSettings tab")
-                appWindow.showSettings(1)
+                appWindow.showSettings(0)
             }
         }
+    }
+
+    BusyIndicator {
+        id: loadingIndicator
+        anchors.centerIn: parent
+        width: 60 * scaleFactor
+        height: 60 * scaleFactor
+        running: root.loading
+        visible: root.loading
+        z: 101
     }
 
     SmartThingsController {
         id: smartThingsController
         anchors.fill: parent
         visible: showMain
-        onDeviceSelected: function(device) {
+        isLocalsViewActive: showMain && appWindow.selectedView === 0
+    }
+
+    Connections {
+        target: smartThingsController
+        function onDeviceSelected(device) {
             if (device.status === "online") {
+                if (root.currentDevice && root.currentDevice.deviceId === device.deviceId) {
+                    console.log("DeviceView already loaded for device:", device.label)
+                    return
+                }
                 console.log("Loading DeviceView for device:", device.label)
-                root.appWindow.selectedView = 5 // Switch to DeviceView
-                deviceViewLoader.setSource("qrc:/qml/DeviceView.qml", { device: device })
+                root.currentDevice = device
+                SmartThingsClient.setCurrentDeviceId(device.deviceId)
+                SmartThingsClient.refreshEnabled = false
+                root.appWindow.selectedView = 5
+                deviceViewLoader.setSource("qrc:/qml/DeviceView.qml", { device: device, scaleFactor: root.scaleFactor, appWindow: root.appWindow })
                 root.showMain = false
             } else {
                 console.log("Device offline, cannot open DeviceView:", device.label)
@@ -79,12 +119,19 @@ MenuView {
         anchors.fill: parent
         visible: !root.showMain
         onLoaded: {
-            console.log("DeviceView loaded for device:", item.device.label)
+            console.log("DeviceView loaded for device:", item.device ? item.device.label : "null")
+        }
+        onSourceChanged: {
+            console.log("DeviceView source changed to:", source)
+        }
+        onStatusChanged: {
+            console.log("DeviceView loader status:", status === Loader.Ready ? "Ready" : status === Loader.Loading ? "Loading" : status === Loader.Error ? "Error" : "Null")
         }
     }
 
     Component.onCompleted: {
         console.log("LocalsView loaded, showMain:", showMain, "SmartThingsClient:", SmartThingsClient ? "defined" : "undefined")
+        SmartThingsClient.refreshEnabled = true
     }
 
     Row {

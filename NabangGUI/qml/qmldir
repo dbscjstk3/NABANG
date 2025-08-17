@@ -6,3 +6,4 @@ EventListModel 1.0 EventListModel.qml
 EventListSimulator 1.0 EventListSimulator.qml
 NabangButton 1.0 NabangButton.qml
 NabangRoundButton 1.0 NabangRoundButton.qml
+Theme 1.0 Theme.qml

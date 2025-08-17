@@ -42,7 +42,7 @@ Item {
         Text {
             id: text3
             x: 50
-            y: 186
+            y: 70
             text: qsTr("비밀번호")
             font.pixelSize: 32
             font.bold: true
@@ -51,13 +51,18 @@ Item {
         TextField {
             id: textField2
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 243
+            y: 140
             width: 519
             height: 68
             font.pixelSize: 32
             anchors.horizontalCenterOffset: 1
             placeholderText: qsTr("비밀번호를 입력하세요.")
             echoMode: TextInput.Password
+            focus: true
+
+            Keys.onReturnPressed: {
+                button_login.clicked()
+            }
 
             onActiveFocusChanged: {
                 if (activeFocus) {
@@ -91,13 +96,13 @@ Item {
 
     Text {
         id: errorMessage
-        text: "비밀번호를 다시 입력하세요."
+        text: "비밀번호를 다시 입력하세요?."
         color: "red"
         font.pixelSize: 40
         visible: root.showError
         opacity: root.showError ? 1 : 0
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 120
+        y: 400
         z: 3
 
         // Shake animation
@@ -105,11 +110,11 @@ Item {
             id: shakeAnimation
             running: root.showError
             loops: 1
-            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x + 20; duration: 50 }
-            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x - 40; duration: 50 }
-            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x + 40; duration: 50 }
-            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x - 20; duration: 50 }
-            PropertyAnimation { target: errorMessage; property: "x"; to: errorMessage.x; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "y"; to: errorMessage.y + 20; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "y"; to: errorMessage.y - 40; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "y"; to: errorMessage.y + 40; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "y"; to: errorMessage.y - 20; duration: 50 }
+            PropertyAnimation { target: errorMessage; property: "y"; to: errorMessage.y; duration: 50 }
         }
 
         Behavior on opacity {
@@ -141,7 +146,7 @@ Item {
     NabangButton {
         id: button_login
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 391
+        y: 270
         width: 519
         height: 72
         color: "#bd7132"

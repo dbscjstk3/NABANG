@@ -135,7 +135,7 @@
         <file>images/unknown.png</file>
         <file>qml/Card.qml.HrQxWV</file>
         <file>qml/DeviceControlButton.qml</file>
-        <file>qml/UpDownButton.qml</file>
         <file>images/camera.png</file>
+        <file>qml/AirPurifierControllerView.qml</file>
     </qresource>
 </RCC>
