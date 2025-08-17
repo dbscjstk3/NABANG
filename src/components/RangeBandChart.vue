@@ -70,7 +70,7 @@
     end:    { type: [String, Number, Date], default: null },
     width:  { type: Number, default: 680 },
     height: { type: Number, default: 320 },
-    margin: { type: Object, default: () => ({ top:16, right:16, bottom:28, left:44 }) },
+    margin: { type: Object, default: () => ({ top:16, right:22, bottom:28, left:44 }) },
   })
   const id = Math.random().toString(36).slice(2,8)
   const idLow  = `low-${id}`, idBand = `band-${id}`
