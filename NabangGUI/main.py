@@ -53,5 +53,5 @@ if __name__ == "__main__":
     window = engine.rootObjects()[0]
     window.setWidth(1024)
     window.setHeight(600)
-    # window.showFullScreen()
+    window.showFullScreen()
     sys.exit(app.exec())

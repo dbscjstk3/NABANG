@@ -153,7 +153,7 @@ Item {
         Loader {
             id: environmentInfoView
             anchors.fill: parent
-            source: appWindow.selectedView === 2 ? "qrc:/qml/EnvironmentInfoView.qml" : ""
+            source: appWindow.selectedView === 2 ? "qrc:/qml/EnvironmentInfoMainScreen.qml" : ""
             enabled: appWindow.selectedView === 2
             visible: opacity > 0.01
             opacity: appWindow.selectedView === 2 ? 1.0 : 0.0

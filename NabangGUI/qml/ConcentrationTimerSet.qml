@@ -197,36 +197,36 @@ Item {
     // }
 
     // Progress bar and percentage
-    Column {
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 100
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 10
-        Rectangle {
-            width: 300
-            height: 20
-            color: "#e0e0e0"
-            Rectangle {
-                width: parent.width * (validPercentage / 100)
-                height: parent.height
-                color: "#a855f7"
-            }
-        }
-        Text {
-            id: percentageText
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: validPercentage.toFixed(0) + "%"
-            font.pixelSize: 20
-            font.bold: true
-            color: "#a855f7"
-        }
-        Connections {
-            target: iotManager
-            function onValidTimeChanged() {
-                percentageText.text = validPercentage.toFixed(0) + "%"
-            }
-        }
-    }
+    // Column {
+    //     anchors.bottom: parent.bottom
+    //     anchors.bottomMargin: 100
+    //     anchors.horizontalCenter: parent.horizontalCenter
+    //     spacing: 10
+    //     Rectangle {
+    //         width: 300
+    //         height: 20
+    //         color: "#e0e0e0"
+    //         Rectangle {
+    //             width: parent.width * (validPercentage / 100)
+    //             height: parent.height
+    //             color: "#a855f7"
+    //         }
+    //     }
+    //     Text {
+    //         id: percentageText
+    //         anchors.horizontalCenter: parent.horizontalCenter
+    //         text: validPercentage.toFixed(0) + "%"
+    //         font.pixelSize: 20
+    //         font.bold: true
+    //         color: "#a855f7"
+    //     }
+    //     Connections {
+    //         target: iotManager
+    //         function onValidTimeChanged() {
+    //             percentageText.text = validPercentage.toFixed(0) + "%"
+    //         }
+    //     }
+    // }
 
     // Start and stop buttons
     Row {

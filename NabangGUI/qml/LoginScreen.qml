@@ -96,7 +96,7 @@ Item {
 
     Text {
         id: errorMessage
-        text: "비밀번호를 다시 입력하세요?."
+        text: "비밀번호를 다시 입력하세요."
         color: "red"
         font.pixelSize: 40
         visible: root.showError

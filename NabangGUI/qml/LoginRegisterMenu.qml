@@ -58,7 +58,7 @@ Item {
 
     NabangButton {
         id: button_guest
-        visible: true
+        visible: false
         anchors.horizontalCenter: parent.horizontalCenter
         y: 462
         width: 456

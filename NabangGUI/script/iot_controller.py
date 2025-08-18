@@ -6,17 +6,17 @@ from script.sensor.sensor import SensorReader
 import time
 import cv2
 import os
-# from adafruit_servokit import ServoKit
-# import busio
-# import board
+from adafruit_servokit import ServoKit
+import busio
+import board
 import threading
 
 # 전역으로 한 번만 초기화 (필요 최소)
-# _i2c = busio.I2C(board.SCL, board.SDA)
-# _kit = ServoKit(channels=16, i2c=_i2c, address=0x60)
+_i2c = busio.I2C(board.SCL, board.SDA)
+_kit = ServoKit(channels=16, i2c=_i2c, address=0x60)
 
-# _kit.servo[0].actuation_range = 180
-# _kit.servo[0].set_pulse_width_range(1000, 2000)  # 필요하면 600~2400으로 확장
+_kit.servo[0].actuation_range = 180
+_kit.servo[0].set_pulse_width_range(1000, 2000)  # 필요하면 600~2400으로 확장
 
 def move_servo(angle: float, channel: int = 0) -> None:
     """
@@ -33,7 +33,7 @@ def move_servo(angle: float, channel: int = 0) -> None:
     if not (0 <= channel <= 15):
         raise ValueError("channel은 0~15 사이여야 합니다.")
 
-    # _kit.servo[channel].angle = angle
+    _kit.servo[channel].angle = angle
 
 # 구현 편의상 stop 호출 이후에 다시 접속할 경우 IoTController를 새로 할당받도록 한다
 # qt에서 해당 부분 반영 바람
