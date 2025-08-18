@@ -1,0 +1,418 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="dadb7ef7-797c-488a-94ba-c290e90715c4" name="Changes" comment="################&#10;# &lt;타입&gt; : &lt;제목&gt; 의 형식으로 제목을 아래 공백줄에 작성&#10;# 제목은 50자 이내 / 변경사항이 &quot;무엇&quot;인지 명확히 작성 / 끝에 마침표 금지&#10;# 예) feat : 로그인 기능 추가&#10;&#10;# 바로 아래 공백은 지우지 마세요 (제목과 본문의 분리를 위함)&#10;&#10;################&#10;# 본문(구체적인 내용)을 아랫줄에 작성&#10;# 여러 줄의 메시지를 작성할 땐 &quot;-&quot;로 구분 (한 줄은 72자 이내)&#10;&#10;################&#10;# 꼬릿말(footer)을 아랫줄에 작성 (현재 커밋과 관련된 이슈 번호 추가 등)&#10;# 예) Close #7&#10;&#10;################&#10;# feat : 새로운 기능 추가&#10;# fix : 버그 수정&#10;# docs : 문서 수정&#10;# test : 테스트 코드 추가&#10;# refact : 코드 리팩토링&#10;# style : 코드 의미에 영향을 주지 않는 변경사항&#10;# chore : 빌드 부분 혹은 패키지 매니저 수정사항&#10;################">
+      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/exec/01_porting_manual/PORTING_MANUAL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/exec/01_porting_manual/erd_and_properties.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/exec/01_porting_manual/img.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/exec/02_external_services/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/exec/02_external_services/EXTERNAL_SERVICES.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.dockerignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitlab-ci.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Makefile" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker-compose.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/mongo-init.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradle/wrapper/gradle-wrapper.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradlew" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/gradlew.bat" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/infrastructure/mosquitto/config/mosquitto.conf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/mysql/conf.d/charset.conf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/Dockerfile" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/aggregator.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/app_config.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/auth_dep.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/control_api.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/device_registry.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/jwt_utils.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/main.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/models/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/models/focus.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/mongo.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/mongo_transfer.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/mqtt_listener_manager.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/mqtt_publisher.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/ranking_api.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/ranking_sync.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/realtime_api.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/redis_cache.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/redis_publisher.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/redis_stream_consumer.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/routers/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/routers/focus.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/services/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/services/focus_service.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/studytime_api.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/summary_api.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/app/websocket_manager.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/fastapi-server/requirements.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/.gitattributes" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/Dockerfile" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/build.gradle" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/gradle/wrapper/gradle-wrapper.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/gradle/wrapper/gradle-wrapper.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/gradlew" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/gradlew.bat" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/settings.gradle" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/NabangApplication.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/config/CustomAuthenticationEntryPoint.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/config/SecurityConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/controller/AuthController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/BaseEmailRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/CustomUserPrincipal.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/LoginRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/LoginResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/RefreshTokenRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/ResendCodeResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/SignupCompleteResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/SignupRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/SignupResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/TokenDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/dto/VerifyEmailRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/entity/RefreshToken.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/exception/AccountLockedException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/exception/DuplicateEmailException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/exception/DuplicateNicknameException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/exception/InvalidAuthorizationHeaderException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/exception/InvalidTokenException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/exception/VerificationFailedException.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/jwt/JwtAuthenticationFilter.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/jwt/JwtProvider.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/jwt/JwtSharingUtils.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/repository/RefreshTokenRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/service/AuthService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/service/CustomUserDetailsService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/service/EmailService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/auth/service/VerificationService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/controller/ChallengeController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/dto/ChallengeProgressDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/dto/ChallengeRequestDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/dto/ChallengeResponseDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/entity/Challenge.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/repository/ChallengeRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/scheduler/ChallengeScheduler.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/service/ChallengeProgressService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/service/ChallengeProgressServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/service/ChallengeService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/challenge/service/ChallengeServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/chat/config/ChatConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/chat/controller/ChatController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/chat/model/dto/ChatMessageDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/chat/model/service/ChatService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/chat/model/service/ChatServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/common/config/MailConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/common/config/RedisConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/common/config/WebConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/common/dto/ApiResponse.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/common/exception/GlobalExceptionHandler.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/common/util/SecurityUtils.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/device/bootstrap/DeviceOwnershipWarmup.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/device/entity/UserDevice.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/device/repository/UserDeviceRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/device/service/DeviceMappingService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/device/service/DeviceMappingServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/device/service/DeviceOwnershipSyncService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/ranking/client/DeviceRankingDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/ranking/client/RankingClient.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/ranking/controller/RankingController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/ranking/dto/UserRankingDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/ranking/service/RankingService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/ranking/service/RankingServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/controller/StudyRoomController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/dto/FastApiFocusRequestDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/dto/FastApiFocusResponseDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/dto/FocusRequestDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/dto/FocusResponseDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/dto/ParticipantDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/dto/StudyCreateRequestDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/dto/StudyResponseDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/entity/Study.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/entity/StudyParticipant.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/entity/StudyParticipantId.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/repository/StudyParticipantRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/repository/StudyRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/service/StudyService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/studyroom/model/service/StudyServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/summary/client/DailySummaryRawClient.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/summary/config/FeignSupportConfig.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/summary/config/FeignTypeProbe.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/summary/dto/DailySummaryDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/user/entity/Role.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/user/entity/User.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/user/event/UserDeletedEvent.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/user/repository/UserIdNickname.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/user/repository/UserRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/user/service/UserService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userChallenge/controller/UserChallengeController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userChallenge/dto/UserChallengeDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userChallenge/entity/UserChallenge.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userChallenge/repository/UserChallengeRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userChallenge/service/UserChallengeService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userChallenge/service/UserChallengeServiceImpl.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/constant/Tier.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/constant/TierRules.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/controller/UserTierController.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/dto/AddMinutesRequest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/dto/UserTierDto.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/entity/UserTier.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/repository/UserTierRepository.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/service/UserTierService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/java/com/nabang/userTier/stream/StudyMinutesConsumer.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/resources/application.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/resources/data.sql" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/main/resources/schema.sql" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/test/java/com/nabang/NabangApplicationTests.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/spring-server/src/test/resources/application-test.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/settings.gradle" beforeDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="ExternalProjectsManager">
+    <system id="GRADLE">
+      <state>
+        <task path="$PROJECT_DIR$">
+          <activation />
+        </task>
+        <projects_view>
+          <tree_state>
+            <expand>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="S13P11A101" type="f1a62948:ProjectNode" />
+              </path>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="S13P11A101" type="f1a62948:ProjectNode" />
+                <item name="Tasks" type="e4a08cd1:TasksNode" />
+              </path>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="S13P11A101" type="f1a62948:ProjectNode" />
+                <item name="Tasks" type="e4a08cd1:TasksNode" />
+                <item name="build" type="c8890929:TasksNode$1" />
+              </path>
+            </expand>
+            <select />
+          </tree_state>
+        </projects_view>
+      </state>
+    </system>
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Interface" />
+        <option value="Python Script" />
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="FE/MYPAGE/KMR" />
+      </map>
+    </option>
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="KubernetesApiPersistence">{}</component>
+  <component name="KubernetesApiProvider">{
+  &quot;isMigrated&quot;: true
+}</component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 2
+}</component>
+  <component name="ProjectId" id="30UPCS8ABYjGY54gAj7dzvWBhJl" />
+  <component name="ProjectLevelVcsManager">
+    <ConfirmationsSetting value="2" id="Add" />
+  </component>
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Gradle.S13P11A101 [build].executor": "Run",
+    "Gradle.S13P11A101 [clean].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Notification.DisplayName-DoNotAsk-DatabaseConfigFileWatcher.found": "Database connection parameters found",
+    "Notification.DoNotAsk-DatabaseConfigFileWatcher.found": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "exec",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "Modules",
+    "project.structure.proportion": "0.15",
+    "project.structure.side.proportion": "0.2",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\SSAFY\S13P11A101" />
+      <recent name="C:\Users\SSAFY\S13P11A101\services\fastapi-server\app" />
+    </key>
+  </component>
+  <component name="RunManager" selected="Gradle.S13P11A101 [build]">
+    <configuration name="S13P11A101 [build]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
+      <ExternalSystemSettings>
+        <option name="executionName" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$" />
+        <option name="externalSystemIdString" value="GRADLE" />
+        <option name="scriptParameters" />
+        <option name="taskDescriptions">
+          <list />
+        </option>
+        <option name="taskNames">
+          <list>
+            <option value="build" />
+          </list>
+        </option>
+        <option name="vmOptions" />
+      </ExternalSystemSettings>
+      <ExternalSystemDebugServerProcess>true</ExternalSystemDebugServerProcess>
+      <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
+      <DebugAllEnabled>false</DebugAllEnabled>
+      <RunAsTest>false</RunAsTest>
+      <method v="2" />
+    </configuration>
+    <configuration name="S13P11A101 [clean]" type="GradleRunConfiguration" factoryName="Gradle" temporary="true">
+      <ExternalSystemSettings>
+        <option name="executionName" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$" />
+        <option name="externalSystemIdString" value="GRADLE" />
+        <option name="scriptParameters" />
+        <option name="taskDescriptions">
+          <list />
+        </option>
+        <option name="taskNames">
+          <list>
+            <option value="clean" />
+          </list>
+        </option>
+        <option name="vmOptions" />
+      </ExternalSystemSettings>
+      <ExternalSystemDebugServerProcess>true</ExternalSystemDebugServerProcess>
+      <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
+      <DebugAllEnabled>false</DebugAllEnabled>
+      <RunAsTest>false</RunAsTest>
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="JetRunConfigurationType">
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
+      <option name="filePath" />
+      <method v="2" />
+    </configuration>
+    <configuration name="NabangApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+      <module name="S13P11A101.spring-server.main" />
+      <option name="SPRING_BOOT_MAIN_CLASS" value="com.nabang.NabangApplication" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Gradle.S13P11A101 [build]" />
+        <item itemvalue="Gradle.S13P11A101 [clean]" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.26927.53" />
+        <option value="bundled-js-predefined-d6986cc7102b-09060db00ec0-JavaScript-IU-251.26927.53" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="dadb7ef7-797c-488a-94ba-c290e90715c4" name="Changes" comment="" />
+      <created>1753679050767</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1753679050767</updated>
+      <workItem from="1753679052787" duration="11881000" />
+      <workItem from="1753839515251" duration="23000" />
+      <workItem from="1753839549750" duration="11438000" />
+      <workItem from="1753922351292" duration="2636000" />
+      <workItem from="1753925350636" duration="11437000" />
+      <workItem from="1754008417044" duration="2000000" />
+      <workItem from="1754294882047" duration="35946000" />
+      <workItem from="1754460562396" duration="26431000" />
+      <workItem from="1754869854664" duration="16343000" />
+      <workItem from="1754890121076" duration="4812000" />
+      <workItem from="1754895297296" duration="2391000" />
+      <workItem from="1754902053793" duration="50950000" />
+      <workItem from="1755142036816" duration="14975000" />
+    </task>
+    <task id="LOCAL-00001">
+      <option name="closed" value="true" />
+      <created>1754295246071</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1754295246071</updated>
+    </task>
+    <task id="LOCAL-00002" summary="################&#10;# &lt;타입&gt; : &lt;제목&gt; 의 형식으로 제목을 아래 공백줄에 작성&#10;# 제목은 50자 이내 / 변경사항이 &quot;무엇&quot;인지 명확히 작성 / 끝에 마침표 금지&#10;# 예) feat : 로그인 기능 추가&#10;&#10;# 바로 아래 공백은 지우지 마세요 (제목과 본문의 분리를 위함)&#10;&#10;################&#10;# 본문(구체적인 내용)을 아랫줄에 작성&#10;# 여러 줄의 메시지를 작성할 땐 &quot;-&quot;로 구분 (한 줄은 72자 이내)&#10;&#10;################&#10;# 꼬릿말(footer)을 아랫줄에 작성 (현재 커밋과 관련된 이슈 번호 추가 등)&#10;# 예) Close #7&#10;&#10;################&#10;# feat : 새로운 기능 추가&#10;# fix : 버그 수정&#10;# docs : 문서 수정&#10;# test : 테스트 코드 추가&#10;# refact : 코드 리팩토링&#10;# style : 코드 의미에 영향을 주지 않는 변경사항&#10;# chore : 빌드 부분 혹은 패키지 매니저 수정사항&#10;################">
+      <option name="closed" value="true" />
+      <created>1754382992075</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1754382992075</updated>
+    </task>
+    <task id="LOCAL-00003" summary="################&#10;Merge with BE_feature&#10;# &lt;타입&gt; : &lt;제목&gt; 의 형식으로 제목을 아래 공백줄에 작성&#10;# 제목은 50자 이내 / 변경사항이 &quot;무엇&quot;인지 명확히 작성 / 끝에 마침표 금지&#10;# 예) feat : 로그인 기능 추가&#10;&#10;# 바로 아래 공백은 지우지 마세요 (제목과 본문의 분리를 위함)&#10;&#10;################&#10;# 본문(구체적인 내용)을 아랫줄에 작성&#10;# 여러 줄의 메시지를 작성할 땐 &quot;-&quot;로 구분 (한 줄은 72자 이내)&#10;&#10;################&#10;# 꼬릿말(footer)을 아랫줄에 작성 (현재 커밋과 관련된 이슈 번호 추가 등)&#10;# 예) Close #7&#10;&#10;################&#10;# feat : 새로운 기능 추가&#10;# fix : 버그 수정&#10;# docs : 문서 수정&#10;# test : 테스트 코드 추가&#10;# refact : 코드 리팩토링&#10;# style : 코드 의미에 영향을 주지 않는 변경사항&#10;# chore : 빌드 부분 혹은 패키지 매니저 수정사항&#10;################">
+      <option name="closed" value="true" />
+      <created>1754873513171</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1754873513171</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="################&#10;# &lt;타입&gt; : &lt;제목&gt; 의 형식으로 제목을 아래 공백줄에 작성&#10;# 제목은 50자 이내 / 변경사항이 &quot;무엇&quot;인지 명확히 작성 / 끝에 마침표 금지&#10;# 예) feat : 로그인 기능 추가&#10;&#10;# 바로 아래 공백은 지우지 마세요 (제목과 본문의 분리를 위함)&#10;&#10;################&#10;# 본문(구체적인 내용)을 아랫줄에 작성&#10;# 여러 줄의 메시지를 작성할 땐 &quot;-&quot;로 구분 (한 줄은 72자 이내)&#10;&#10;################&#10;# 꼬릿말(footer)을 아랫줄에 작성 (현재 커밋과 관련된 이슈 번호 추가 등)&#10;# 예) Close #7&#10;&#10;################&#10;# feat : 새로운 기능 추가&#10;# fix : 버그 수정&#10;# docs : 문서 수정&#10;# test : 테스트 코드 추가&#10;# refact : 코드 리팩토링&#10;# style : 코드 의미에 영향을 주지 않는 변경사항&#10;# chore : 빌드 부분 혹은 패키지 매니저 수정사항&#10;################" />
+    <MESSAGE value="################&#10;Merge with BE_feature&#10;# &lt;타입&gt; : &lt;제목&gt; 의 형식으로 제목을 아래 공백줄에 작성&#10;# 제목은 50자 이내 / 변경사항이 &quot;무엇&quot;인지 명확히 작성 / 끝에 마침표 금지&#10;# 예) feat : 로그인 기능 추가&#10;&#10;# 바로 아래 공백은 지우지 마세요 (제목과 본문의 분리를 위함)&#10;&#10;################&#10;# 본문(구체적인 내용)을 아랫줄에 작성&#10;# 여러 줄의 메시지를 작성할 땐 &quot;-&quot;로 구분 (한 줄은 72자 이내)&#10;&#10;################&#10;# 꼬릿말(footer)을 아랫줄에 작성 (현재 커밋과 관련된 이슈 번호 추가 등)&#10;# 예) Close #7&#10;&#10;################&#10;# feat : 새로운 기능 추가&#10;# fix : 버그 수정&#10;# docs : 문서 수정&#10;# test : 테스트 코드 추가&#10;# refact : 코드 리팩토링&#10;# style : 코드 의미에 영향을 주지 않는 변경사항&#10;# chore : 빌드 부분 혹은 패키지 매니저 수정사항&#10;################" />
+    <option name="LAST_COMMIT_MESSAGE" value="################&#10;Merge with BE_feature&#10;# &lt;타입&gt; : &lt;제목&gt; 의 형식으로 제목을 아래 공백줄에 작성&#10;# 제목은 50자 이내 / 변경사항이 &quot;무엇&quot;인지 명확히 작성 / 끝에 마침표 금지&#10;# 예) feat : 로그인 기능 추가&#10;&#10;# 바로 아래 공백은 지우지 마세요 (제목과 본문의 분리를 위함)&#10;&#10;################&#10;# 본문(구체적인 내용)을 아랫줄에 작성&#10;# 여러 줄의 메시지를 작성할 땐 &quot;-&quot;로 구분 (한 줄은 72자 이내)&#10;&#10;################&#10;# 꼬릿말(footer)을 아랫줄에 작성 (현재 커밋과 관련된 이슈 번호 추가 등)&#10;# 예) Close #7&#10;&#10;################&#10;# feat : 새로운 기능 추가&#10;# fix : 버그 수정&#10;# docs : 문서 수정&#10;# test : 테스트 코드 추가&#10;# refact : 코드 리팩토링&#10;# style : 코드 의미에 영향을 주지 않는 변경사항&#10;# chore : 빌드 부분 혹은 패키지 매니저 수정사항&#10;################" />
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
+  </component>
+</project>
