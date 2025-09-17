@@ -1,9 +1,0 @@
-module NabangGUI
-singleton ColorStyle 1.0 ColorStyle.qml
-singleton Constants 1.0 Constants.qml
-Device 1.0 Device.qml
-EventListModel 1.0 EventListModel.qml
-EventListSimulator 1.0 EventListSimulator.qml
-NabangButton 1.0 NabangButton.qml
-NabangRoundButton 1.0 NabangRoundButton.qml
-Theme 1.0 Theme.qml
